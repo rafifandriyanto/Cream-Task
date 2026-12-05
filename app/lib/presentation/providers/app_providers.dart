@@ -71,6 +71,11 @@ class AppSettingsController extends Notifier<AppSettings> {
     await _syncReminders(enabled: state.notificationsEnabled);
   }
 
+  Future<void> setNotificationDurationSeconds(int seconds) async {
+    await _update(state.copyWith(notificationDurationSeconds: seconds));
+    await _syncReminders(enabled: state.notificationsEnabled);
+  }
+
   Future<void> setGeminiApiKey(String key) async {
     await _update(state.copyWith(geminiApiKey: key.trim()));
   }

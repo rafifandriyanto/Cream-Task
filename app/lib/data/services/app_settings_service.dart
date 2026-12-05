@@ -11,6 +11,7 @@ class AppSettings {
     this.notificationSound = defaultSound,
     this.vibrationEnabled = true,
     this.snoozeMinutes = defaultSnoozeMinutes,
+    this.notificationDurationSeconds = 0,
     this.geminiApiKey = '',
     this.localDisplayName = '',
     this.localProfileImagePath = '',
@@ -21,6 +22,7 @@ class AppSettings {
   static const String silentSound = 'Silent';
   static const String customSound = 'Custom Sound';
   static const int defaultSnoozeMinutes = 10;
+  static const List<int> notificationDurationOptions = <int>[0, 5, 10, 30];
 
   static const List<String> soundOptions = <String>[
     defaultSound,
@@ -34,6 +36,7 @@ class AppSettings {
   final String notificationSound;
   final bool vibrationEnabled;
   final int snoozeMinutes;
+  final int notificationDurationSeconds;
   final String geminiApiKey;
   final String localDisplayName;
   final String localProfileImagePath;
@@ -50,6 +53,7 @@ class AppSettings {
     String? notificationSound,
     bool? vibrationEnabled,
     int? snoozeMinutes,
+    int? notificationDurationSeconds,
     String? geminiApiKey,
     String? localDisplayName,
     String? localProfileImagePath,
@@ -62,6 +66,8 @@ class AppSettings {
       notificationSound: notificationSound ?? this.notificationSound,
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+      notificationDurationSeconds:
+          notificationDurationSeconds ?? this.notificationDurationSeconds,
       geminiApiKey: geminiApiKey ?? this.geminiApiKey,
       localDisplayName: localDisplayName ?? this.localDisplayName,
       localProfileImagePath:
@@ -81,6 +87,7 @@ class AppSettings {
             other.notificationSound == notificationSound &&
             other.vibrationEnabled == vibrationEnabled &&
             other.snoozeMinutes == snoozeMinutes &&
+            other.notificationDurationSeconds == notificationDurationSeconds &&
             other.geminiApiKey == geminiApiKey &&
             other.localDisplayName == localDisplayName &&
             other.localProfileImagePath == localProfileImagePath &&
@@ -95,6 +102,7 @@ class AppSettings {
     notificationSound,
     vibrationEnabled,
     snoozeMinutes,
+    notificationDurationSeconds,
     geminiApiKey,
     localDisplayName,
     localProfileImagePath,
@@ -113,6 +121,8 @@ class AppSettingsStore {
   static const String _soundKey = 'creamtask.notification_sound';
   static const String _vibrationKey = 'creamtask.vibration_enabled';
   static const String _snoozeKey = 'creamtask.snooze_minutes';
+  static const String _notificationDurationKey =
+      'creamtask.notification_duration_seconds';
   static const String _geminiApiKey = 'creamtask.gemini_api_key';
   static const String _localNameKey = 'creamtask.local_display_name';
   static const String _localProfileImageKey = 'creamtask.local_profile_image';
@@ -134,14 +144,19 @@ class AppSettingsStore {
     final String? rawTheme = prefs.getString(_themeKey);
     final String? rawSound = prefs.getString(_soundKey);
     final int? rawSnooze = prefs.getInt(_snoozeKey);
+    final int? rawDuration = prefs.getInt(_notificationDurationKey);
+    final String customPath = prefs.getString(_customSoundPathKey) ?? '';
 
     return AppSettings(
       themeMode: _decodeTheme(rawTheme),
       notificationsEnabled: prefs.getBool(_notificationsKey) ?? true,
       headsUpEnabled: prefs.getBool(_headsUpKey) ?? true,
-      notificationSound: AppSettings.soundOptions.contains(rawSound)
-          ? rawSound!
-          : AppSettings.defaultSound,
+      notificationSound:
+          rawSound == AppSettings.customSound && customPath.isNotEmpty
+          ? AppSettings.customSound
+          : (AppSettings.soundOptions.contains(rawSound)
+                ? rawSound!
+                : AppSettings.defaultSound),
       vibrationEnabled: prefs.getBool(_vibrationKey) ?? true,
       snoozeMinutes: AppSettings.snoozeOptions.contains(rawSnooze)
           ? rawSnooze!
@@ -149,7 +164,11 @@ class AppSettingsStore {
       geminiApiKey: prefs.getString(_geminiApiKey) ?? '',
       localDisplayName: prefs.getString(_localNameKey) ?? '',
       localProfileImagePath: prefs.getString(_localProfileImageKey) ?? '',
-      customNotificationSoundPath: prefs.getString(_customSoundPathKey) ?? '',
+      customNotificationSoundPath: customPath,
+      notificationDurationSeconds:
+          AppSettings.notificationDurationOptions.contains(rawDuration)
+          ? rawDuration!
+          : 0,
     );
   }
 
@@ -161,6 +180,10 @@ class AppSettingsStore {
     await prefs.setString(_soundKey, settings.notificationSound);
     await prefs.setBool(_vibrationKey, settings.vibrationEnabled);
     await prefs.setInt(_snoozeKey, settings.snoozeMinutes);
+    await prefs.setInt(
+      _notificationDurationKey,
+      settings.notificationDurationSeconds,
+    );
     await prefs.setString(_geminiApiKey, settings.geminiApiKey);
     await prefs.setString(_localNameKey, settings.localDisplayName);
     await prefs.setString(_localProfileImageKey, settings.localProfileImagePath);
