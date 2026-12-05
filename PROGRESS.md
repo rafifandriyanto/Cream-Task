@@ -222,3 +222,13 @@
 `google_sign_in`, `firebase_ai`, `flutter_local_notifications`, `timezone`,
 `image_picker`, `uuid`, `shared_preferences`, `share_plus`, `path_provider`, `crypto`;
 dev: `drift_dev`, `build_runner`, `flutter_lints`.
+
+## 🧾 Audit pass 3 — Home header & focus timer (2026-12-05)
+- Global `focusTimerProvider` ditambahkan; `SuccessScreen` memakainya.
+- Mini-pill Pomodoro di header Home (pause/resume).
+- Avatar kiri, XP badge kanan, Semantics/Tooltip.
+- `XpBadge` touch target ≥48dp dan layout padat untuk text scale 1.3.
+- `CreamBottomNav` padding/ikon disesuaikan + `FittedBox` untuk "New task".
+- Test baru: `home header tap targets meet 48dp`, `home header does not overflow at 1.3 text scale`.
+- `flutter analyze` → No issues found!; `flutter test -j 1` → 89 tests passed.
+- Build debug + install + screenshot Home dark berhasil (device `2cd6910d`).
