@@ -35,18 +35,17 @@ Terakhir diverifikasi: **2026-12-05**
 
 ## 📸 Tampilan Aplikasi
 
-Screenshot di bawah dirender dari desain Stitch (HTML) yang menjadi sumber
-kebenaran visual aplikasi. Screenshot runtime perangkat (mode gelap) tersimpan
-lokal di `docs/screenshots/*_real.png` (tidak di-commit karena memuat data
-pengguna).
+Screenshot di bawah diambil langsung dari aplikasi yang berjalan di perangkat
+Android (mode gelap). Render desain Stitch tetap tersedia di
+`stitch_task_planner_mobile_ui/`.
 
 | Home | Add Task | Task Detail |
 |---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Add Task](docs/screenshots/add_task.png) | ![Task Detail](docs/screenshots/task_detail.png) |
+| ![Home](docs/screenshots/home_real.png) | ![Add Task](docs/screenshots/add_task_real.png) | ![Task Detail](docs/screenshots/task_detail_real.png) |
 
 | Settings | Success / Goals | Notification Settings |
 |---|---|---|
-| ![Settings](docs/screenshots/settings.png) | ![Success](docs/screenshots/success.png) | ![Notification Settings](docs/screenshots/notification_settings.png) |
+| ![Settings](docs/screenshots/settings_real.png) | ![Success](docs/screenshots/success.png) | ![Notification Settings](docs/screenshots/notification_settings.png) |
 
 ![Heads-up Notification](docs/screenshots/heads_up.png)
 
