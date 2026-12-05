@@ -93,9 +93,22 @@ class _NotificationSettingsScreenState
       } on Object {
         // Best-effort: some devices lack chmod.
       }
+      String storedPath = targetPath;
+      try {
+        const MethodChannel channel = MethodChannel('creamtask/storage');
+        final String? contentUri = await channel.invokeMethod<String>(
+          'saveNotificationSound',
+          <String, dynamic>{'path': targetPath},
+        );
+        if (contentUri != null && contentUri.isNotEmpty) {
+          storedPath = contentUri;
+        }
+      } on Object {
+        // Fall back to the private file path.
+      }
       await ref
           .read(appSettingsProvider.notifier)
-          .setCustomNotificationSoundPath(targetPath);
+          .setCustomNotificationSoundPath(storedPath);
       await ref
           .read(appSettingsProvider.notifier)
           .setNotificationSound(AppSettings.customSound);
@@ -168,9 +181,12 @@ class _NotificationSettingsScreenState
           settings.customNotificationSoundPath.isNotEmpty) {
         final AudioPlayer player = AudioPlayer();
         try {
-          await player.play(
-            DeviceFileSource(settings.customNotificationSoundPath),
-          );
+          final String soundPath = settings.customNotificationSoundPath;
+          if (soundPath.startsWith('content://')) {
+            await player.play(UrlSource(soundPath));
+          } else {
+            await player.play(DeviceFileSource(soundPath));
+          }
         } on Object {
           await SystemSound.play(SystemSoundType.alert);
         } finally {

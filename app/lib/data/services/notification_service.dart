@@ -310,7 +310,7 @@ class NotificationService implements ReminderScheduler {
         settings.notificationSound == AppSettings.customSound &&
         settings.customNotificationSoundPath.isNotEmpty;
     final Uri? soundUri = useCustom
-        ? Uri.file(settings.customNotificationSoundPath)
+        ? _soundUri(settings.customNotificationSoundPath)
         : null;
     try {
       await android.createNotificationChannel(
@@ -379,7 +379,7 @@ class NotificationService implements ReminderScheduler {
                     settings.notificationSound == AppSettings.customSound &&
                     settings.customNotificationSoundPath.isNotEmpty)
                 ? UriAndroidNotificationSound(
-                    Uri.file(settings.customNotificationSoundPath).toString(),
+                    _soundUri(settings.customNotificationSoundPath).toString(),
                   )
                 : null,
         timeoutAfter: settings.notificationDurationSeconds > 0
@@ -437,6 +437,10 @@ class NotificationService implements ReminderScheduler {
     if (taskId != null && taskId.isNotEmpty) {
       _onTaskTap?.call(taskId);
     }
+  }
+
+  static Uri _soundUri(String path) {
+    return path.startsWith('content://') ? Uri.parse(path) : Uri.file(path);
   }
 
   static String _body(Task task) {
