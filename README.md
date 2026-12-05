@@ -45,7 +45,7 @@ Android (mode gelap). Render desain Stitch tetap tersedia di
 
 | Settings | Success / Goals | Notification Settings |
 |---|---|---|
-| ![Settings](docs/screenshots/settings_real.png) | ![Success](docs/screenshots/success.png) | ![Notification Settings](docs/screenshots/notification_settings.png) |
+| ![Settings](docs/screenshots/settings_real.png) | ![Notification Settings](docs/screenshots/notification_settings_real.png) | ![Heads-up Preview](docs/screenshots/heads_up_real.png) |
 
 ![Heads-up Notification](docs/screenshots/heads_up.png)
 
