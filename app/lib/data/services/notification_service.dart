@@ -286,7 +286,7 @@ class NotificationService implements ReminderScheduler {
     final bool exact = await _canScheduleExact();
     await _plugin.zonedSchedule(
       id: idFor(task.id),
-      scheduledDate: tz.TZDateTime.from(when, tz.UTC),
+      scheduledDate: tz.TZDateTime.from(when.toUtc(), tz.UTC),
       notificationDetails: _detailsFor(settings),
       androidScheduleMode: exact
           ? AndroidScheduleMode.exactAllowWhileIdle
