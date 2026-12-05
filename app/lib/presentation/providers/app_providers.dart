@@ -79,6 +79,15 @@ class AppSettingsController extends Notifier<AppSettings> {
     await _update(state.copyWith(localDisplayName: name.trim()));
   }
 
+  Future<void> setLocalProfileImagePath(String path) async {
+    await _update(state.copyWith(localProfileImagePath: path));
+  }
+
+  Future<void> setCustomNotificationSoundPath(String path) async {
+    await _update(state.copyWith(customNotificationSoundPath: path));
+    await _syncReminders(enabled: state.notificationsEnabled);
+  }
+
   Future<void> _update(AppSettings next) async {
     state = next;
     try {

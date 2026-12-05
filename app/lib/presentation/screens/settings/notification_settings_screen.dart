@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -40,6 +45,15 @@ class _NotificationSettingsScreenState
     super.dispose();
   }
 
+  void _showSnackBar(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _refreshPermission() async {
     final bool allowed = await ref
         .read(notificationServiceProvider)
@@ -58,7 +72,45 @@ class _NotificationSettingsScreenState
     }
   }
 
+  Future<void> _pickCustomSoundFile() async {
+    try {
+      final List<PlatformFile> result = await FilePicker.pickFiles(
+        type: FileType.audio,
+      );
+      if (result.isEmpty) {
+        return;
+      }
+      final String? sourcePath = result.single.path;
+      if (sourcePath == null) {
+        return;
+      }
+      final Directory dir = await getApplicationDocumentsDirectory();
+      final String ext = p.extension(sourcePath);
+      final String targetPath = p.join(dir.path, 'custom_notification_sound$ext');
+      await File(sourcePath).copy(targetPath);
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setCustomNotificationSoundPath(targetPath);
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setNotificationSound(AppSettings.customSound);
+      if (mounted) {
+        _showSnackBar('Custom sound selected.');
+      }
+    } on Object {
+      if (mounted) {
+        _showSnackBar('Could not select sound file.');
+      }
+    }
+  }
+
   Future<void> _pickSound(String current) async {
+    final AppSettings settings = ref.read(appSettingsProvider);
+    final List<String> options = <String>[
+      ...AppSettings.soundOptions,
+      if (settings.customNotificationSoundPath.isNotEmpty)
+        AppSettings.customSound,
+    ];
     final String? chosen = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) {
@@ -66,23 +118,39 @@ class _NotificationSettingsScreenState
           title: const Text('Notification Sound'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: AppSettings.soundOptions.map((String option) {
-              final bool selected = option == current;
-              return ListTile(
+            children: [
+              ...options.map((String option) {
+                final bool selected = option == current;
+                return ListTile(
+                  leading: Icon(
+                    selected
+                        ? Symbols.radio_button_checked
+                        : Symbols.radio_button_unchecked,
+                    color: selected
+                        ? dialogContext.palette.primary
+                        : dialogContext.palette.onSurfaceVariant,
+                  ),
+                  title: Text(option),
+                  onTap: () => Navigator.of(dialogContext).pop(option),
+                );
+              }),
+              ListTile(
                 leading: Icon(
-                  selected ? Symbols.radio_button_checked : Symbols.radio_button_unchecked,
-                  color: selected
-                      ? dialogContext.palette.primary
-                      : dialogContext.palette.onSurfaceVariant,
+                  Symbols.audio_file,
+                  color: dialogContext.palette.primary,
                 ),
-                title: Text(option),
-                onTap: () => Navigator.of(dialogContext).pop(option),
-              );
-            }).toList(),
+                title: const Text('Choose sound file...'),
+                onTap: () => Navigator.of(dialogContext).pop('__pick__'),
+              ),
+            ],
           ),
         );
       },
     );
+    if (chosen == '__pick__') {
+      await _pickCustomSoundFile();
+      return;
+    }
     if (chosen != null) {
       await ref.read(appSettingsProvider.notifier).setNotificationSound(chosen);
     }
@@ -91,7 +159,22 @@ class _NotificationSettingsScreenState
   Future<void> _playPreview(AppSettings settings) async {
     setState(() => _previewing = true);
     if (settings.soundEnabled) {
-      await SystemSound.play(SystemSoundType.alert);
+      if (settings.notificationSound == AppSettings.customSound &&
+          settings.customNotificationSoundPath.isNotEmpty) {
+        final AudioPlayer player = AudioPlayer();
+        try {
+          await player.play(
+            DeviceFileSource(settings.customNotificationSoundPath),
+          );
+        } on Object {
+          await SystemSound.play(SystemSoundType.alert);
+        } finally {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          await player.dispose();
+        }
+      } else {
+        await SystemSound.play(SystemSoundType.alert);
+      }
     }
     if (settings.vibrationEnabled) {
       await HapticFeedback.mediumImpact();
