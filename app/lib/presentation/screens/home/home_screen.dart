@@ -415,6 +415,30 @@ class _Header extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Semantics(
+          button: true,
+          label: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
+          child: Material(
+            color: palette.surfaceCard,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onProfileTap ?? onGoalsTap,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: Icon(
+                    onProfileTap != null ? Symbols.person : Symbols.emoji_events,
+                    size: 22,
+                    color: palette.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,25 +475,12 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        XpBadge(stats: stats, onTap: onGoalsTap),
-        const SizedBox(width: AppSpacing.xs),
-        Material(
-          color: palette.surfaceCard,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onProfileTap ?? onGoalsTap,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Center(
-                child: Icon(
-                  onProfileTap != null ? Symbols.person : Symbols.emoji_events,
-                  size: 22,
-                  color: palette.onSurfaceVariant,
-                ),
-              ),
-            ),
+        Tooltip(
+          message: 'Open goals and focus',
+          child: Semantics(
+            button: true,
+            label: 'Goals and focus, level ${stats.level}',
+            child: XpBadge(stats: stats, onTap: onGoalsTap),
           ),
         ),
       ],
