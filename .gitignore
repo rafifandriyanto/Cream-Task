@@ -26,3 +26,6 @@ Thumbs.db
 
 # all build dirs
 **/build/
+
+# Local skill copies (not for remote)
+.agents/

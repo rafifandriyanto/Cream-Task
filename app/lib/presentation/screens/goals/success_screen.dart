@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -12,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/database/app_database.dart';
+import '../../providers/focus_timer_provider.dart';
 import '../../../domain/entities/stats_snapshot.dart';
 import '../../providers/app_providers.dart';
 
@@ -27,55 +26,6 @@ class SuccessScreen extends ConsumerStatefulWidget {
 }
 
 class _SuccessScreenState extends ConsumerState<SuccessScreen> {
-  static const int _pomodoroSeconds = 25 * 60;
-
-  int _remainingSeconds = _pomodoroSeconds;
-  Timer? _timer;
-
-  bool get _running => _timer != null;
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _toggleTimer() {
-    if (_running) {
-      _timer?.cancel();
-      setState(() => _timer = null);
-      return;
-    }
-    if (_remainingSeconds == 0) {
-      _remainingSeconds = _pomodoroSeconds;
-    }
-    setState(() {
-      _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-        if (!mounted) {
-          timer.cancel();
-          return;
-        }
-        if (_remainingSeconds > 1) {
-          setState(() => _remainingSeconds--);
-        } else {
-          timer.cancel();
-          setState(() {
-            _remainingSeconds = 0;
-            _timer = null;
-          });
-        }
-      });
-    });
-  }
-
-  void _resetTimer() {
-    _timer?.cancel();
-    setState(() {
-      _timer = null;
-      _remainingSeconds = _pomodoroSeconds;
-    });
-  }
-
   Future<void> _shareSummary({
     required StatsSnapshot stats,
     required int tasksDone,
@@ -106,13 +56,6 @@ class _SuccessScreenState extends ConsumerState<SuccessScreen> {
     }
   }
 
-  String _formatTimer(int totalSeconds) {
-    final int minutes = totalSeconds ~/ 60;
-    final int seconds = totalSeconds % 60;
-    return '${minutes.toString().padLeft(2, '0')}:'
-        '${seconds.toString().padLeft(2, '0')}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
@@ -126,6 +69,7 @@ class _SuccessScreenState extends ConsumerState<SuccessScreen> {
           xpIntoLevel: 0,
           streak: 0,
         );
+    final FocusTimerState focus = ref.watch(focusTimerProvider);
     final DailyStat? todayStat = ref.watch(todayStatProvider).value;
     final List<Task> allTasks =
         ref.watch(allTasksProvider).value ?? const <Task>[];
@@ -339,7 +283,7 @@ class _SuccessScreenState extends ConsumerState<SuccessScreen> {
                               ),
                               const SizedBox(height: AppSpacing.xs),
                               Text(
-                                _formatTimer(_remainingSeconds),
+                                focus.formatted,
                                 style: AppTypography.headlineLgMobile.copyWith(
                                   color: palette.onSurface,
                                   fontFeatures: const <FontFeature>[
@@ -350,10 +294,11 @@ class _SuccessScreenState extends ConsumerState<SuccessScreen> {
                             ],
                           ),
                         ),
-                        if (_remainingSeconds != _pomodoroSeconds)
+                        if (!focus.isDefault)
                           IconButton(
                             tooltip: 'Reset timer',
-                            onPressed: _resetTimer,
+                            onPressed: () =>
+                                ref.read(focusTimerProvider.notifier).reset(),
                             icon: Icon(
                               Symbols.refresh,
                               color: palette.onSurfaceVariant,
@@ -364,12 +309,13 @@ class _SuccessScreenState extends ConsumerState<SuccessScreen> {
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: _toggleTimer,
+                            onTap: () =>
+                                ref.read(focusTimerProvider.notifier).toggle(),
                             child: SizedBox(
                               width: 44,
                               height: 44,
                               child: Icon(
-                                _running ? Symbols.pause : Symbols.play_arrow,
+                                focus.running ? Symbols.pause : Symbols.play_arrow,
                                 fill: 1,
                                 color: palette.onPrimary,
                               ),
