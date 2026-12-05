@@ -25,11 +25,15 @@ Terakhir diverifikasi: **2026-12-05**
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
-- `flutter test -j 1` → `87 tests passed`
+- `flutter test -j 1` → `89 tests passed`
 - `flutter build apk --debug` → **berhasil** (2026-12-05 19:05) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (192,8 MB). APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
+- Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + XP, UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki.
+- Uji UI/UX: pill shrink-wrap, ripple konsisten (`TapRipple`), bottom nav label teks Material 3, cap lebar konten 640dp, Reduce Motion (`AppDurations.resolve`), DateStrip menyesuaikan text scaler (clamp 1–1.8), TaskCard tanpa `IntrinsicHeight`.
+- Kontras token semua pasangan ≥4.5:1; profile cold start 1751–2142 ms; hot start 118 ms.
+- Screenshot runtime tersimpan di `docs/screenshots/*_real.png` (mode gelap).
 
-**Overall progress: ±97%** (detail di [`PROGRESS.md`](PROGRESS.md))
+**Overall progress: ±98%** (detail di [`PROGRESS.md`](PROGRESS.md))
 
 ---
 
@@ -67,6 +71,8 @@ Android (mode gelap). Render desain Stitch tetap tersedia di
 - [x] Auth email/password lokal sebagai fallback tanpa Firebase
 - [x] Login screen (offline-safe saat Firebase belum dikonfigurasi)
 - [x] Profil: avatar (file/URL/inisial), edit nama, ganti foto, logout
+- [x] Profil picture lokal: upload dari Settings (image_picker) dan tersimpan di `AppSettings.localProfileImagePath`; sinkron ke avatar Home
+- [x] Suara notifikasi custom: pilih file audio (file_picker), preview (audioplayers), tersimpan di `AppSettings.customNotificationSoundPath`, dipakai di channel/details notifikasi Android (`UriAndroidNotificationSound`)
 - [x] `GoRouter` dengan auth guard
 
 ### Data & Domain
@@ -75,12 +81,13 @@ Android (mode gelap). Render desain Stitch tetap tersedia di
 - [x] `TaskRepository`: CRUD, complete/undo, XP sekali per task, clone recurrence, subtask
 - [x] `StatsRepository`: 10 XP/task + 25 XP bonus harian, 500 XP/level, streak
 - [x] `LocalAiParser` offline (Indonesia + Inggris): tanggal, jam, prioritas, kategori, recurrence, reminder
-- [x] 87 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout
+- [x] 89 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow
 
 ### Layar Inti (Fase 3)
 - [x] Provider Riverpod: database, repository, tanggal terpilih, tasks, stats, kategori, subtask
 - [x] Widget: `ProgressRing`, `XpBadge`, `DateStrip`, `TaskCard`, `AiInputBar`, `EmptyState`
-- [x] Home: sapaan, XP badge, AI bar, date strip, daftar task, kartu "Up next", milestones per kategori
+- [x] Home: sapaan, XP badge, AI bar + ikon mic, date strip, daftar task, kartu "Up next", milestones per kategori
+- [x] Home header refresh: avatar kiri, XP badge kanan, pill jumlah task pending, mini-pill Pomodoro global (`focusTimerProvider`)
 - [x] Add Task (bottom sheet): form, AI prefill, date/time, priority, kategori, repeat, reminder, create + edit
 - [x] Task Detail: header + ring, mode Focus, checklist subtask, Mark as Done/Undo, Edit
 - [x] Router `/home`, `/task/new`, `/task/:id` + mode offline (langsung Home saat Firebase belum dikonfigurasi)
@@ -115,7 +122,7 @@ Android (mode gelap). Render desain Stitch tetap tersedia di
 - [ ] Jika onboarding Firebase AI Logic diteruskan, configure App Check debug provider untuk local testing dan production attestation provider sebelum merilis. Jangan klaim Firebase AI bekerja sebelum diuji dari aplikasi.
 - [ ] `GoogleService-Info.plist` (iOS) belum diunduh/dipasang; iOS juga menunggu verifikasi di Mac/Xcode.
 - [ ] Verifikasi iOS (butuh Mac/Xcode — belum tersedia)
-- [ ] Project belum berupa git repo (belum ada commit)
+- [x] Git repo diinisialisasi dan dipush ke https://github.com/rafifandriyanto/Cream-Task.git (branch `main`), author/committer `CreamTask <noreply@creamtask.app>`
 
 **Status Firebase terbaru (2026-12-05):** build debug berhasil dan Google Sign-In sudah terverifikasi di HP (sesi Firebase bertahan setelah relaunch). Notifikasi nyata di perangkat (heads-up, Mark done, Snooze) juga sudah terverifikasi setelah memperbaiki `ActionBroadcastReceiver` di manifest. **AI via Gemini API Key pengguna juga sudah online di HP** (chip `Gemini`, parsing tanggal/jam/prioritas/kategori benar) setelah model diganti ke `gemini-3.5-flash-lite`. Probe API AI Logic (Firebase) mengembalikan `403 PERMISSION_DENIED` karena service `firebasevertexai.googleapis.com` belum diaktifkan; onboarding harus lewat Console. Gemini Developer API **free tier tetap di Spark tanpa billing** — jangan pilih Vertex AI/Agent Platform atau upgrade Blaze.
 
