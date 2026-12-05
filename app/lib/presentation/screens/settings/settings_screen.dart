@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io';
+
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
@@ -97,6 +102,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _pickProfileImage() async {
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) {
+        return;
+      }
+      final Directory dir = await getApplicationDocumentsDirectory();
+      final String targetPath = p.join(dir.path, 'profile_picture.jpg');
+      await File(picked.path).copy(targetPath);
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setLocalProfileImagePath(targetPath);
+      if (mounted) {
+        _showSnackBar('Profile picture updated.');
+      }
+    } on Object {
+      if (mounted) {
+        _showSnackBar('Could not update profile picture.');
+      }
+    }
+  }
+
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -162,6 +195,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               user: user,
               displayName: resolvedName,
               firebaseConfigured: firebaseConfigured,
+              profileImagePath: settings.localProfileImagePath,
+              onPhotoTap: _pickProfileImage,
               onTap: () {
                 if (user != null) {
                   context.push(AppRoutes.profile);
@@ -310,11 +345,15 @@ class _ProfileCard extends StatelessWidget {
     required this.displayName,
     required this.firebaseConfigured,
     required this.onTap,
+    this.profileImagePath = '',
+    this.onPhotoTap,
   });
 
   final AppUser? user;
   final String displayName;
   final bool firebaseConfigured;
+  final String profileImagePath;
+  final VoidCallback? onPhotoTap;
   final VoidCallback onTap;
 
   @override
@@ -343,22 +382,54 @@ class _ProfileCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.primarySoft,
-                  border: Border.all(color: palette.primary, width: 2),
-                ),
-                child: UserAvatar(
-                  photoUrl: user?.photoURL,
-                  displayName: displayName,
-                  email: user?.email,
-                  fallbackIcon: hasCustomName ? null : Symbols.person,
-                  fallbackFontSize: 28,
-                ),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.primarySoft,
+                      border: Border.all(color: palette.primary, width: 2),
+                    ),
+                    child: UserAvatar(
+                      photoUrl: (user?.photoURL != null &&
+                              user!.photoURL!.isNotEmpty)
+                          ? user!.photoURL
+                          : (profileImagePath.isNotEmpty
+                              ? 'file://$profileImagePath'
+                              : null),
+                      displayName: displayName,
+                      email: user?.email,
+                      fallbackIcon: hasCustomName ? null : Symbols.person,
+                      fallbackFontSize: 28,
+                    ),
+                  ),
+                  if (onPhotoTap != null)
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Material(
+                        color: palette.primary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: onPhotoTap,
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Icon(
+                              Symbols.photo_camera,
+                              size: 14,
+                              color: palette.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(width: AppSpacing.lg),
               Expanded(

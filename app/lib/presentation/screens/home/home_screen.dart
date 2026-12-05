@@ -19,6 +19,7 @@ import '../../widgets/cream_bottom_nav.dart';
 import '../../widgets/date_strip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/task_card.dart';
+import '../../widgets/user_avatar.dart';
 import '../../widgets/xp_badge.dart';
 
 /// Home: greeting, XP, AI capture, date strip, tasks and milestones.
@@ -116,6 +117,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final String localName = ref.watch(
       appSettingsProvider.select((s) => s.localDisplayName),
     );
+    final String localProfileImagePath = ref.watch(
+      appSettingsProvider.select((s) => s.localProfileImagePath),
+    );
 
     final StatsSnapshot stats =
         ref.watch(statsProvider).value ??
@@ -169,6 +173,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 pendingCount: pendingCount,
                 hasTasksToday: tasks.isNotEmpty,
                 stats: stats,
+                photoUrl: user?.photoURL,
+                profileImagePath: localProfileImagePath,
                 onGoalsTap: () => context.push(AppRoutes.goals),
                 onProfileTap: user == null
                     ? null
@@ -399,6 +405,8 @@ class _Header extends ConsumerWidget {
     required this.stats,
     required this.onGoalsTap,
     required this.onProfileTap,
+    this.photoUrl,
+    this.profileImagePath = '',
   });
 
   final String name;
@@ -407,6 +415,8 @@ class _Header extends ConsumerWidget {
   final StatsSnapshot stats;
   final VoidCallback onGoalsTap;
   final VoidCallback? onProfileTap;
+  final String? photoUrl;
+  final String profileImagePath;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -431,11 +441,18 @@ class _Header extends ConsumerWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Center(
-                  child: Icon(
-                    onProfileTap != null ? Symbols.person : Symbols.emoji_events,
-                    size: 22,
-                    color: palette.onSurfaceVariant,
+                child: ClipOval(
+                  child: UserAvatar(
+                    photoUrl: (photoUrl != null && photoUrl!.isNotEmpty)
+                        ? photoUrl
+                        : (profileImagePath.isNotEmpty
+                            ? 'file://$profileImagePath'
+                            : null),
+                    displayName: name,
+                    fallbackIcon: onProfileTap != null
+                        ? Symbols.person
+                        : Symbols.emoji_events,
+                    fallbackFontSize: 22,
                   ),
                 ),
               ),
@@ -464,15 +481,42 @@ class _Header extends ConsumerWidget {
                 ),
               ),
               if (hasTasksToday) ...[
-                const SizedBox(height: 2),
-                Text(
-                  pendingCount > 0
-                      ? '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending'
-                      : 'All tasks done today',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: pendingCount > 0
-                        ? palette.onSurfaceVariant
-                        : palette.onSuccessSoft,
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceCard,
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    border: Border.all(color: palette.outlineCard),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: palette.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          pendingCount > 0
+                              ? '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending'
+                              : 'All tasks done today',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: palette.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -284,6 +284,12 @@ class NotificationService implements ReminderScheduler {
     if (android == null) {
       return;
     }
+    final Uri? soundUri =
+        (settings.soundEnabled &&
+                settings.notificationSound == AppSettings.customSound &&
+                settings.customNotificationSoundPath.isNotEmpty)
+            ? Uri.file(settings.customNotificationSoundPath)
+            : null;
     await android.createNotificationChannel(
       AndroidNotificationChannel(
         _channelIdFor(settings),
@@ -294,6 +300,9 @@ class NotificationService implements ReminderScheduler {
             : Importance.defaultImportance,
         playSound: settings.soundEnabled,
         enableVibration: settings.vibrationEnabled,
+        sound: soundUri != null
+            ? UriAndroidNotificationSound(soundUri.toString())
+            : null,
       ),
     );
   }
@@ -310,7 +319,7 @@ class NotificationService implements ReminderScheduler {
         '${settings.vibrationEnabled ? 'v' : 'q'}';
   }
 
-  static NotificationDetails _detailsFor(AppSettings settings) {
+  NotificationDetails _detailsFor(AppSettings settings) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         _channelIdFor(settings),
@@ -324,6 +333,14 @@ class NotificationService implements ReminderScheduler {
         fullScreenIntent: false,
         playSound: settings.soundEnabled,
         enableVibration: settings.vibrationEnabled,
+        sound:
+            (settings.soundEnabled &&
+                    settings.notificationSound == AppSettings.customSound &&
+                    settings.customNotificationSoundPath.isNotEmpty)
+                ? UriAndroidNotificationSound(
+                    Uri.file(settings.customNotificationSoundPath).toString(),
+                  )
+                : null,
         color: AppColors.primary,
         actions: <AndroidNotificationAction>[
           const AndroidNotificationAction(
