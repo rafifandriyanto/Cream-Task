@@ -37,6 +37,34 @@ class _NotificationSettingsScreenState
   void initState() {
     super.initState();
     _refreshPermission();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _migrateLegacySound());
+  }
+
+  Future<void> _migrateLegacySound() async {
+    final AppSettings settings = ref.read(appSettingsProvider);
+    final String path = settings.customNotificationSoundPath;
+    if (path.isEmpty || path.startsWith('content://')) {
+      return;
+    }
+    try {
+      const MethodChannel channel = MethodChannel('creamtask/storage');
+      final String? contentUri = await channel.invokeMethod<String>(
+        'saveNotificationSound',
+        <String, dynamic>{'path': path},
+      );
+      if (contentUri != null && contentUri.isNotEmpty) {
+        await ref
+            .read(appSettingsProvider.notifier)
+            .setCustomNotificationSoundPath(contentUri);
+        if (mounted) {
+          _showSnackBar('Sound migrated for notifications.');
+        }
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        _showSnackBar('Migrate failed: $e');
+      }
+    }
   }
 
   @override

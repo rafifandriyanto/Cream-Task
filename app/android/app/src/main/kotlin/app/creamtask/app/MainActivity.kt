@@ -46,7 +46,7 @@ class MainActivity : FlutterActivity() {
 
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, "creamtask_custom_notification_sound")
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/*")
+            put(MediaStore.Audio.Media.MIME_TYPE, mimeTypeFor(path))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_NOTIFICATIONS)
                 put(MediaStore.Audio.Media.IS_PENDING, 1)
@@ -72,5 +72,18 @@ class MainActivity : FlutterActivity() {
         }
 
         return uri
+    }
+
+    private fun mimeTypeFor(path: String): String {
+        val lower = path.lowercase()
+        return when {
+            lower.endsWith(".mp3") -> "audio/mpeg"
+            lower.endsWith(".wav") -> "audio/wav"
+            lower.endsWith(".ogg") -> "audio/ogg"
+            lower.endsWith(".m4a") -> "audio/mp4"
+            lower.endsWith(".aac") -> "audio/aac"
+            lower.endsWith(".flac") -> "audio/flac"
+            else -> "audio/mpeg"
+        }
     }
 }
