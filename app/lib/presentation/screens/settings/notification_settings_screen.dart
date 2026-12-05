@@ -88,6 +88,11 @@ class _NotificationSettingsScreenState
       final String ext = p.extension(sourcePath);
       final String targetPath = p.join(dir.path, 'custom_notification_sound$ext');
       await File(sourcePath).copy(targetPath);
+      try {
+        await Process.run('chmod', <String>['644', targetPath]);
+      } on Object {
+        // Best-effort: some devices lack chmod.
+      }
       await ref
           .read(appSettingsProvider.notifier)
           .setCustomNotificationSoundPath(targetPath);
@@ -400,7 +405,89 @@ class _NotificationSettingsScreenState
                       ],
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  _PreferenceCard(
+                    child: Row(
+                      children: [
+                        const _CircleIcon(icon: Symbols.timer),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            'Notification Duration',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.primarySoft,
+                            borderRadius: BorderRadius.circular(AppRadii.full),
+                            border: Border.all(color: palette.outlineCard),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: settings.notificationDurationSeconds,
+                              isDense: true,
+                              dropdownColor: palette.surfaceCard,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: palette.onPrimarySoft,
+                              ),
+                              items: AppSettings.notificationDurationOptions.map((
+                                int seconds,
+                              ) {
+                                return DropdownMenuItem<int>(
+                                  value: seconds,
+                                  child: Text(
+                                    seconds == 0 ? 'Until dismissed' : '$seconds seconds',
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (int? value) {
+                                if (value != null) {
+                                  ref
+                                      .read(appSettingsProvider.notifier)
+                                      .setNotificationDurationSeconds(value);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.section * 2),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(notificationServiceProvider)
+                              .showTestNotification();
+                          if (mounted) {
+                            _showSnackBar('Test notification sent.');
+                          }
+                        } on Object {
+                          if (mounted) {
+                            _showSnackBar('Could not send test notification.');
+                          }
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        backgroundColor: palette.surfaceCard,
+                        foregroundColor: palette.onSurface,
+                        side: BorderSide(color: palette.outlineCard),
+                      ),
+                      icon: const Icon(Symbols.notifications, size: 20),
+                      label: const Text('Send Test Notification'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   Center(
                     child: OutlinedButton.icon(
                       onPressed: () => _playPreview(settings),

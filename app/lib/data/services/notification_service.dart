@@ -211,6 +211,27 @@ class NotificationService implements ReminderScheduler {
     await _plugin.cancelAll();
   }
 
+  /// Posts an immediate notification so users can verify sound/duration.
+  Future<void> showTestNotification() async {
+    if (!_supported) {
+      return;
+    }
+    if (!_initialized) {
+      await init();
+    }
+    final AppSettings settings = _settingsReader();
+    if (!settings.notificationsEnabled) {
+      return;
+    }
+    await _ensureChannel(settings);
+    await _plugin.show(
+      id: idFor('creamtask_test_notification'),
+      title: 'Test notification',
+      body: 'CreamTask reminder preview',
+      notificationDetails: _detailsFor(settings),
+    );
+  }
+
   /// Reschedules every open task with a future reminder and drops orphans.
   Future<void> rescheduleAll(Iterable<Task> tasks) async {
     if (!_initialized) {
@@ -284,39 +305,59 @@ class NotificationService implements ReminderScheduler {
     if (android == null) {
       return;
     }
-    final Uri? soundUri =
-        (settings.soundEnabled &&
-                settings.notificationSound == AppSettings.customSound &&
-                settings.customNotificationSoundPath.isNotEmpty)
-            ? Uri.file(settings.customNotificationSoundPath)
-            : null;
-    await android.createNotificationChannel(
-      AndroidNotificationChannel(
-        _channelIdFor(settings),
-        channelName,
-        description: channelDescription,
-        importance: settings.headsUpEnabled
-            ? Importance.max
-            : Importance.defaultImportance,
-        playSound: settings.soundEnabled,
-        enableVibration: settings.vibrationEnabled,
-        sound: soundUri != null
-            ? UriAndroidNotificationSound(soundUri.toString())
-            : null,
-      ),
-    );
+    final bool useCustom =
+        settings.soundEnabled &&
+        settings.notificationSound == AppSettings.customSound &&
+        settings.customNotificationSoundPath.isNotEmpty;
+    final Uri? soundUri = useCustom
+        ? Uri.file(settings.customNotificationSoundPath)
+        : null;
+    try {
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          _channelIdFor(settings),
+          channelName,
+          description: channelDescription,
+          importance: settings.headsUpEnabled
+              ? Importance.max
+              : Importance.defaultImportance,
+          playSound: settings.soundEnabled,
+          enableVibration: settings.vibrationEnabled,
+          sound: soundUri != null
+              ? UriAndroidNotificationSound(soundUri.toString())
+              : null,
+        ),
+      );
+    } on Object {
+      // Fall back to a plain channel if the custom sound URI is unusable.
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          _channelIdFor(settings),
+          channelName,
+          description: channelDescription,
+          importance: settings.headsUpEnabled
+              ? Importance.max
+              : Importance.defaultImportance,
+          playSound: settings.soundEnabled,
+          enableVibration: settings.vibrationEnabled,
+        ),
+      );
+    }
   }
 
   static String _channelIdFor(AppSettings settings) {
-    if (settings.headsUpEnabled &&
+    final bool custom =
         settings.soundEnabled &&
-        settings.vibrationEnabled) {
-      return channelId;
-    }
-    return '${channelId}_'
-        '${settings.headsUpEnabled ? 'h' : 'n'}_'
-        '${settings.soundEnabled ? 's' : 'm'}_'
+        settings.notificationSound == AppSettings.customSound &&
+        settings.customNotificationSoundPath.isNotEmpty;
+    final String soundKey = custom
+        ? 'c${settings.customNotificationSoundPath.hashCode.abs()}'
+        : 'd';
+    final String base =
+        '${settings.headsUpEnabled ? 'h' : 'n'}'
+        '${settings.soundEnabled ? 's' : 'm'}'
         '${settings.vibrationEnabled ? 'v' : 'q'}';
+    return '${channelId}_${base}_$soundKey';
   }
 
   NotificationDetails _detailsFor(AppSettings settings) {
@@ -341,6 +382,9 @@ class NotificationService implements ReminderScheduler {
                     Uri.file(settings.customNotificationSoundPath).toString(),
                   )
                 : null,
+        timeoutAfter: settings.notificationDurationSeconds > 0
+            ? Duration(seconds: settings.notificationDurationSeconds).inMilliseconds
+            : null,
         color: AppColors.primary,
         actions: <AndroidNotificationAction>[
           const AndroidNotificationAction(

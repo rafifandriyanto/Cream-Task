@@ -90,12 +90,6 @@ class _AiInputBarState extends State<AiInputBar> {
               ),
             ),
           ),
-          Icon(
-            Symbols.mic,
-            size: 20,
-            color: palette.onSurfaceVariant,
-          ),
-          const SizedBox(width: AppSpacing.sm),
           Semantics(
             button: true,
             label: 'Submit task description',

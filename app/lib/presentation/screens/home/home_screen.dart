@@ -424,11 +424,14 @@ class _Header extends ConsumerWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final FocusTimerState focusTimer = ref.watch(focusTimerProvider);
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Tooltip(
-          message: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Tooltip(
+              message: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
           child: Semantics(
             button: true,
             label: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
@@ -480,8 +483,34 @@ class _Header extends ConsumerWidget {
                   color: palette.onSurface,
                 ),
               ),
-              if (hasTasksToday) ...[
-                const SizedBox(height: AppSpacing.sm),
+
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Tooltip(
+              message: 'Open goals and focus',
+              child: Semantics(
+                button: true,
+                label: 'Goals and focus, level ${stats.level}',
+                child: XpBadge(stats: stats, onTap: onGoalsTap),
+              ),
+            ),
+                     ),
+         ),
+         ],
+       ),
+         if (hasTasksToday || !focusTimer.isDefault) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              if (hasTasksToday)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
@@ -504,85 +533,65 @@ class _Header extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          pendingCount > 0
-                              ? '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending'
-                              : 'All tasks done today',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: palette.onSurface,
-                          ),
+                      Text(
+                        pendingCount > 0
+                            ? '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending'
+                            : 'All tasks done today',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: palette.onSurface,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Tooltip(
-              message: 'Open goals and focus',
-              child: Semantics(
-                button: true,
-                label: 'Goals and focus, level ${stats.level}',
-                child: XpBadge(stats: stats, onTap: onGoalsTap),
-              ),
-            ),
-          ),
-        ),
-        if (!focusTimer.isDefault) ...[
-          const SizedBox(width: AppSpacing.xs),
-          Tooltip(
-            message: focusTimer.running ? 'Pause focus timer' : 'Resume focus timer',
-            child: Semantics(
-              button: true,
-              label: 'Focus timer ${focusTimer.formatted}',
-              child: Material(
-                color: palette.primarySoft,
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                  onTap: () =>
-                      ref.read(focusTimerProvider.notifier).toggle(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          focusTimer.running
-                              ? Symbols.pause
-                              : Symbols.play_arrow,
-                          size: 16,
-                          color: palette.onPrimarySoft,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          focusTimer.formatted,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: palette.onPrimarySoft,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
+              if (!focusTimer.isDefault)
+                Tooltip(
+                  message: focusTimer.running ? 'Pause focus timer' : 'Resume focus timer',
+                  child: Semantics(
+                    button: true,
+                    label: 'Focus timer ${focusTimer.formatted}',
+                    child: Material(
+                      color: palette.primarySoft,
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                        onTap: () =>
+                            ref.read(focusTimerProvider.notifier).toggle(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                focusTimer.running
+                                    ? Symbols.pause
+                                    : Symbols.play_arrow,
+                                size: 16,
+                                color: palette.onPrimarySoft,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                focusTimer.formatted,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: palette.onPrimarySoft,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+            ],
           ),
         ],
       ],
