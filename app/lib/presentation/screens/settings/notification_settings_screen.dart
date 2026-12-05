@@ -1,0 +1,448 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/services/app_settings_service.dart';
+import '../../../data/services/notification_service.dart';
+import '../../providers/app_providers.dart';
+
+/// Granular reminder settings (`notification_settings`).
+class NotificationSettingsScreen extends ConsumerStatefulWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationSettingsScreen> createState() =>
+      _NotificationSettingsScreenState();
+}
+
+class _NotificationSettingsScreenState
+    extends ConsumerState<NotificationSettingsScreen> {
+  bool? _osAllowed;
+  bool _previewing = false;
+  Timer? _previewTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshPermission();
+  }
+
+  @override
+  void dispose() {
+    _previewTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshPermission() async {
+    final bool allowed = await ref
+        .read(notificationServiceProvider)
+        .notificationsAllowed();
+    if (mounted) {
+      setState(() => _osAllowed = allowed);
+    }
+  }
+
+  Future<void> _requestPermission() async {
+    final NotificationService service = ref.read(notificationServiceProvider);
+    final bool granted = await service.requestPermissions();
+    final bool allowed = granted ? await service.notificationsAllowed() : false;
+    if (mounted) {
+      setState(() => _osAllowed = allowed);
+    }
+  }
+
+  Future<void> _pickSound(String current) async {
+    final String? chosen = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Notification Sound'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: AppSettings.soundOptions.map((String option) {
+              final bool selected = option == current;
+              return ListTile(
+                leading: Icon(
+                  selected ? Symbols.radio_button_checked : Symbols.radio_button_unchecked,
+                  color: selected
+                      ? dialogContext.palette.primary
+                      : dialogContext.palette.onSurfaceVariant,
+                ),
+                title: Text(option),
+                onTap: () => Navigator.of(dialogContext).pop(option),
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+    if (chosen != null) {
+      await ref.read(appSettingsProvider.notifier).setNotificationSound(chosen);
+    }
+  }
+
+  Future<void> _playPreview(AppSettings settings) async {
+    setState(() => _previewing = true);
+    if (settings.soundEnabled) {
+      await SystemSound.play(SystemSoundType.alert);
+    }
+    if (settings.vibrationEnabled) {
+      await HapticFeedback.mediumImpact();
+    }
+    _previewTimer?.cancel();
+    _previewTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) {
+        setState(() => _previewing = false);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final AppSettings settings = ref.watch(appSettingsProvider);
+
+    return Scaffold(
+      backgroundColor: palette.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.settings);
+                      }
+                    },
+                    icon: Icon(
+                      Symbols.chevron_left,
+                      color: palette.onSurface,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Notifications',
+                      textAlign: TextAlign.center,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: palette.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageMargin,
+                  0,
+                  AppSpacing.pageMargin,
+                  AppSpacing.xl,
+                ),
+                children: [
+                  if (!settings.notificationsEnabled) ...[
+                    _WarningBanner(
+                      icon: Symbols.notifications_paused,
+                      message: 'All task reminders are paused in Settings.',
+                      actionLabel: 'Turn on',
+                      onAction: () => ref
+                          .read(appSettingsProvider.notifier)
+                          .setNotificationsEnabled(true),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  if (_osAllowed == false) ...[
+                    _WarningBanner(
+                      icon: Symbols.notifications_off,
+                      message:
+                          'Notifications are currently blocked by your device.',
+                      actionLabel: 'Allow',
+                      onAction: _requestPermission,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  _PreferenceCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Heads-up Notifications',
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: palette.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Show pop-ups on screen',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: palette.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: settings.headsUpEnabled,
+                          onChanged: (bool value) => ref
+                              .read(appSettingsProvider.notifier)
+                              .setHeadsUpEnabled(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _PreferenceCard(
+                    onTap: () => _pickSound(settings.notificationSound),
+                    child: Row(
+                      children: [
+                        const _CircleIcon(icon: Symbols.music_note),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            'Notification Sound',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          settings.notificationSound,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Icon(
+                          Symbols.chevron_right,
+                          size: 20,
+                          color: palette.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _PreferenceCard(
+                    child: Row(
+                      children: [
+                        const _CircleIcon(icon: Symbols.vibration),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            'Vibration',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                        ),
+                        Switch(
+                          value: settings.vibrationEnabled,
+                          onChanged: (bool value) => ref
+                              .read(appSettingsProvider.notifier)
+                              .setVibrationEnabled(value),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _PreferenceCard(
+                    child: Row(
+                      children: [
+                        const _CircleIcon(icon: Symbols.snooze),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            'Snooze',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.primarySoft,
+                            borderRadius: BorderRadius.circular(AppRadii.full),
+                            border: Border.all(color: palette.outlineCard),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: settings.snoozeMinutes,
+                              isDense: true,
+                              dropdownColor: palette.surfaceCard,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: palette.onPrimarySoft,
+                              ),
+                              items: AppSettings.snoozeOptions.map((int min) {
+                                return DropdownMenuItem<int>(
+                                  value: min,
+                                  child: Text('$min minutes'),
+                                );
+                              }).toList(),
+                              onChanged: (int? value) {
+                                if (value != null) {
+                                  ref
+                                      .read(appSettingsProvider.notifier)
+                                      .setSnoozeMinutes(value);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.section * 2),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _playPreview(settings),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        backgroundColor: palette.primarySoft,
+                        foregroundColor: palette.onPrimarySoft,
+                        side: BorderSide(color: palette.outlineCard),
+                      ),
+                      icon: const Icon(Symbols.volume_up, size: 20),
+                      label: Text(
+                        _previewing ? 'Playing Chime...' : 'Play Preview',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          context.push(AppRoutes.previewNotification),
+                      icon: const Icon(Symbols.notifications_active, size: 18),
+                      label: const Text('Preview Heads-up Banner'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WarningBanner extends StatelessWidget {
+  const _WarningBanner({
+    required this.icon,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.dangerSoft,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.danger),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: palette.onDangerSoft),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              message,
+              style: textTheme.bodySmall?.copyWith(color: palette.onDangerSoft),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(foregroundColor: palette.onDangerSoft),
+            child: Text(actionLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreferenceCard extends StatelessWidget {
+  const _PreferenceCard({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Material(
+      color: palette.surfaceCard,
+      borderRadius: AppRadii.lgAll,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadii.lgAll,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            borderRadius: AppRadii.lgAll,
+            border: Border.all(color: palette.outlineCard),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleIcon extends StatelessWidget {
+  const _CircleIcon({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: palette.primarySoft,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 20, color: palette.onPrimarySoft),
+    );
+  }
+}

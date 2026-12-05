@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heads-Up Notification — CreamTask</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFBF0',
+        'on-surface': '#201B11',
+        'on-surface-variant': '#5C5343',
+        'surface-card': '#FFFDF8',
+        'surface-container-low': '#FEF5E4',
+        'surface-container': '#F8ECDB',
+        'primary': '#FFC107',
+        'on-primary': '#261A00',
+        'primary-soft': '#FFF0C2',
+        'on-primary-soft': '#5B4300',
+        'success': '#4CAF50',
+        'on-success': '#333333',
+        'success-soft': '#E3F5E4',
+        'on-success-soft': '#1B5E20',
+        'danger': '#C92A1D',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FDE8E6',
+        'on-danger-soft': '#8C1D18',
+        'tag-lavender': '#EFE8FF',
+        'on-tag-lavender': '#432A7A',
+        'outline-card': '#F5DFAF',
+        'outline-subtle': '#E6D9C2',
+        'track-neutral': '#EDE8DE',
+        'dark-surface': '#1E1E1E',
+        'dark-surface-card': '#282828',
+        'dark-on-surface': '#F5F5F5',
+        'dark-on-surface-variant': '#A8A8A8',
+        'dark-outline-card': '#383838',
+        'dark-outline-subtle': '#2F2F2F',
+        'danger-dark': '#FF6B6B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Red Hat Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'progress-fill': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'progress-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'progress-fill': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Display:wght@600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] max-w-md mx-auto bg-surface overflow-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Blurred & Dimmed Home Screen Backdrop -->
+    <div aria-hidden="true" class="flex-1 flex flex-col pb-24 blur-sm pointer-events-none select-none">
+      <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-headline text-headline-lg-mobile text-on-surface">Welcome back, Sadia</span>
+          <span class="font-body text-body-sm text-danger">5 tasks pending</span>
+        </div>
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCs75hM1S5oNgUjOF63JlvJqCPSjXQTQT2uLwigEUE4PKWaxzsTcMl8Ws49736Shfr_Sqy1cAjl_6aLdssohJ__DFkiadS9w8-xwCqDDX-rUHwc5UxqD8GXEH0ZVJz66-1imJaq8ROiXgHlGzvs4pW_jU7jpnyL6HStJbF9VWkHEi1ffmgF9z4bNzB5CqCXo0LDLBW73FKizo95W_FRVua_kaTMN4OXon0r4xk0BtYJw29-L-eU" alt class="w-11 h-11 rounded-full object-cover border-2 border-primary shrink-0">
+      </header>
+
+      <div class="px-page-margin flex flex-col gap-gutter-xl flex-1">
+        <div class="bg-surface-card border border-outline-card rounded-full px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md text-on-primary-soft">auto_fix_high</span>
+          <span class="font-body text-body-md text-on-surface-variant">Ask AI to add a task...</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-gutter-xs items-center">
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center font-body text-body-md">21</span>
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center bg-primary text-on-primary font-body text-label-md">22</span>
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center font-body text-body-md">23</span>
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center font-body text-body-md">24</span>
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center font-body text-body-md">25</span>
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center font-body text-body-md">26</span>
+          <span class="h-10 w-10 mx-auto rounded-full flex items-center justify-center font-body text-body-md">27</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md">
+          <span class="font-headline text-headline-md text-on-surface">Today&#39;s Tasks (3)</span>
+          <div class="bg-surface-card border border-outline-card rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <span class="w-1 self-stretch rounded-full bg-danger shrink-0"></span>
+            <div class="flex flex-col gap-gutter-sm flex-1">
+              <span class="font-headline text-title-md text-on-surface">Design mobile app dashboard</span>
+              <span class="inline-flex w-fit px-gutter-md py-gutter-xs rounded-full bg-tag-lavender text-on-tag-lavender font-body text-label-sm">#Design</span>
+            </div>
+            <span class="w-14 h-14 rounded-full border-4 border-primary flex items-center justify-center font-headline text-label-md">50%</span>
+          </div>
+          <div class="bg-surface-card border border-outline-card rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <span class="w-1 self-stretch rounded-full bg-danger shrink-0"></span>
+            <div class="flex flex-col gap-gutter-sm flex-1">
+              <span class="font-headline text-title-md text-on-surface">Finalize Q2 product roadmap</span>
+              <span class="inline-flex w-fit px-gutter-md py-gutter-xs rounded-full bg-success-soft text-on-success-soft font-body text-label-sm">#Product</span>
+            </div>
+            <span class="w-14 h-14 rounded-full border-4 border-primary flex items-center justify-center font-headline text-label-md">75%</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-surface border-t border-outline-subtle px-gutter-xl py-gutter-sm flex items-center justify-around">
+        <span class="w-11 h-11 rounded-full bg-primary-soft text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+        </span>
+        <span class="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-lg-mobile">add</span>
+        </span>
+        <span class="w-11 h-11 rounded-full text-on-surface flex items-center justify-center">
+          <span class="material-symbols-outlined text-headline-md">settings</span>
+        </span>
+      </nav>
+    </div>
+
+    <!-- Subtle Dimmed Scrim -->
+    <div aria-hidden="true" class="absolute inset-0 bg-on-surface/10 z-10"></div>
+
+    <!-- Floating Heads-Up Notification Banner (Top) -->
+    <div class="absolute top-0 left-0 right-0 z-20 px-gutter-lg pt-gutter-lg">
+      <section id="headsup-card" role="alertdialog" aria-labelledby="notif-title" aria-describedby="notif-due" class="bg-surface border border-outline-card rounded-xl shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Top Row: App Icon & CreamTask • now -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-6 h-6 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">wb_sunny</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface-variant">
+              CreamTask • now
+            </span>
+          </div>
+        </div>
+
+        <!-- Middle: Bold Task Title & Due Time -->
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="notif-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="headline" data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Design mobile app dashboard</h1>
+
+          <div id="notif-due" class="flex items-center gap-gutter-xs text-danger">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">schedule</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">Due in 5 minutes</span>
+          </div>
+        </div>
+
+        <!-- Bottom Right: Mark Done (Green) & Snooze (Orange) Buttons -->
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+          <button id="btn-mark-done" type="button" class="inline-flex items-center gap-gutter-xs bg-success text-on-success rounded-full px-gutter-md py-gutter-xs font-headline text-label-md hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Mark Done</span>
+          </button>
+
+          <button id="btn-snooze" type="button" class="inline-flex items-center gap-gutter-xs bg-primary text-on-primary rounded-full px-gutter-md py-gutter-xs font-headline text-label-md hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">snooze</span>
+            <span data-design-text-token="label-md">Snooze</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var card = document.getElementById('headsup-card');
+      var doneBtn = document.getElementById('btn-mark-done');
+      var snoozeBtn = document.getElementById('btn-snooze');
+      var dueEl = document.getElementById('notif-due');
+
+      doneBtn.addEventListener('click', function () {
+        dueEl.innerHTML = '<span class="material-symbols-outlined text-body-md text-on-success-soft" aria-hidden="true">check_circle</span><span data-design-text-token="body-sm" class="font-body text-body-sm text-on-success-soft">Marked as done</span>';
+        setTimeout(function () { card.style.opacity = '0.4'; }, 500);
+      });
+
+      snoozeBtn.addEventListener('click', function () {
+        dueEl.innerHTML = '<span class="material-symbols-outlined text-body-md text-on-primary-soft" aria-hidden="true">snooze</span><span data-design-text-token="body-sm" class="font-body text-body-sm text-on-primary-soft">Snoozed for 5 minutes</span>';
+      });
+    })();
+  </script>
+
+
+</body></html>

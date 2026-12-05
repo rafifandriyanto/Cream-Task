@@ -1,0 +1,156 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Persisted user preferences for theme, AI, profile, and reminders.
+@immutable
+class AppSettings {
+  const AppSettings({
+    this.themeMode = ThemeMode.system,
+    this.notificationsEnabled = true,
+    this.headsUpEnabled = true,
+    this.notificationSound = defaultSound,
+    this.vibrationEnabled = true,
+    this.snoozeMinutes = defaultSnoozeMinutes,
+    this.geminiApiKey = '',
+    this.localDisplayName = '',
+  });
+
+  static const String defaultSound = 'Default Chime';
+  static const String silentSound = 'Silent';
+  static const int defaultSnoozeMinutes = 10;
+
+  static const List<String> soundOptions = <String>[
+    defaultSound,
+    silentSound,
+  ];
+  static const List<int> snoozeOptions = <int>[5, 10, 15, 30];
+
+  final ThemeMode themeMode;
+  final bool notificationsEnabled;
+  final bool headsUpEnabled;
+  final String notificationSound;
+  final bool vibrationEnabled;
+  final int snoozeMinutes;
+  final String geminiApiKey;
+  final String localDisplayName;
+
+  bool get soundEnabled => notificationSound != silentSound;
+
+  bool get hasGeminiApiKey => geminiApiKey.trim().isNotEmpty;
+
+  AppSettings copyWith({
+    ThemeMode? themeMode,
+    bool? notificationsEnabled,
+    bool? headsUpEnabled,
+    String? notificationSound,
+    bool? vibrationEnabled,
+    int? snoozeMinutes,
+    String? geminiApiKey,
+    String? localDisplayName,
+  }) {
+    return AppSettings(
+      themeMode: themeMode ?? this.themeMode,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      headsUpEnabled: headsUpEnabled ?? this.headsUpEnabled,
+      notificationSound: notificationSound ?? this.notificationSound,
+      vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
+      snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+      geminiApiKey: geminiApiKey ?? this.geminiApiKey,
+      localDisplayName: localDisplayName ?? this.localDisplayName,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is AppSettings &&
+            other.themeMode == themeMode &&
+            other.notificationsEnabled == notificationsEnabled &&
+            other.headsUpEnabled == headsUpEnabled &&
+            other.notificationSound == notificationSound &&
+            other.vibrationEnabled == vibrationEnabled &&
+            other.snoozeMinutes == snoozeMinutes &&
+            other.geminiApiKey == geminiApiKey &&
+            other.localDisplayName == localDisplayName;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    themeMode,
+    notificationsEnabled,
+    headsUpEnabled,
+    notificationSound,
+    vibrationEnabled,
+    snoozeMinutes,
+    geminiApiKey,
+    localDisplayName,
+  );
+}
+
+/// Reads and writes [AppSettings] in `SharedPreferences`.
+class AppSettingsStore {
+  AppSettingsStore({Future<SharedPreferences> Function()? prefsLoader})
+    : _prefsLoader = prefsLoader ?? SharedPreferences.getInstance;
+
+  static const String _themeKey = 'creamtask.theme_mode';
+  static const String _notificationsKey = 'creamtask.notifications_enabled';
+  static const String _headsUpKey = 'creamtask.heads_up_enabled';
+  static const String _soundKey = 'creamtask.notification_sound';
+  static const String _vibrationKey = 'creamtask.vibration_enabled';
+  static const String _snoozeKey = 'creamtask.snooze_minutes';
+  static const String _geminiApiKey = 'creamtask.gemini_api_key';
+  static const String _localNameKey = 'creamtask.local_display_name';
+
+  final Future<SharedPreferences> Function() _prefsLoader;
+
+  /// Best-effort read used during startup and background notification actions.
+  static Future<AppSettings> readCurrent() async {
+    try {
+      return await AppSettingsStore().load();
+    } on Object {
+      return const AppSettings();
+    }
+  }
+
+  Future<AppSettings> load() async {
+    final SharedPreferences prefs = await _prefsLoader();
+    final String? rawTheme = prefs.getString(_themeKey);
+    final String? rawSound = prefs.getString(_soundKey);
+    final int? rawSnooze = prefs.getInt(_snoozeKey);
+
+    return AppSettings(
+      themeMode: _decodeTheme(rawTheme),
+      notificationsEnabled: prefs.getBool(_notificationsKey) ?? true,
+      headsUpEnabled: prefs.getBool(_headsUpKey) ?? true,
+      notificationSound: AppSettings.soundOptions.contains(rawSound)
+          ? rawSound!
+          : AppSettings.defaultSound,
+      vibrationEnabled: prefs.getBool(_vibrationKey) ?? true,
+      snoozeMinutes: AppSettings.snoozeOptions.contains(rawSnooze)
+          ? rawSnooze!
+          : AppSettings.defaultSnoozeMinutes,
+      geminiApiKey: prefs.getString(_geminiApiKey) ?? '',
+      localDisplayName: prefs.getString(_localNameKey) ?? '',
+    );
+  }
+
+  Future<void> save(AppSettings settings) async {
+    final SharedPreferences prefs = await _prefsLoader();
+    await prefs.setString(_themeKey, settings.themeMode.name);
+    await prefs.setBool(_notificationsKey, settings.notificationsEnabled);
+    await prefs.setBool(_headsUpKey, settings.headsUpEnabled);
+    await prefs.setString(_soundKey, settings.notificationSound);
+    await prefs.setBool(_vibrationKey, settings.vibrationEnabled);
+    await prefs.setInt(_snoozeKey, settings.snoozeMinutes);
+    await prefs.setString(_geminiApiKey, settings.geminiApiKey);
+    await prefs.setString(_localNameKey, settings.localDisplayName);
+  }
+
+  static ThemeMode _decodeTheme(String? raw) {
+    return switch (raw) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+  }
+}

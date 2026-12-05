@@ -1,0 +1,388 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/date_formatter.dart';
+import '../database/app_database.dart';
+import 'app_settings_service.dart';
+import 'notification_actions.dart';
+import 'reminder_scheduler.dart';
+
+/// Owns `flutter_local_notifications` and translates tasks into OS reminders.
+///
+/// Scheduling is best-effort: unsupported platforms simply no-op so the app
+/// stays usable on desktop and in tests.
+class NotificationService implements ReminderScheduler {
+  NotificationService({
+    FlutterLocalNotificationsPlugin? plugin,
+    DateTime Function()? clock,
+    AppSettings Function()? settingsReader,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _clock = clock ?? DateTime.now,
+       _settingsReader = settingsReader ?? _defaultSettings;
+
+  static AppSettings _defaultSettings() => const AppSettings();
+
+  static const String channelId = 'creamtask_reminders';
+  static const String channelName = 'Task reminders';
+  static const String channelDescription = 'Reminds you before a task is due.';
+  static const String markDoneActionId = 'mark_done';
+  static const String snoozeActionId = 'snooze';
+  static const int defaultSnoozeMinutes = 10;
+
+  final FlutterLocalNotificationsPlugin _plugin;
+  final DateTime Function() _clock;
+  final AppSettings Function() _settingsReader;
+
+  bool _initialized = false;
+  void Function(String taskId)? _onTaskTap;
+  Future<void> Function(NotificationResponse response)? _onAction;
+
+  bool get isInitialized => _initialized;
+
+  /// Stable 31-bit id for a task uuid.
+  ///
+  /// FNV-1a is implemented here because `String.hashCode` is not guaranteed to
+  /// stay the same across runs (which would orphan scheduled notifications).
+  static int idFor(String taskId) {
+    int hash = 0x811c9dc5;
+    for (final int unit in taskId.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return hash & 0x7fffffff;
+  }
+
+  static bool get _supported =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<void> init({
+    void Function(String taskId)? onTaskTap,
+    Future<void> Function(NotificationResponse response)? onAction,
+  }) async {
+    _onTaskTap = onTaskTap;
+    _onAction = onAction;
+    if (_initialized || !_supported) {
+      return;
+    }
+
+    tzdata.initializeTimeZones();
+
+    await _ensureChannel(_settingsReader());
+
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@drawable/ic_notification'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestSoundPermission: false,
+          requestBadgePermission: false,
+        ),
+      ),
+      onDidReceiveNotificationResponse: _handleForegroundResponse,
+      // Android delivers action taps here while the app is backgrounded or
+      // closed. iOS has no background action callback: the user must bring the
+      // app to the foreground before Mark done / Snooze can be persisted.
+      onDidReceiveBackgroundNotificationResponse: notificationActionCallback,
+    );
+    _initialized = true;
+  }
+
+  /// Whether the OS already allows this app to post notifications.
+  ///
+  /// Used to skip the rationale dialog once the user has said yes.
+  Future<bool> notificationsAllowed() async {
+    if (!_supported) {
+      return false;
+    }
+
+    final AndroidFlutterLocalNotificationsPlugin? android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      try {
+        return await android.areNotificationsEnabled() ?? false;
+      } on Object {
+        return false;
+      }
+    }
+
+    final IOSFlutterLocalNotificationsPlugin? ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) {
+      try {
+        return (await ios.checkPermissions())?.isEnabled ?? false;
+      } on Object {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /// Requests notification and exact-alarm permission. Returns `true` when
+  /// notifications are allowed (or the platform cannot be asked).
+  Future<bool> requestPermissions() async {
+    if (!_supported) {
+      return false;
+    }
+
+    bool granted = true;
+    final AndroidFlutterLocalNotificationsPlugin? android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      granted = await android.requestNotificationsPermission() ?? granted;
+      await android.requestExactAlarmsPermission();
+    }
+
+    final IOSFlutterLocalNotificationsPlugin? ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) {
+      granted =
+          await ios.requestPermissions(alert: true, badge: true, sound: true) ??
+          granted;
+    }
+    return granted;
+  }
+
+  @override
+  Future<void> scheduleTask(Task task) async {
+    if (!_initialized) {
+      return;
+    }
+    await cancelTask(task.id);
+
+    final AppSettings settings = _settingsReader();
+    if (!settings.notificationsEnabled) {
+      return;
+    }
+
+    final DateTime? fireAt = ReminderSchedule.nextFireFor(task, _clock());
+    if (fireAt == null) {
+      return;
+    }
+    await _schedule(task: task, when: fireAt, settings: settings);
+  }
+
+  /// Re-arms a reminder for [minutes] from now.
+  Future<void> snoozeTask(
+    Task task, {
+    int minutes = defaultSnoozeMinutes,
+  }) async {
+    if (!_initialized) {
+      return;
+    }
+    await cancelTask(task.id);
+    final AppSettings settings = _settingsReader();
+    if (!settings.notificationsEnabled) {
+      return;
+    }
+    await _schedule(
+      task: task,
+      when: _clock().add(Duration(minutes: minutes)),
+      settings: settings,
+    );
+  }
+
+  @override
+  Future<void> cancelTask(String taskId) async {
+    if (!_initialized) {
+      return;
+    }
+    await _plugin.cancel(id: idFor(taskId));
+  }
+
+  /// Cancels every scheduled notification (used when reminders are turned off).
+  Future<void> cancelAll() async {
+    if (!_initialized) {
+      return;
+    }
+    await _plugin.cancelAll();
+  }
+
+  /// Reschedules every open task with a future reminder and drops orphans.
+  Future<void> rescheduleAll(Iterable<Task> tasks) async {
+    if (!_initialized) {
+      return;
+    }
+
+    final AppSettings settings = _settingsReader();
+    if (!settings.notificationsEnabled) {
+      await cancelAll();
+      return;
+    }
+
+    final List<Task> all = tasks.toList(growable: false);
+    final DateTime now = _clock();
+    final Set<int> activeIds = <int>{
+      for (final Task task in all)
+        if (ReminderSchedule.nextFireFor(task, now) != null) idFor(task.id),
+    };
+
+    for (final PendingNotificationRequest pending
+        in await _plugin.pendingNotificationRequests()) {
+      if (!activeIds.contains(pending.id)) {
+        await _plugin.cancel(id: pending.id);
+      }
+    }
+
+    for (final Task task in all) {
+      await scheduleTask(task);
+    }
+  }
+
+  /// Task id of the notification that cold-started the app, if any.
+  Future<String?> launchTaskId() async {
+    if (!_supported) {
+      return null;
+    }
+    final NotificationAppLaunchDetails? details = await _plugin
+        .getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) {
+      return null;
+    }
+    final String? payload = details.notificationResponse?.payload;
+    return (payload == null || payload.isEmpty) ? null : payload;
+  }
+
+  Future<void> _schedule({
+    required Task task,
+    required DateTime when,
+    required AppSettings settings,
+  }) async {
+    await _ensureChannel(settings);
+    final bool exact = await _canScheduleExact();
+    await _plugin.zonedSchedule(
+      id: idFor(task.id),
+      scheduledDate: tz.TZDateTime.from(when, tz.UTC),
+      notificationDetails: _detailsFor(settings),
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      title: task.title,
+      body: _body(task),
+      payload: task.id,
+    );
+  }
+
+  Future<void> _ensureChannel(AppSettings settings) async {
+    final AndroidFlutterLocalNotificationsPlugin? android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) {
+      return;
+    }
+    await android.createNotificationChannel(
+      AndroidNotificationChannel(
+        _channelIdFor(settings),
+        channelName,
+        description: channelDescription,
+        importance: settings.headsUpEnabled
+            ? Importance.max
+            : Importance.defaultImportance,
+        playSound: settings.soundEnabled,
+        enableVibration: settings.vibrationEnabled,
+      ),
+    );
+  }
+
+  static String _channelIdFor(AppSettings settings) {
+    if (settings.headsUpEnabled &&
+        settings.soundEnabled &&
+        settings.vibrationEnabled) {
+      return channelId;
+    }
+    return '${channelId}_'
+        '${settings.headsUpEnabled ? 'h' : 'n'}_'
+        '${settings.soundEnabled ? 's' : 'm'}_'
+        '${settings.vibrationEnabled ? 'v' : 'q'}';
+  }
+
+  static NotificationDetails _detailsFor(AppSettings settings) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channelIdFor(settings),
+        channelName,
+        channelDescription: channelDescription,
+        importance: settings.headsUpEnabled
+            ? Importance.max
+            : Importance.defaultImportance,
+        priority: settings.headsUpEnabled ? Priority.high : Priority.defaultPriority,
+        category: AndroidNotificationCategory.reminder,
+        fullScreenIntent: false,
+        playSound: settings.soundEnabled,
+        enableVibration: settings.vibrationEnabled,
+        color: AppColors.primary,
+        actions: <AndroidNotificationAction>[
+          const AndroidNotificationAction(
+            markDoneActionId,
+            'Mark done',
+            cancelNotification: true,
+          ),
+          AndroidNotificationAction(
+            snoozeActionId,
+            'Snooze ${settings.snoozeMinutes} min',
+            cancelNotification: true,
+          ),
+        ],
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: settings.headsUpEnabled,
+        presentSound: settings.soundEnabled,
+        interruptionLevel: settings.headsUpEnabled
+            ? InterruptionLevel.timeSensitive
+            : InterruptionLevel.active,
+      ),
+    );
+  }
+
+  Future<bool> _canScheduleExact() async {
+    final AndroidFlutterLocalNotificationsPlugin? android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) {
+      return false;
+    }
+    try {
+      return await android.canScheduleExactNotifications() ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  void _handleForegroundResponse(NotificationResponse response) {
+    if (response.actionId == markDoneActionId ||
+        response.actionId == snoozeActionId) {
+      final Future<void> Function(NotificationResponse)? handler = _onAction;
+      if (handler != null) {
+        unawaited(handler(response));
+      }
+      return;
+    }
+    final String? taskId = response.payload;
+    if (taskId != null && taskId.isNotEmpty) {
+      _onTaskTap?.call(taskId);
+    }
+  }
+
+  static String _body(Task task) {
+    final String? description = task.description?.trim();
+    if (description != null && description.isNotEmpty) {
+      return description;
+    }
+    return 'Due at ${formatTimeHm(task.dueDate)}';
+  }
+}

@@ -1,0 +1,659 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/hex_color.dart';
+import '../../../data/database/app_database.dart';
+import '../../../data/services/ai_task_parser.dart';
+import '../../../domain/entities/stats_snapshot.dart';
+import '../../providers/app_providers.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/ai_input_bar.dart';
+import '../../widgets/cream_bottom_nav.dart';
+import '../../widgets/date_strip.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/task_card.dart';
+import '../../widgets/xp_badge.dart';
+
+/// Home: greeting, XP, AI capture, date strip, tasks and milestones.
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _parsingAi = false;
+
+  Future<void> _submitAiPrompt(
+    String input,
+    List<Category> categories,
+  ) async {
+    setState(() => _parsingAi = true);
+    try {
+      final AiParseResult result = await ref
+          .read(aiTaskParserProvider)
+          .parseTask(
+            input,
+            categoryNames: categories.map((Category c) => c.name).toList(),
+          );
+      if (!mounted) {
+        return;
+      }
+      context.push(AppRoutes.taskNew, extra: result.task);
+    } finally {
+      if (mounted) {
+        setState(() => _parsingAi = false);
+      }
+    }
+  }
+
+  Future<void> _toggleTask(
+    Task task,
+    List<Task> selectedDayTasks,
+    DateTime selectedDate,
+  ) async {
+    final bool nextCompleted = !task.isCompleted;
+    await ref
+        .read(taskRepositoryProvider)
+        .setTaskCompleted(task.id, completed: nextCompleted);
+    if (!mounted || !nextCompleted) {
+      return;
+    }
+    final bool isToday = isSameDay(selectedDate, startOfDay(DateTime.now()));
+    final int remainingBefore = selectedDayTasks
+        .where((Task t) => !t.isCompleted && t.id != task.id)
+        .length;
+    if (isToday &&
+        remainingBefore == 0 &&
+        GoRouter.maybeOf(context) != null) {
+      context.push(AppRoutes.goals);
+    }
+  }
+
+  Future<bool> _confirmDelete(Task task) async {
+    final AppPalette palette = context.palette;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete task?'),
+          content: Text('Delete "${task.title}"?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: palette.danger,
+                foregroundColor: palette.onDanger,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+    return confirmed == true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final DateTime selected = ref.watch(selectedDateProvider);
+    final DateTime today = startOfDay(DateTime.now());
+    final AppUser? user = ref.watch(authControllerProvider).user;
+    final String localName = ref.watch(
+      appSettingsProvider.select((s) => s.localDisplayName),
+    );
+
+    final StatsSnapshot stats =
+        ref.watch(statsProvider).value ??
+        const StatsSnapshot(
+          totalXp: 0,
+          level: 1,
+          xpIntoLevel: 0,
+          streak: 0,
+        );
+    final AsyncValue<List<Task>> tasksAsync = ref.watch(
+      tasksForSelectedDayProvider,
+    );
+    final List<Task> tasks = tasksAsync.value ?? const <Task>[];
+    final List<Category> categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+    final List<Task> allTasks =
+        ref.watch(allTasksProvider).value ?? const <Task>[];
+
+    final Map<String, Category> categoryById = <String, Category>{
+      for (final Category category in categories) category.id: category,
+    };
+    final Task? upcoming = _nextUpcoming(allTasks, selectedDay: selected);
+    final List<_Milestone> milestones = _milestones(categories, allTasks);
+    final int pendingCount = tasks.where((Task t) => !t.isCompleted).length;
+
+    return Scaffold(
+      backgroundColor: palette.surface,
+      bottomNavigationBar: CreamBottomNav(
+        activeIndex: 0,
+        onHomeTap: () {},
+        onAddTap: () => context.push(AppRoutes.taskNew),
+        onSettingsTap: () => context.push(AppRoutes.settings),
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(tasksForSelectedDayProvider);
+            ref.invalidate(allTasksProvider);
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageMargin,
+              AppSpacing.md,
+              AppSpacing.pageMargin,
+              AppSpacing.section,
+            ),
+            children: [
+              _Header(
+                name: _firstName(user, localName),
+                pendingCount: pendingCount,
+                hasTasksToday: tasks.isNotEmpty,
+                stats: stats,
+                onGoalsTap: () => context.push(AppRoutes.goals),
+                onProfileTap: user == null
+                    ? null
+                    : () => context.push(AppRoutes.profile),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              AiInputBar(
+                isLoading: _parsingAi,
+                onSubmit: (String input) => _submitAiPrompt(input, categories),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Icon(
+                    Symbols.calendar_today,
+                    size: 16,
+                    color: palette.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    formatMonthYear(selected),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: palette.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (!isSameDay(selected, today))
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.xs),
+                      child: ActionChip(
+                        label: const Text('Today'),
+                        onPressed: () => ref
+                            .read(selectedDateProvider.notifier)
+                            .selectToday(),
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'Previous week',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: () => ref
+                        .read(selectedDateProvider.notifier)
+                        .select(addDays(selected, -7)),
+                    icon: Icon(
+                      Symbols.chevron_left,
+                      size: 20,
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Next week',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: () => ref
+                        .read(selectedDateProvider.notifier)
+                        .select(addDays(selected, 7)),
+                    icon: Icon(
+                      Symbols.chevron_right,
+                      size: 20,
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              DateStrip(
+                selected: selected,
+                onSelect: (DateTime day) => ref
+                    .read(selectedDateProvider.notifier)
+                    .select(day),
+              ),
+              const SizedBox(height: AppSpacing.section),
+              Row(
+                children: [
+                  Text(
+                    formatShortDate(selected),
+                    style: textTheme.titleLarge?.copyWith(
+                      color: palette.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (tasks.isNotEmpty)
+                    Text(
+                      '${tasks.where((Task t) => t.isCompleted).length}'
+                      ' / ${tasks.length} done',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (tasksAsync.isLoading && tasks.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.section),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (tasks.isEmpty)
+                const EmptyState()
+              else
+                ...tasks.map(
+                  (Task task) => Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Dismissible(
+                      key: ValueKey<String>(task.id),
+                      direction: DismissDirection.endToStart,
+                      confirmDismiss: (_) => _confirmDelete(task),
+                      onDismissed: (_) =>
+                          ref.read(taskRepositoryProvider).deleteTask(task.id),
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: AppSpacing.lg),
+                        decoration: BoxDecoration(
+                          color: palette.dangerSoft,
+                          borderRadius: AppRadii.lgAll,
+                          border: Border.all(color: palette.danger),
+                        ),
+                        child: Icon(
+                          Symbols.delete,
+                          color: palette.onDangerSoft,
+                        ),
+                      ),
+                      child: TaskCard(
+                        task: task,
+                        category: categoryById[task.categoryId],
+                        onTap: () => context.push(AppRoutes.task(task.id)),
+                        onToggleComplete: () =>
+                            _toggleTask(task, tasks, selected),
+                      ),
+                    ),
+                  ),
+                ),
+              if (upcoming != null) ...[
+                const SizedBox(height: AppSpacing.section),
+                Text(
+                  'Up next',
+                  style: textTheme.titleLarge?.copyWith(
+                    color: palette.onSurface,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _UpcomingCard(
+                  task: upcoming,
+                  onTap: () => context.push(AppRoutes.task(upcoming.id)),
+                ),
+              ],
+              if (milestones.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.section),
+                Text(
+                  'Milestones',
+                  style: textTheme.titleLarge?.copyWith(
+                    color: palette.onSurface,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _MilestoneList(milestones: milestones),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _firstName(AppUser? user, String localDisplayName) {
+    final String? signedInName = user?.displayName?.trim();
+    final String candidate = (signedInName != null && signedInName.isNotEmpty)
+        ? signedInName
+        : localDisplayName.trim();
+    if (candidate.isEmpty) {
+      return 'there';
+    }
+    return candidate.split(RegExp(r'\s+')).first;
+  }
+
+  static Task? _nextUpcoming(
+    List<Task> tasks, {
+    required DateTime selectedDay,
+  }) {
+    final DateTime now = DateTime.now();
+    final List<Task> candidates = tasks
+        .where(
+          (Task t) =>
+              !t.isCompleted &&
+              t.dueDate.isAfter(now) &&
+              !isSameDay(t.dueDate, selectedDay),
+        )
+        .toList()
+      ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
+    return candidates.isEmpty ? null : candidates.first;
+  }
+
+  static List<_Milestone> _milestones(
+    List<Category> categories,
+    List<Task> tasks,
+  ) {
+    final List<_Milestone> result = <_Milestone>[];
+    for (final Category category in categories) {
+      final List<Task> owned = tasks
+          .where((Task t) => t.categoryId == category.id)
+          .toList();
+      if (owned.isEmpty) {
+        continue;
+      }
+      final int done = owned.where((Task t) => t.isCompleted).length;
+      result.add(
+        _Milestone(
+          category: category,
+          done: done,
+          total: owned.length,
+        ),
+      );
+    }
+    result.sort((_Milestone a, _Milestone b) => b.total.compareTo(a.total));
+    return result.take(3).toList();
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.name,
+    required this.pendingCount,
+    required this.hasTasksToday,
+    required this.stats,
+    required this.onGoalsTap,
+    required this.onProfileTap,
+  });
+
+  final String name;
+  final int pendingCount;
+  final bool hasTasksToday;
+  final StatsSnapshot stats;
+  final VoidCallback onGoalsTap;
+  final VoidCallback? onProfileTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _greeting(),
+                style: textTheme.bodySmall?.copyWith(
+                  color: palette.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.headlineMedium?.copyWith(
+                  color: palette.onSurface,
+                ),
+              ),
+              if (hasTasksToday) ...[
+                const SizedBox(height: 2),
+                Text(
+                  pendingCount > 0
+                      ? '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending'
+                      : 'All tasks done today',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: pendingCount > 0
+                        ? palette.onSurfaceVariant
+                        : palette.onSuccessSoft,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        XpBadge(stats: stats, onTap: onGoalsTap),
+        const SizedBox(width: AppSpacing.xs),
+        Material(
+          color: palette.surfaceCard,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onProfileTap ?? onGoalsTap,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Icon(
+                  onProfileTap != null ? Symbols.person : Symbols.emoji_events,
+                  size: 22,
+                  color: palette.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _greeting() {
+    final int hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Good morning,';
+    }
+    if (hour < 18) {
+      return 'Good afternoon,';
+    }
+    return 'Good evening,';
+  }
+}
+
+class _UpcomingCard extends StatelessWidget {
+  const _UpcomingCard({required this.task, required this.onTap});
+
+  final Task task;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: palette.surfaceContainerLow,
+      borderRadius: AppRadii.lgAll,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadii.lgAll,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            borderRadius: AppRadii.lgAll,
+            border: Border.all(color: palette.outlineCard),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: palette.primarySoft,
+                  borderRadius: AppRadii.mdAll,
+                ),
+                child: Icon(
+                  Symbols.event,
+                  color: palette.onPrimarySoft,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: palette.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${task.dueDate.day} ${monthShort(task.dueDate.month)}'
+                      ' · ${formatTimeHm(task.dueDate)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Symbols.chevron_right,
+                color: palette.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Milestone {
+  const _Milestone({
+    required this.category,
+    required this.done,
+    required this.total,
+  });
+
+  final Category category;
+  final int done;
+  final int total;
+
+  double get progress => total == 0 ? 0 : done / total;
+}
+
+class _MilestoneList extends StatelessWidget {
+  const _MilestoneList({required this.milestones});
+
+  final List<_Milestone> milestones;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Column(
+        children: [
+          for (int index = 0; index < milestones.length; index++) ...[
+            if (index > 0) const SizedBox(height: AppSpacing.md),
+            _MilestoneRow(milestone: milestones[index]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MilestoneRow extends StatelessWidget {
+  const _MilestoneRow({required this.milestone});
+
+  final _Milestone milestone;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final Color accent =
+        colorFromHex(milestone.category.colorHex) ?? palette.primarySoft;
+    final int percent = (milestone.progress * 100).round();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                milestone.category.name,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: palette.onSurface,
+                ),
+              ),
+            ),
+            Text(
+              '${milestone.done}/${milestone.total} · $percent%',
+              style: textTheme.labelSmall?.copyWith(
+                color: palette.onSuccessSoft,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: milestone.progress,
+            minHeight: 8,
+            backgroundColor: palette.trackNeutral,
+            valueColor: AlwaysStoppedAnimation<Color>(palette.success),
+          ),
+        ),
+      ],
+    );
+  }
+}

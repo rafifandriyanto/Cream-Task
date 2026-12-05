@@ -1,0 +1,84 @@
+name: app
+description: "CreamTask — an offline-first, gamified to-do app with AI task input."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ── UI / Design system ────────────────────────────────────────────────
+  # Flutter 3.50 moved Material widgets into the standalone material_ui
+  # package. Import `package:material_ui/material_ui.dart` (the old
+  # `package:flutter/material.dart` entrypoint is deprecated).
+  material_ui: ^1.12.0
+  material_symbols_icons: ^4.2960.0
+
+  # ── State management & routing ────────────────────────────────────────
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+
+  # ── Local database (Drift / SQLite) ───────────────────────────────────
+  drift: ^2.35.4
+  # Retained for ARCHITECTURE.md compatibility. With sqlite3 3.x this
+  # package is a no-op; native SQLite is bundled through native assets.
+  sqlite3_flutter_libs: ^0.6.0+eol
+
+  # ── Firebase (Authentication + Gemini AI) ─────────────────────────────
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  google_sign_in: ^7.2.0
+  firebase_ai: ^5.2.0
+
+  # ── Notifications ─────────────────────────────────────────────────────
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+
+  # ── Media & utilities ─────────────────────────────────────────────────
+  image_picker: ^1.2.4
+  uuid: ^4.6.0
+  drift_flutter: ^0.3.1
+  shared_preferences: ^2.5.6
+  crypto: ^3.0.6
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+  # Drift code generation.
+  drift_dev: ^2.35.3
+  build_runner: ^2.17.1
+
+flutter:
+  # Bundles the Material icon font used by material_ui widgets.
+  uses-material-design: true
+  assets:
+    - assets/images/trophy.png
+    - assets/images/logo.png
+  fonts:
+    - family: RedHatDisplay
+      fonts:
+        - asset: assets/fonts/RedHatDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/RedHatDisplay-Bold.ttf
+          weight: 700
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
+    - family: SplineSansMono
+      fonts:
+        - asset: assets/fonts/SplineSansMono-Medium.ttf
+          weight: 500

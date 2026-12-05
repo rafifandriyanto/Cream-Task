@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "396235350677",
+    "project_id": "creamtask-e1a9e",
+    "storage_bucket": "creamtask-e1a9e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396235350677:android:c3e8badc7cc85383dcb19c",
+        "android_client_info": {
+          "package_name": "app.creamtask.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "396235350677-r78gtmfjgpjv3mdhr6djcvbv919ucbfi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.creamtask.app",
+            "certificate_hash": "944bc41a327c7d1cd0e699cb26056dd0aef2eb06"
+          }
+        },
+        {
+          "client_id": "396235350677-tlseb3vbjlc3e05prj5i7h37eejlhiu3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzGtr_cX6OxjEx6jvUwT6YN74rjsfOlJ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "396235350677-tlseb3vbjlc3e05prj5i7h37eejlhiu3.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,47 @@
+
+---
+
+### 4. `SCHEMA.md` (Database Schema)
+```markdown
+# 🗄️ Database Schema (Drift)
+
+Database menggunakan SQLite lokal via Drift. Semua ID menggunakan `TEXT` (UUID).
+
+## 1. Table `Tasks`
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `id` | Text (PK) | UUID unik |
+| `userId` | Text | Firebase UID pemilik tugas |
+| `title` | Text | Judul tugas |
+| `description` | Text | Deskripsi (nullable) |
+| `dueDate` | DateTime | Tenggat waktu |
+| `priority` | Int | 0=Low, 1=Medium, 2=High |
+| `categoryId` | Text | FK ke Categories (nullable) |
+| `isCompleted` | Bool | Status selesai |
+| `reminderOffset` | Int | Menit sebelum notif (0, 5, 10) |
+| `recurringRule` | Int | 0=None, 1=Daily, 2=Weekly |
+| `createdAt` | DateTime | Waktu pembuatan |
+
+## 2. Table `Subtasks`
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `id` | Text (PK) | UUID unik |
+| `taskId` | Text | FK ke Tasks (ON DELETE CASCADE) |
+| `title` | Text | Nama subtask |
+| `isCompleted` | Bool | Status centang |
+
+## 3. Table `Categories`
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `id` | Text (PK) | UUID unik |
+| `name` | Text | Nama kategori (e.g., "Design") |
+| `colorHex` | Text | Kode warna (e.g., "#EFE8FF") |
+
+## 4. Table `UserStats` (Untuk Gamifikasi)
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `userId` | Text (PK) | Firebase UID |
+| `totalXp` | Int | Total XP keseluruhan |
+| `currentLevel` | Int | Level saat ini (start: 1) |
+| `currentStreak` | Int | Jumlah hari berturut-turut |
+| `lastCompletedDate`| DateTime | Tanggal terakhir tugas diselesaikan (untuk cek streak) |

@@ -1,0 +1,297 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add New Task — CreamTask</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#FFFBF0',
+        'on-surface': '#201B11',
+        'on-surface-variant': '#5C5343',
+        'surface-card': '#FFFDF8',
+        'surface-container-low': '#FEF5E4',
+        'surface-container': '#F8ECDB',
+        'primary': '#FFC107',
+        'on-primary': '#261A00',
+        'primary-soft': '#FFF0C2',
+        'on-primary-soft': '#5B4300',
+        'success': '#4CAF50',
+        'on-success': '#333333',
+        'success-soft': '#E3F5E4',
+        'on-success-soft': '#1B5E20',
+        'danger': '#C92A1D',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FDE8E6',
+        'on-danger-soft': '#8C1D18',
+        'tag-lavender': '#EFE8FF',
+        'on-tag-lavender': '#432A7A',
+        'outline-card': '#F5DFAF',
+        'outline-subtle': '#E6D9C2',
+        'track-neutral': '#EDE8DE',
+        'dark-surface': '#1E1E1E',
+        'dark-surface-card': '#282828',
+        'dark-on-surface': '#F5F5F5',
+        'dark-on-surface-variant': '#A8A8A8',
+        'dark-outline-card': '#383838',
+        'dark-outline-subtle': '#2F2F2F',
+        'danger-dark': '#FF6B6B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Red Hat Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'progress-fill': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'progress-fill': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'progress-fill': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Display:wght@600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface-container flex flex-col justify-end pt-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Bottom Sheet Container -->
+    <div class="bg-surface rounded-t-xl border-t border-outline-card flex flex-col flex-1 pb-24">
+
+      <!-- Drag Handle & Sheet Title -->
+      <header class="px-page-margin pt-gutter-md pb-gutter-lg flex flex-col items-center gap-gutter-md">
+        <div class="w-12 h-1.5 rounded-full bg-outline-subtle" aria-hidden="true"></div>
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Add New Task</h1>
+      </header>
+
+      <!-- Main Sheet Content -->
+      <main class="px-page-margin flex flex-col gap-gutter-xl flex-1">
+
+        <!-- AI Magic Section -->
+        <section aria-labelledby="ai-magic-heading" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-title-md text-on-primary-soft" aria-hidden="true">auto_awesome</span>
+            <h2 id="ai-magic-heading" data-design-text-token="label-md" class="font-body text-label-md text-on-primary-soft">AI Magic</h2>
+          </div>
+
+          <div class="relative bg-surface-card border-2 border-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-on-primary-soft mt-gutter-xs shrink-0" aria-hidden="true">auto_awesome</span>
+              <textarea id="ai-prompt-input" rows="3" placeholder="Describe your task, e.g., Buy groceries tomorrow at 5 PM" class="w-full border-0 bg-transparent p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0 resize-none"></textarea>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="ai-autofill-btn" type="button" class="inline-flex items-center gap-gutter-xs bg-primary-soft text-on-primary-soft border border-outline-card rounded-full px-gutter-lg py-gutter-sm font-body text-label-md hover:bg-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-md">Auto-fill with AI</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Form Fields -->
+        <form id="add-task-form" class="flex flex-col gap-gutter-lg">
+
+          <!-- Task Name -->
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="task-name" data-design-text-token="label-md" class="font-body text-label-md text-on-surface">
+              Task Name
+            </label>
+            <input id="task-name" type="text" placeholder="e.g., Design mobile app dashboard" class="w-full bg-surface-card border border-outline-card rounded-md px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary">
+          </div>
+
+          <!-- Date & Time Picker -->
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="task-date" data-design-text-token="label-md" class="font-body text-label-md text-on-surface">
+                Date
+              </label>
+              <input id="task-date" type="date" value="2025-05-22" class="w-full bg-surface-card border border-outline-card rounded-md px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums focus:border-primary focus:ring-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="task-time" data-design-text-token="label-md" class="font-body text-label-md text-on-surface">
+                Time
+              </label>
+              <input id="task-time" type="time" value="17:00" class="w-full bg-surface-card border border-outline-card rounded-md px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface tabular-nums focus:border-primary focus:ring-primary">
+            </div>
+          </div>
+
+          <!-- Repeat Row -->
+          <div class="bg-surface-card border border-outline-card rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <label for="task-repeat" class="flex items-center gap-gutter-sm text-on-surface cursor-pointer">
+              <span class="material-symbols-outlined text-title-md text-on-primary-soft" aria-hidden="true">autorenew</span>
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Repeat</span>
+            </label>
+            <select id="task-repeat" class="bg-primary-soft text-on-primary-soft border border-outline-card rounded-full pl-gutter-md pr-gutter-xl py-gutter-xs font-body text-label-md focus:border-primary focus:ring-primary">
+              <option value="none">None</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </div>
+
+          <!-- Reminder Row -->
+          <div class="bg-surface-card border border-outline-card rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <label for="task-reminder" class="flex items-center gap-gutter-sm text-on-surface cursor-pointer">
+              <span class="material-symbols-outlined text-title-md text-on-primary-soft" aria-hidden="true">notifications_active</span>
+              <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">Reminder</span>
+            </label>
+            <select id="task-reminder" class="bg-primary-soft text-on-primary-soft border border-outline-card rounded-full pl-gutter-md pr-gutter-xl py-gutter-xs font-body text-label-md focus:border-primary focus:ring-primary">
+              <option value="5-min">5 min before</option>
+              <option value="10-min">10 min before</option>
+              <option value="at-time">At time of task</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+
+          <!-- Priority Toggle (High, Med, Low) -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-body text-label-md text-on-surface">
+              Priority
+            </span>
+            <div id="priority-toggle" role="radiogroup" aria-label="Task priority" class="grid grid-cols-3 gap-gutter-sm">
+              <button type="button" data-priority="high" aria-checked="true" role="radio" class="priority-btn py-gutter-sm px-gutter-md rounded-full border border-danger bg-danger-soft text-on-danger-soft font-body text-label-md flex items-center justify-center gap-gutter-xs transition-colors duration-state-change ease-state-change">
+                <span class="w-2 h-2 rounded-full bg-danger" aria-hidden="true"></span>
+                <span>High</span>
+              </button>
+
+              <button type="button" data-priority="med" aria-checked="false" role="radio" class="priority-btn py-gutter-sm px-gutter-md rounded-full border border-outline-card bg-surface-card text-on-surface-variant font-body text-label-md flex items-center justify-center gap-gutter-xs transition-colors duration-state-change ease-state-change">
+                <span>Med</span>
+              </button>
+
+              <button type="button" data-priority="low" aria-checked="false" role="radio" class="priority-btn py-gutter-sm px-gutter-md rounded-full border border-outline-card bg-surface-card text-on-surface-variant font-body text-label-md flex items-center justify-center gap-gutter-xs transition-colors duration-state-change ease-state-change">
+                <span>Low</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Dropdown -->
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="task-category" data-design-text-token="label-md" class="font-body text-label-md text-on-surface">
+              Category
+            </label>
+            <select id="task-category" class="w-full bg-surface-card border border-outline-card rounded-md px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+              <option value="#Design">#Design</option>
+              <option value="#Meeting">#Meeting</option>
+              <option value="#Errands">#Errands</option>
+              <option value="#Personal">#Personal</option>
+              <option value="#Development">#Development</option>
+            </select>
+          </div>
+
+        </form>
+
+      </main>
+    </div>
+
+    <!-- Sticky Bottom Save Task Button -->
+    <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-surface border-t border-outline-subtle px-page-margin py-gutter-md z-20">
+      <button type="button" class="w-full bg-primary text-on-primary rounded-full py-gutter-md px-gutter-xl font-headline text-title-md hover:opacity-90 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary">
+        <span data-design-text-token="title-md">Save Task</span>
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var priorityButtons = document.querySelectorAll('#priority-toggle .priority-btn');
+      var aiBtn = document.getElementById('ai-autofill-btn');
+      var aiInput = document.getElementById('ai-prompt-input');
+      var taskName = document.getElementById('task-name');
+      var taskCategory = document.getElementById('task-category');
+
+      function selectPriority(level) {
+        priorityButtons.forEach(function (btn) {
+          var p = btn.getAttribute('data-priority');
+          var active = p === level;
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+          btn.className = 'priority-btn py-gutter-sm px-gutter-md rounded-full border font-body text-label-md flex items-center justify-center gap-gutter-xs transition-colors duration-state-change ease-state-change';
+          if (active) {
+            if (p === 'high') {
+              btn.classList.add('border-danger', 'bg-danger-soft', 'text-on-danger-soft');
+            } else if (p === 'med') {
+              btn.classList.add('border-primary', 'bg-primary-soft', 'text-on-primary-soft');
+            } else {
+              btn.classList.add('border-success', 'bg-success-soft', 'text-on-success-soft');
+            }
+          } else {
+            btn.classList.add('border-outline-card', 'bg-surface-card', 'text-on-surface-variant');
+          }
+        });
+      }
+
+      priorityButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectPriority(btn.getAttribute('data-priority'));
+        });
+      });
+
+      aiBtn.addEventListener('click', function () {
+        var text = aiInput.value.trim();
+        taskName.value = text ? text.split(' tomorrow')[0] : 'Buy groceries';
+        taskCategory.value = '#Errands';
+        selectPriority('med');
+      });
+    })();
+  </script>
+
+
+</body></html>

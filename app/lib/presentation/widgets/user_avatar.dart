@@ -1,0 +1,124 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../providers/auth_provider.dart';
+
+/// Renders a user avatar from local `file://`, remote HTTP(S), or fallback.
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({
+    super.key,
+    this.photoUrl,
+    this.displayName,
+    this.email,
+    this.fallbackIcon,
+    this.fallbackFontSize = 32,
+  });
+
+  final String? photoUrl;
+  final String? displayName;
+  final String? email;
+  final IconData? fallbackIcon;
+  final double fallbackFontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    Widget buildFallback() {
+      if (fallbackIcon != null) {
+        return Container(
+          color: palette.primarySoft,
+          alignment: Alignment.center,
+          child: Icon(
+            fallbackIcon,
+            size: fallbackFontSize,
+            color: palette.onPrimarySoft,
+          ),
+        );
+      }
+      final String candidate = (displayName?.trim().isNotEmpty ?? false)
+          ? displayName!.trim()
+          : (email ?? '').trim();
+      final String initial = candidate.isEmpty
+          ? '?'
+          : String.fromCharCodes(candidate.runes.take(1)).toUpperCase();
+      return Container(
+        color: palette.primarySoft,
+        alignment: Alignment.center,
+        child: Text(
+          initial,
+          style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+            color: palette.onPrimarySoft,
+            fontSize: fallbackFontSize,
+          ),
+        ),
+      );
+    }
+
+    final String? url = photoUrl;
+    if (url != null && url.isNotEmpty) {
+      final Uri? uri = Uri.tryParse(url);
+      if (uri != null && uri.scheme == 'file') {
+        final File file = File(uri.toFilePath());
+        if (file.existsSync()) {
+          return Image.file(
+            file,
+            width: double.infinity,
+            height: double.infinity,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => buildFallback(),
+          );
+        }
+      }
+      if (url.startsWith('https://') || url.startsWith('http://')) {
+        return Image.network(
+          url,
+          width: double.infinity,
+          height: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => buildFallback(),
+        );
+      }
+    }
+    return buildFallback();
+  }
+}
+
+/// Shared sign-out confirmation dialog used by Profile and Settings.
+Future<void> showLogoutConfirmDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final AppPalette palette = context.palette;
+  final bool? confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) {
+      return AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'Your tasks stay on this device. You can sign in again anytime.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.danger,
+              foregroundColor: palette.onDanger,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Log Out'),
+          ),
+        ],
+      );
+    },
+  );
+  if (confirmed == true) {
+    await ref.read(authControllerProvider.notifier).signOut();
+  }
+}

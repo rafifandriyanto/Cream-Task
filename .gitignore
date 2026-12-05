@@ -1,0 +1,28 @@
+# Logs & crash dumps
+*.log
+hs_err_pid*.log
+replay_pid*.log
+DumpStack.log*
+
+# Build artifacts
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/.pub-cache/
+app/.pub/
+app/coverage/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp screenshots
+.t_*.png
+.tmp_*
+
+# all build dirs
+**/build/

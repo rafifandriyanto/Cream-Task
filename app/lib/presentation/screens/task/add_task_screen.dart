@@ -1,0 +1,940 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../../../data/database/app_database.dart';
+import '../../../data/services/ai_task_parser.dart';
+import '../../../data/services/notification_service.dart';
+import '../../../domain/entities/parsed_task.dart';
+import '../../../domain/entities/recurrence_rule.dart';
+import '../../../domain/entities/task_priority.dart';
+import '../../providers/app_providers.dart';
+import '../../widgets/tap_ripple.dart';
+
+/// Create or edit a task. Presented as a bottom sheet over Home.
+class AddTaskScreen extends ConsumerStatefulWidget {
+  const AddTaskScreen({
+    super.key,
+    this.initial,
+    this.editing,
+    this.usedOfflineFallback = false,
+  });
+
+  /// Values pre-filled from the natural-language bar.
+  final ParsedTask? initial;
+
+  /// Task being edited, if any.
+  final Task? editing;
+
+  /// Whether [initial] came from the deterministic offline fallback.
+  final bool usedOfflineFallback;
+
+  @override
+  ConsumerState<AddTaskScreen> createState() => _AddTaskScreenState();
+}
+
+class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
+  late final TextEditingController _title;
+  late final TextEditingController _description;
+  final TextEditingController _ai = TextEditingController();
+  final FocusNode _titleFocus = FocusNode();
+
+  late DateTime _dueDate;
+  late TaskPriority _priority;
+  late RecurrenceRule _recurrence;
+  String? _categoryId;
+  int? _reminderMinutes;
+  bool _saving = false;
+  bool _parsingAi = false;
+  bool? _usedGeminiResult;
+  bool _categoryResolved = false;
+  String? _titleError;
+
+  @override
+  void initState() {
+    super.initState();
+    final Task? editing = widget.editing;
+    final ParsedTask? initial = widget.initial;
+
+    _title = TextEditingController(
+      text: editing?.title ?? initial?.title ?? '',
+    );
+    _description = TextEditingController(text: editing?.description ?? '');
+    _dueDate = editing?.dueDate ?? initial?.dueDate ?? _defaultDueDate();
+    _priority = editing != null
+        ? TaskPriority.fromValue(editing.priority)
+        : (initial?.priority ?? TaskPriority.medium);
+    _categoryId = editing?.categoryId;
+    _recurrence = editing != null
+        ? RecurrenceRule.fromValue(editing.recurrenceRule)
+        : (initial?.recurrence ?? RecurrenceRule.none);
+    _reminderMinutes =
+        editing?.reminderOffsetMinutes ?? initial?.reminderOffsetMinutes;
+
+    if (widget.usedOfflineFallback || (initial?.usedOfflineFallback ?? false)) {
+      _usedGeminiResult = false;
+    } else if (initial != null) {
+      _usedGeminiResult = true;
+    }
+  }
+
+  /// Picks a sensible upcoming default hour so afternoon/evening tasks don't
+  /// silently default to 09:00 in the past.
+  static DateTime _defaultDueDate() {
+    final DateTime now = DateTime.now();
+    if (now.hour < 9) {
+      return DateTime(now.year, now.month, now.day, 9);
+    }
+    if (now.hour < 23) {
+      return DateTime(now.year, now.month, now.day, now.hour + 1);
+    }
+    final DateTime tomorrow = addDays(startOfDay(now), 1);
+    return DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 9);
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _ai.dispose();
+    _titleFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _applyParsed(String input) async {
+    final String trimmed = input.trim();
+    if (trimmed.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Describe a task first, e.g. 'Meeting besok jam 3 sore'.",
+            ),
+          ),
+        );
+      return;
+    }
+
+    final List<Category> categories =
+        ref.read(categoriesProvider).value ?? const <Category>[];
+    setState(() => _parsingAi = true);
+    try {
+      final AiParseResult result = await ref
+          .read(aiTaskParserProvider)
+          .parseTask(
+            trimmed,
+            categoryNames: categories.map((Category c) => c.name).toList(),
+          );
+      if (!mounted) {
+        return;
+      }
+      final ParsedTask parsed = result.task;
+      setState(() {
+        _usedGeminiResult = result.usedGemini;
+        _titleError = null;
+        if (parsed.title.isNotEmpty) {
+          _title.text = parsed.title;
+        }
+        if (parsed.dueDate != null) {
+          _dueDate = parsed.dueDate!;
+        }
+        _priority = parsed.priority;
+        _recurrence = parsed.recurrence;
+        _reminderMinutes = parsed.reminderOffsetMinutes;
+        _categoryResolved = true;
+        final String? name = parsed.categoryName;
+        if (name != null) {
+          for (final Category category in categories) {
+            if (category.name.toLowerCase() == name.toLowerCase()) {
+              _categoryId = category.id;
+              break;
+            }
+          }
+        }
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _parsingAi = false);
+      }
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _dueDate = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _dueDate.hour,
+        _dueDate.minute,
+      );
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_dueDate),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _dueDate = DateTime(
+        _dueDate.year,
+        _dueDate.month,
+        _dueDate.day,
+        picked.hour,
+        picked.minute,
+      );
+    });
+  }
+
+  /// Shows the in-app rationale before the OS notification prompt, but only
+  /// while reminders are still disabled.
+  Future<void> _ensureReminderPermission() async {
+    final NotificationService notifications = ref.read(
+      notificationServiceProvider,
+    );
+    if (await notifications.notificationsAllowed()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final bool allow =
+        await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) => const _ReminderPermissionDialog(),
+        ) ??
+        false;
+    if (allow) {
+      await notifications.requestPermissions();
+    }
+  }
+
+  bool get _isReminderInPast {
+    final int? offset = _reminderMinutes;
+    if (offset == null) {
+      return false;
+    }
+    final DateTime fireAt = _dueDate.subtract(Duration(minutes: offset));
+    return !fireAt.isAfter(DateTime.now());
+  }
+
+  Future<void> _save() async {
+    final String title = _title.text.trim();
+    if (title.isEmpty) {
+      setState(() => _titleError = 'Give the task a title.');
+      _titleFocus.requestFocus();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Give the task a title.')));
+      return;
+    }
+
+    if (_reminderMinutes != null) {
+      await _ensureReminderPermission();
+      if (!mounted) {
+        return;
+      }
+    }
+
+    setState(() => _saving = true);
+    final repo = ref.read(taskRepositoryProvider);
+    try {
+      if (widget.editing != null) {
+        await repo.editTask(
+          widget.editing!.id,
+          title: title,
+          dueDate: _dueDate,
+          description: _description.text,
+          priority: _priority,
+          categoryId: _categoryId,
+          recurrence: _recurrence,
+          reminderOffsetMinutes: _reminderMinutes,
+        );
+      } else {
+        await repo.createTask(
+          title: title,
+          dueDate: _dueDate,
+          description: _description.text,
+          priority: _priority,
+          categoryId: _categoryId,
+          recurrence: _recurrence,
+          reminderOffsetMinutes: _reminderMinutes,
+        );
+      }
+      if (mounted) {
+        context.pop();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final List<Category> categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+
+    if (!_categoryResolved && categories.isNotEmpty) {
+      _categoryResolved = true;
+      final String? name = widget.initial?.categoryName;
+      if (name != null) {
+        for (final Category category in categories) {
+          if (category.name.toLowerCase() == name.toLowerCase()) {
+            _categoryId = category.id;
+            break;
+          }
+        }
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: palette.scrim,
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.94,
+            ),
+            child: Material(
+              color: palette.surface,
+              borderRadius: AppRadii.sheetTop,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: palette.outlineSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.pageMargin,
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.editing != null ? 'Edit task' : 'New task',
+                            style: textTheme.titleLarge?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => context.pop(),
+                          icon: Icon(
+                            Symbols.close,
+                            color: palette.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.pageMargin,
+                        0,
+                        AppSpacing.pageMargin,
+                        AppSpacing.lg,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _AiBox(
+                            controller: _ai,
+                            isLoading: _parsingAi,
+                            usedGemini: _usedGeminiResult,
+                            onParse: _applyParsed,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextField(
+                            controller: _title,
+                            focusNode: _titleFocus,
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (String value) {
+                              if (_titleError != null && value.trim().isNotEmpty) {
+                                setState(() => _titleError = null);
+                              }
+                            },
+                            decoration: InputDecoration(
+                              labelText: 'Title',
+                              hintText: 'What needs doing?',
+                              errorText: _titleError,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextField(
+                            controller: _description,
+                            minLines: 1,
+                            maxLines: 3,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              labelText: 'Notes',
+                              hintText: 'Optional details',
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _PickerButton(
+                                  icon: Symbols.calendar_month,
+                                  label: formatShortDate(_dueDate),
+                                  onTap: _pickDate,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: _PickerButton(
+                                  icon: Symbols.schedule,
+                                  label: formatTimeHm(_dueDate),
+                                  onTap: _pickTime,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const _FieldLabel('Priority'),
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            children:
+                                <TaskPriority>[
+                                  TaskPriority.low,
+                                  TaskPriority.medium,
+                                  TaskPriority.high,
+                                ].map((TaskPriority value) {
+                                  return _PriorityPill(
+                                    priority: value,
+                                    label: _priorityLabel(value),
+                                    selected: _priority == value,
+                                    onTap: () =>
+                                        setState(() => _priority = value),
+                                  );
+                                }).toList(),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const _FieldLabel('Category'),
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: categories.map((Category category) {
+                              return _Pill(
+                                label: category.name,
+                                selected: _categoryId == category.id,
+                                onTap: () => setState(() {
+                                  _categoryId = _categoryId == category.id
+                                      ? null
+                                      : category.id;
+                                }),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const _FieldLabel('Repeat'),
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            children: RecurrenceRule.values.map((
+                              RecurrenceRule value,
+                            ) {
+                              return _Pill(
+                                label: _recurrenceLabel(value),
+                                selected: _recurrence == value,
+                                onTap: () =>
+                                    setState(() => _recurrence = value),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const _FieldLabel('Reminder'),
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: <int?>[null, 0, 5, 10, 15, 30, 60].map((
+                              int? value,
+                            ) {
+                              return _Pill(
+                                label: switch (value) {
+                                  null => 'None',
+                                  0 => 'At time',
+                                  _ => '$value min',
+                                },
+                                selected: _reminderMinutes == value,
+                                onTap: () =>
+                                    setState(() => _reminderMinutes = value),
+                              );
+                            }).toList(),
+                          ),
+                          if (_isReminderInPast) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.sm),
+                              decoration: BoxDecoration(
+                                color: palette.dangerSoft,
+                                borderRadius: AppRadii.mdAll,
+                                border: Border.all(color: palette.danger),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Symbols.warning,
+                                    size: 16,
+                                    color: palette.onDangerSoft,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      'Reminder time has already passed. Pick a later date or time.',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: palette.onDangerSoft,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.pageMargin,
+                      AppSpacing.sm,
+                      AppSpacing.pageMargin,
+                      AppSpacing.md + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: FilledButton.icon(
+                      onPressed: _saving ? null : _save,
+                      icon: _saving
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.onPrimary,
+                              ),
+                            )
+                          : const Icon(Symbols.check),
+                      label: Text(
+                        widget.editing != null ? 'Save changes' : 'Create task',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _priorityLabel(TaskPriority value) {
+    return switch (value) {
+      TaskPriority.low => 'Low',
+      TaskPriority.medium => 'Medium',
+      TaskPriority.high => 'High',
+    };
+  }
+
+  static String _recurrenceLabel(RecurrenceRule value) {
+    return switch (value) {
+      RecurrenceRule.none => 'Never',
+      RecurrenceRule.daily => 'Daily',
+      RecurrenceRule.weekly => 'Weekly',
+    };
+  }
+}
+
+class _ReminderPermissionDialog extends StatelessWidget {
+  const _ReminderPermissionDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return AlertDialog(
+      backgroundColor: palette.surface,
+      icon: Icon(Symbols.notifications_active, color: palette.primary),
+      title: Text(
+        'Turn on reminders',
+        style: textTheme.titleLarge?.copyWith(color: palette.onSurface),
+      ),
+      content: Text(
+        'CreamTask can nudge you before a task is due, with Mark done and '
+        'Snooze buttons right on the notification.\n\n'
+        'You can turn reminders off at any time in your phone settings.',
+        style: textTheme.bodyMedium?.copyWith(color: palette.onSurfaceVariant),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            'Not now',
+            style: textTheme.labelLarge?.copyWith(
+              color: palette.onSurfaceVariant,
+            ),
+          ),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Allow reminders'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AiBox extends StatelessWidget {
+  const _AiBox({
+    required this.controller,
+    required this.isLoading,
+    required this.usedGemini,
+    required this.onParse,
+  });
+
+  final TextEditingController controller;
+  final bool isLoading;
+  final bool? usedGemini;
+  final ValueChanged<String> onParse;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.primary, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Symbols.auto_awesome,
+                size: 18,
+                color: palette.onPrimarySoft,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'AI Magic — Describe it in one line',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: palette.onPrimarySoft,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (usedGemini != null)
+                Tooltip(
+                  message: usedGemini!
+                      ? 'Parsed online with Gemini'
+                      : 'Gemini unavailable — parsed on-device',
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: usedGemini!
+                          ? palette.primarySoft
+                          : palette.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      border: Border.all(color: palette.outlineCard),
+                    ),
+                    child: Text(
+                      usedGemini! ? 'Gemini' : 'offline',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: usedGemini!
+                            ? palette.onPrimarySoft
+                            : palette.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: controller,
+            minLines: 1,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Meeting besok jam 3 sore #Meeting',
+              hintStyle: textTheme.bodySmall?.copyWith(
+                color: palette.onSurfaceVariant,
+              ),
+              filled: true,
+              fillColor: palette.surface,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(
+              onPressed: isLoading ? null : () => onParse(controller.text),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                backgroundColor: palette.primarySoft,
+                foregroundColor: palette.onPrimarySoft,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+              ),
+              icon: isLoading
+                  ? SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.onPrimarySoft,
+                      ),
+                    )
+                  : const Icon(Symbols.auto_fix_high, size: 16),
+              label: const Text('Fill fields'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PickerButton extends StatelessWidget {
+  const _PickerButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label, overflow: TextOverflow.ellipsis),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        foregroundColor: palette.onSurface,
+        side: BorderSide(color: palette.outlineCard),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: context.palette.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _PriorityPill extends StatelessWidget {
+  const _PriorityPill({
+    required this.priority,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final TaskPriority priority;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final (Color bg, Color fg, Color border, Color dot) = switch (priority) {
+      TaskPriority.high => (
+        palette.dangerSoft,
+        palette.onDangerSoft,
+        palette.danger,
+        palette.danger,
+      ),
+      TaskPriority.medium => (
+        palette.primarySoft,
+        palette.onPrimarySoft,
+        palette.primary,
+        palette.primary,
+      ),
+      TaskPriority.low => (
+        palette.successSoft,
+        palette.onSuccessSoft,
+        palette.success,
+        palette.success,
+      ),
+    };
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$label priority',
+      child: TapRipple(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDurations.resolve(context, AppDurations.stateChange),
+          // Min height instead of a fixed one, so the pill grows with the
+          // system font scale instead of clipping its label.
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? bg : palette.surfaceCard,
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            border: Border.all(
+              color: selected ? border : palette.outlineSubtle,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: selected ? fg : palette.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: TapRipple(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDurations.resolve(context, AppDurations.stateChange),
+          // Min height instead of a fixed one, so the pill grows with the
+          // system font scale instead of clipping its label.
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? palette.primary : palette.surfaceCard,
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            border: Border.all(
+              color: selected ? palette.primary : palette.outlineSubtle,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                Icon(Symbols.check, size: 14, color: palette.onPrimary),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: selected
+                      ? palette.onPrimary
+                      : palette.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
