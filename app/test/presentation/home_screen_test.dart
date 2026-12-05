@@ -50,6 +50,7 @@ Widget buildHome({
   List<Task> allTasks = const <Task>[],
   List<Category> categories = const <Category>[],
   StatsSnapshot stats = emptyStats,
+  DateTime? selectedDate,
 }) {
   return ProviderScope(
     overrides: [
@@ -69,6 +70,8 @@ Widget buildHome({
         (Ref ref, String id) => Stream<List<Subtask>>.value(const <Subtask>[]),
       ),
       authControllerProvider.overrideWith(_SignedOutAuthController.new),
+      if (selectedDate != null)
+        selectedDateProvider.overrideWith(() => _FixedSelectedDate(selectedDate)),
     ],
     child: MaterialApp(
       theme: AppTheme.light,
@@ -94,18 +97,22 @@ void main() {
     WidgetTester tester,
   ) async {
     usePhoneViewport(tester);
-    final DateTime now = DateTime.now();
-    final Task task = buildTask(categoryId: study.id);
+    final DateTime selected = DateTime(2026, 12, 5);
+    final Task task = buildTask(
+      categoryId: study.id,
+      dueDate: DateTime(2026, 12, 5, 12),
+    );
     final Task futureTask = buildTask(
       id: 'task-2',
       title: 'Weekly design review',
-      dueDate: DateTime(now.year, now.month, now.day + 1, 10),
+      dueDate: DateTime(2026, 12, 6, 10),
     );
     await tester.pumpWidget(
       buildHome(
         tasks: <Task>[task],
         allTasks: <Task>[task, futureTask],
         categories: <Category>[study],
+        selectedDate: selected,
       ),
     );
     await tester.pump();
@@ -141,4 +148,65 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(48), reason: tooltip);
     }
   });
+
+  testWidgets('home header tap targets meet 48dp', (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(buildHome());
+    await tester.pump();
+
+    final Finder tooltips = find.byTooltip('Open goals and focus');
+    expect(tooltips, findsAtLeastNWidgets(1));
+    for (final Element element in tooltips.evaluate()) {
+      final Size size = tester.getSize(find.byElementPredicate((Element e) => e == element));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+  });
+
+  testWidgets('home header does not overflow at 1.3 text scale', (
+    WidgetTester tester,
+  ) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tasksForSelectedDayProvider.overrideWith(
+            (Ref ref) => Stream<List<Task>>.value(const <Task>[]),
+          ),
+          allTasksProvider.overrideWith(
+            (Ref ref) => Stream<List<Task>>.value(const <Task>[]),
+          ),
+          categoriesProvider.overrideWith(
+            (Ref ref) => Stream<List<Category>>.value(const <Category>[]),
+          ),
+          statsProvider.overrideWith(
+            (Ref ref) => Stream<StatsSnapshot>.value(emptyStats),
+          ),
+          subtasksProvider.overrideWith(
+            (Ref ref, String id) => Stream<List<Subtask>>.value(const <Subtask>[]),
+          ),
+          authControllerProvider.overrideWith(_SignedOutAuthController.new),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (BuildContext context, Widget? child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.3),
+            ),
+            child: child!,
+          ),
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _FixedSelectedDate extends SelectedDateController {
+  _FixedSelectedDate(this._date);
+  final DateTime _date;
+  @override
+  DateTime build() => _date;
 }

@@ -26,8 +26,8 @@ class XpBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.full),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
+            horizontal: AppSpacing.xs,
+            vertical: AppSpacing.lg,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -40,6 +40,8 @@ class XpBadge extends StatelessWidget {
                 children: [
                   Text(
                     'Lv ${stats.level}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.labelSmall?.copyWith(
                       color: palette.onPrimarySoft,
                       fontWeight: FontWeight.w700,
@@ -47,7 +49,7 @@ class XpBadge extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   SizedBox(
-                    width: 54,
+                    width: 40,
                     height: 4,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(2),
@@ -66,6 +68,8 @@ class XpBadge extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Text(
                 '${stats.totalXp} XP',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: textTheme.labelSmall?.copyWith(
                   color: palette.onPrimarySoft,
                 ),

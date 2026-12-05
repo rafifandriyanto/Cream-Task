@@ -34,7 +34,7 @@ class CreamBottomNav extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
+            horizontal: AppSpacing.lg,
             vertical: AppSpacing.sm,
           ),
           child: Row(
@@ -54,19 +54,24 @@ class CreamBottomNav extends StatelessWidget {
                   onTap: onAddTap,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
+                      horizontal: AppSpacing.sm,
                     ),
                     child: SizedBox(
                       height: 48,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Symbols.add, size: 20, color: palette.onPrimary),
+                          Icon(Symbols.add, size: 18, color: palette.onPrimary),
                           const SizedBox(width: AppSpacing.xs),
-                          Text(
-                            'New task',
-                            style: textTheme.labelLarge?.copyWith(
-                              color: palette.onPrimary,
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'New task',
+                                style: textTheme.labelLarge?.copyWith(
+                                  color: palette.onPrimary,
+                                ),
+                              ),
                             ),
                           ),
                         ],

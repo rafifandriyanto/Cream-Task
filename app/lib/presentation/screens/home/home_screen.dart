@@ -13,6 +13,7 @@ import '../../../data/services/ai_task_parser.dart';
 import '../../../domain/entities/stats_snapshot.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/focus_timer_provider.dart';
 import '../../widgets/ai_input_bar.dart';
 import '../../widgets/cream_bottom_nav.dart';
 import '../../widgets/date_strip.dart';
@@ -390,7 +391,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({
     required this.name,
     required this.pendingCount,
@@ -408,17 +409,20 @@ class _Header extends StatelessWidget {
   final VoidCallback? onProfileTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final FocusTimerState focusTimer = ref.watch(focusTimerProvider);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          button: true,
-          label: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
-          child: Material(
+        Tooltip(
+          message: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
+          child: Semantics(
+            button: true,
+            label: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
+            child: Material(
             color: palette.surfaceCard,
             shape: const CircleBorder(),
             child: InkWell(
@@ -435,10 +439,11 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ),
+                          ),
             ),
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
+        const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,15 +479,68 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        Tooltip(
-          message: 'Open goals and focus',
-          child: Semantics(
-            button: true,
-            label: 'Goals and focus, level ${stats.level}',
-            child: XpBadge(stats: stats, onTap: onGoalsTap),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Tooltip(
+              message: 'Open goals and focus',
+              child: Semantics(
+                button: true,
+                label: 'Goals and focus, level ${stats.level}',
+                child: XpBadge(stats: stats, onTap: onGoalsTap),
+              ),
+            ),
           ),
         ),
+        if (!focusTimer.isDefault) ...[
+          const SizedBox(width: AppSpacing.xs),
+          Tooltip(
+            message: focusTimer.running ? 'Pause focus timer' : 'Resume focus timer',
+            child: Semantics(
+              button: true,
+              label: 'Focus timer ${focusTimer.formatted}',
+              child: Material(
+                color: palette.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadii.full),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  onTap: () =>
+                      ref.read(focusTimerProvider.notifier).toggle(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          focusTimer.running
+                              ? Symbols.pause
+                              : Symbols.play_arrow,
+                          size: 16,
+                          color: palette.onPrimarySoft,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          focusTimer.formatted,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: palette.onPrimarySoft,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
