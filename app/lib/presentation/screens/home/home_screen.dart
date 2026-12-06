@@ -138,6 +138,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final Task? upcoming = _nextUpcoming(allTasks, selectedDay: selected);
     final List<_Milestone> milestones = _milestones(categories, allTasks);
     final int pendingCount = tasks.where((Task t) => !t.isCompleted).length;
+    final DateTime weekStart = addDays(today, -6);
+    final DateTime weekEndExclusive = addDays(today, 1);
+    final int completedThisWeek = allTasks
+        .where(
+          (Task task) =>
+              task.isCompleted &&
+              task.completedAt != null &&
+              !task.completedAt!.isBefore(weekStart) &&
+              task.completedAt!.isBefore(weekEndExclusive),
+        )
+        .length;
 
     return Scaffold(
       backgroundColor: palette.surface,
@@ -178,6 +189,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               AiInputBar(
                 isLoading: _parsingAi,
                 onSubmit: (String input) => _submitAiPrompt(input, categories),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _ReviewShortcut(
+                completedThisWeek: completedThisWeek,
+                streak: stats.streak,
+                onTap: () => context.push(AppRoutes.review),
               ),
               const SizedBox(height: AppSpacing.lg),
               Row(
@@ -388,6 +405,95 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     result.sort((_Milestone a, _Milestone b) => b.total.compareTo(a.total));
     return result.take(3).toList();
+  }
+}
+
+class _ReviewShortcut extends StatelessWidget {
+  const _ReviewShortcut({
+    required this.completedThisWeek,
+    required this.streak,
+    required this.onTap,
+  });
+
+  final int completedThisWeek;
+  final int streak;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label:
+          'Weekly review, $completedThisWeek tasks completed this week, $streak day streak',
+      child: Material(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadii.lgAll,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: AppRadii.lgAll,
+              border: Border.all(color: palette.outlineCard),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: palette.primarySoft,
+                    borderRadius: AppRadii.mdAll,
+                  ),
+                  child: Icon(
+                    Symbols.insights,
+                    size: 22,
+                    color: palette.onPrimarySoft,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Weekly review',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: palette.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$completedThisWeek done this week · $streak day streak',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Icon(
+                  Symbols.chevron_right,
+                  size: 20,
+                  color: palette.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

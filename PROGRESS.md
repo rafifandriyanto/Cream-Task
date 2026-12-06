@@ -4,9 +4,21 @@
 - XP, level, trophy, dan `XpBadge` dihapus dari UI. Database lama tetap dipertahankan agar export/riwayat tidak rusak.
 - `StatsSnapshot` sekarang berisi `totalCompleted`, `streak`, dan `lastCompletedDate`; `StatsRepository` mencatat completion + streak tanpa memberi XP.
 - Goals (`/goals`, `SuccessScreen`) diganti **Weekly review** (`/review`, `ReviewScreen`): completion minggu ini, grafik 7 hari, breakdown kategori, carry-over/overdue, streak, dan timer Pomodoro 25:00.
-- Home memakai pill streak di kanan header; tap membuka Weekly review. `TaskDetail` dan flow "semua task hari ini selesai" juga diarahkan ke `/review`.
+- Home memakai pill streak di kanan header dan kartu pintasan **Weekly review** di bawah AI bar (menampilkan jumlah selesai minggu ini + streak); tap membuka `/review`. `TaskDetail` dan flow "semua task hari ini selesai" juga diarahkan ke `/review`.
+- **Send Test Notification** diverifikasi ulang di HP: notifikasi tampil dan `dumpsys notification` mencatat sound custom `content://media/external_primary/audio/media/...`.
+- **Ukuran build:** APK debug 230 MB (kernel JIT 128 MB + 3 ABI + validation layer); instalasi di HP terlihat 385 MB karena APK + data 134 MB + dex teroptimasi. `flutter build apk --release --split-per-abi` menghasilkan arm64 **23,7 MB**, armv7 **21,6 MB**, x86_64 **24,9 MB**.
 - Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → **88 tests passed**, build debug berhasil, APK dipasang di `2cd6910d`. Screenshot light mode: `docs/screenshots/review_light.png`; dark mode: `docs/screenshots/review_real.png`.
 - Catatan: screenshot `review_real.png` diambil sebelum aksen warna kategori disempurnakan; `review_light.png` adalah hasil final.
+
+## 🗺 Backlog fitur berikutnya — 2026-12-06
+Belum ada implementasi. Detail lengkap ada di `HANDOFF.md` §12.
+
+1. **Smart reschedule overdue** — aksi `Move to today`/`Move to tomorrow` di carry-over Weekly review, termasuk reschedule notifikasi. Effort kecil–sedang.
+2. **Search & filter** — cari judul/deskripsi; filter status, kategori, dan tanggal. Effort kecil.
+3. **Focus session per task** — Pomodoro menyimpan `taskId` dan sesi fokus, lalu tampil di Weekly review. Butuh tabel Drift baru + migrasi. Effort sedang.
+4. **Quick add dari luar aplikasi** — Android home-screen widget atau share-sheet. Effort sedang–besar karena native.
+
+Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah Pomodoro global yang sudah ada. Tunda kolaborasi/cloud sync penuh dan habit tracker terpisah.
 
 ## 🔁 Firebase continuation — 2026-12-05
 - Firebase project: `creamtask-e1a9e`; paket tetap **Spark / No-cost**. Tidak ada upgrade billing.

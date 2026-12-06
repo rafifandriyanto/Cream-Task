@@ -120,6 +120,7 @@ void main() {
     expect(find.text('Up next'), findsOneWidget);
     expect(find.text('Weekly design review'), findsOneWidget);
     expect(find.text('New task'), findsOneWidget);
+    expect(find.text('Weekly review'), findsOneWidget);
     expect(find.text('Study'), findsWidgets);
   });
 

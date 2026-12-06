@@ -26,9 +26,10 @@ Terakhir diverifikasi: **2026-12-06**
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
 - `flutter test -j 1` → `88 tests passed`
-- `flutter build apk --debug` → **berhasil** (2026-12-06) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk`. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
+- `flutter build apk --debug` → **berhasil** (2026-12-06) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
+- `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,7 MB**, armeabi-v7a **21,6 MB**, x86_64 **24,9 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
-- Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki.
+- Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki. **Send Test Notification** juga diverifikasi ulang di HP: notifikasi muncul dan `dumpsys notification` membaca sound custom `content://media/...`.
 - Uji UI/UX: pill shrink-wrap, ripple konsisten (`TapRipple`), bottom nav label teks Material 3, cap lebar konten 640dp, Reduce Motion (`AppDurations.resolve`), DateStrip menyesuaikan text scaler (clamp 1–1.8), TaskCard tanpa `IntrinsicHeight`.
 - Kontras token semua pasangan ≥4.5:1; profile cold start 1751–2142 ms; hot start 118 ms.
 - Screenshot runtime tersimpan di `docs/screenshots/*_real.png` (mode gelap).
@@ -86,8 +87,9 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 ### Layar Inti (Fase 3)
 - [x] Provider Riverpod: database, repository, tanggal terpilih, tasks, stats, kategori, subtask
 - [x] Widget: `ProgressRing`, `DateStrip`, `TaskCard`, `AiInputBar`, `EmptyState`
-- [x] Home: sapaan, pill streak, AI bar + ikon mic, date strip, daftar task, kartu "Up next", milestones per kategori
+- [x] Home: sapaan, pill streak, AI bar + ikon mic, kartu pintasan **Weekly review**, date strip, daftar task, kartu "Up next", milestones per kategori
 - [x] Home header refresh: avatar kiri, pill streak kanan, pill jumlah task pending, mini-pill Pomodoro global (`focusTimerProvider`)
+- [x] Kartu Weekly review di Home menampilkan jumlah task selesai minggu ini + streak dan membuka `/review`
 - [x] Add Task (bottom sheet): form, AI prefill, date/time, priority, kategori, repeat, reminder, create + edit
 - [x] Task Detail: header + ring, mode Focus, checklist subtask, Mark as Done/Undo, Edit
 - [x] Router `/home`, `/task/new`, `/task/:id` + mode offline (langsung Home saat Firebase belum dikonfigurasi)
@@ -125,6 +127,21 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] Git repo diinisialisasi dan dipush ke https://github.com/rafifandriyanto/Cream-Task.git (branch `main`), author/committer `CreamTask <noreply@creamtask.app>`
 
 **Status Firebase terbaru (2026-12-05):** build debug berhasil dan Google Sign-In sudah terverifikasi di HP (sesi Firebase bertahan setelah relaunch). Notifikasi nyata di perangkat (heads-up, Mark done, Snooze) juga sudah terverifikasi setelah memperbaiki `ActionBroadcastReceiver` di manifest. **AI via Gemini API Key pengguna juga sudah online di HP** (chip `Gemini`, parsing tanggal/jam/prioritas/kategori benar) setelah model diganti ke `gemini-3.5-flash-lite`. Probe API AI Logic (Firebase) mengembalikan `403 PERMISSION_DENIED` karena service `firebasevertexai.googleapis.com` belum diaktifkan; onboarding harus lewat Console. Gemini Developer API **free tier tetap di Spark tanpa billing** — jangan pilih Vertex AI/Agent Platform atau upgrade Blaze.
+
+---
+
+## 🧭 Roadmap fitur berikutnya
+
+Belum diimplementasikan. Detail scope, file yang mungkin disentuh, dan
+acceptance criteria ada di [`HANDOFF.md` §12](HANDOFF.md#12-roadmap-fitur-berikutnya-belum-dikerjakan).
+
+1. **Smart reschedule overdue** — pindahkan carry-over Weekly review ke hari ini/besok sekaligus, lengkap dengan reschedule notifikasi.
+2. **Search & filter** — cari judul/deskripsi dan filter status, kategori, tanggal.
+3. **Focus session per task** — hubungkan Pomodoro ke task, simpan sesi, tampilkan di Weekly review.
+4. **Quick add dari luar aplikasi** — Android widget atau share-sheet ke Add Task.
+
+Jangan mulai fitur kolaborasi/cloud sync penuh atau habit tracker terpisah tanpa
+keputusan baru dari pengguna.
 
 ---
 

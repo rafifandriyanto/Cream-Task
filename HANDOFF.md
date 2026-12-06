@@ -4,7 +4,7 @@ Dokumen ini adalah **titik masuk untuk AI/model berikutnya**. Tujuannya: siapa p
 (atau model apa pun) yang membacanya bisa melanjutkan proyek tanpa konteks
 percakapan sebelumnya.
 
-Terakhir diperbarui: **2026-12-06** (Weekly review menggantikan Goals/XP; analyze, 88 test, build, dan verifikasi HP lulus).
+Terakhir diperbarui: **2026-12-06** (Weekly review menggantikan Goals/XP; analyze, 88 test, build, dan verifikasi HP lulus). Roadmap fitur berikutnya ada di **§12**.
 
 ---
 
@@ -110,7 +110,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 - `DataExportService` (ekspor JSON via `share_plus`)
 - Provider Riverpod + widget bersama (`CreamBottomNav`, `TaskCard`, `CategoryChip`, `UserAvatar`)
 - Logo & ikon custom CreamTask (`assets/images/logo.png`, Android adaptive & mipmap, iOS AppIcon, `@drawable/ic_notification`)
-- Layar lengkap: Home (geser minggu + `Today`, swipe-to-delete, pill streak), Add Task (create/edit, `At time`, warning reminder lewat), Task Detail (delete + focus), Weekly review (`/review`), Settings (`/settings`), Notification Settings (`/settings/notifications`), Heads-up Preview (`/preview/notification`)
+- Layar lengkap: Home (geser minggu + `Today`, swipe-to-delete, pill streak, kartu pintasan Weekly review), Add Task (create/edit, `At time`, warning reminder lewat), Task Detail (delete + focus), Weekly review (`/review`), Settings (`/settings`), Notification Settings (`/settings/notifications`), Heads-up Preview (`/preview/notification`)
 - Notifikasi: `NotificationService`, `ReminderScheduler`, aksi Mark done/Snooze,
   rationale izin + banner ditolak/nonaktif inline, reschedule saat start
 - 88 unit/widget test
@@ -359,7 +359,7 @@ Isi (gabungan `home_dashboard` + `to_do_list_home`, sesuai spec):
 6. Milestones: maksimal 3 bar progres per kategori
    (`completed / total` dari task kategori itu) — **derive, jangan simpan tabel**
 7. `EmptyState` bila tidak ada task
-8. Pill streak kanan header → buka Weekly review (`/review`)
+8. Pill streak kanan header dan kartu "Weekly review" di bawah AI bar → buka `/review`
 
 Gunakan `ConsumerWidget` + `ref.watch`.
 Background `context.palette.surface`, kartu `context.palette.surfaceCard`.
@@ -525,6 +525,10 @@ Mark as Done → completion tercatat dan streak bertambah.
 17. **`zonedSchedule` menerima instant UTC.** `_clock()` mengembalikan waktu
     lokal; `tz.TZDateTime.from(when, tz.UTC)` mempertahankan instant-nya.
     Jangan mengganti ke `tz.local` tanpa men-set local location dari platform.
+18. **APK debug memang besar.** Build debug saat ini ±230 MB dan bisa tampil
+    ±385 MB terpasang karena `kernel_blob.bin` (JIT), 3 ABI, validation layer,
+    dan data aplikasi. Untuk ukuran normal, pakai
+    `flutter build apk --release --split-per-abi` (arm64 ±23,7 MB).
 
 ---
 
@@ -576,7 +580,130 @@ beres" tanpa output command di atas.
 
 ---
 
-## 12. Cara melapor
+## 12. Roadmap fitur berikutnya (BELUM dikerjakan)
+
+Urutan prioritas yang disarankan. **Jangan anggap fitur di bagian ini sudah ada**
+hanya karena disebut di README/PROGRESS. Tidak ada kode, route, tabel, atau test
+baru untuk fitur-fitur ini pada commit terakhir.
+
+Aturan umum:
+- Tetap **offline-first** dan **Spark/no-cost**. Jangan menambah layanan berbayar,
+  Firebase Blaze, Vertex AI, atau backend baru tanpa persetujuan pengguna.
+- Jangan mengembalikan XP/level/trophy. Weekly review dan streak tetap dipakai.
+- Pertahankan Pomodoro global yang sudah ada; fitur focus session menambah
+  pencatatan per task, bukan mengganti timer global.
+- Setiap fitur harus punya test dan diverifikasi dengan `flutter analyze`,
+  `flutter test -j 1`, serta build debug.
+
+### 12.1 Smart reschedule overdue — prioritas #1
+**Tujuan:** menyelesaikan carry-over dari Weekly review tanpa memindahkan task
+satu per satu.
+
+**Perilaku:**
+- Di bagian **Carry-over** pada `ReviewScreen`, tambah aksi:
+  - `Move to today`
+  - `Move to tomorrow`
+- Tampilkan konfirmasi berisi jumlah task yang akan dipindahkan.
+- Setelah dipindahkan, jadwal notifikasi task harus di-reschedule dan daftar
+  carry-over langsung ter-update.
+- Task berulang tidak boleh kehilangan aturan recurrence; cukup ubah `dueDate`
+  occurrence yang sedang overdue.
+
+**Perubahan yang mungkin diperlukan:**
+- `TaskRepository`: method bulk reschedule, misalnya
+  `rescheduleOverdue({required DateTime targetDay})`.
+- `ReviewScreen`: tombol + dialog konfirmasi + state loading.
+- Test repository untuk memastikan `dueDate`, `reminderOffsetMinutes`, dan
+  recurrence tetap benar, serta notifikasi lama dibatalkan/dijadwalkan ulang.
+
+**Acceptance criteria:**
+- Semua task overdue yang dipilih pindah ke tanggal target.
+- Notifikasi task mengikuti tanggal baru.
+- Tidak ada task yang terduplikasi.
+- Weekly review merefresh carry-over tanpa restart.
+
+**Effort:** kecil–sedang. **Risiko:** rendah.
+
+### 12.2 Search & filter — prioritas #2
+**Tujuan:** task tetap mudah ditemukan saat jumlahnya banyak.
+
+**Perilaku:**
+- Search berdasarkan judul dan deskripsi.
+- Filter: status (semua/aktif/selesai), kategori, dan rentang tanggal.
+- Hasil bisa dibuka ke Task Detail seperti biasa.
+- Empty state yang jelas saat tidak ada hasil.
+
+**Perubahan yang mungkin diperlukan:**
+- Query Drift di `TaskDao` + method repository, atau filter di provider jika
+  dataset masih kecil.
+- Layar/search sheet baru atau search bar di Home.
+- Test query/filter dan widget test empty state.
+
+**Acceptance criteria:**
+- Pencarian case-insensitive untuk judul/deskripsi.
+- Filter bisa dikombinasikan.
+- Hasil tidak menampilkan task yang sudah dihapus.
+
+**Effort:** kecil. **Risiko:** rendah.
+
+### 12.3 Focus session per task — prioritas #3
+**Tujuan:** menghubungkan Pomodoro ke task tertentu dan menampilkan riwayat
+fokus di Weekly review.
+
+**Perilaku:**
+- Dari Task Detail, user bisa memilih `Focus on this task`.
+- Timer global tetap berjalan, tetapi menyimpan `taskId` sesi aktif.
+- Selesaikan sesi otomatis saat timer mencapai 0; session juga bisa dihentikan
+  manual.
+- Weekly review menampilkan total sesi/menit fokus per task atau per kategori.
+- Jangan menambah XP; fokus hanya metrik produktivitas.
+
+**Perubahan yang mungkin diperlukan:**
+- Tabel Drift baru, misalnya `FocusSessions` (`id`, `taskId`, `startedAt`,
+  `endedAt`, `durationSeconds`, `completed`), plus migrasi schema dan
+  `build_runner`.
+- `focus_timer_provider.dart`: simpan task aktif dan hasil sesi.
+- `TaskDetailScreen`, `ReviewScreen`, dan test timer/persistence.
+
+**Acceptance criteria:**
+- Sesi fokus tersimpan setelah app ditutup/dibuka.
+- Task yang dihapus tidak membuat crash; relasi `taskId` memakai
+  `onDelete: setNull` atau cascade yang disengaja.
+- Timer global yang sudah ada tidak regresi.
+
+**Effort:** sedang. **Risiko:** sedang (migrasi DB).
+
+### 12.4 Quick add dari luar aplikasi — prioritas #4
+**Tujuan:** menangkap task tanpa membuka aplikasi penuh.
+
+**Opsi:** Android home-screen widget, share-sheet receiver, atau keduanya.
+Mulai dari salah satu; jangan kerjakan keduanya sekaligus.
+
+**Perilaku:**
+- Widget menampilkan task hari ini + tombol `+` untuk quick add.
+- Share teks dari aplikasi lain membuka Add Task dengan judul terisi.
+- Tetap mendukung mode offline dan penyimpanan lokal.
+
+**Perubahan yang mungkin diperlukan:**
+- Native Android widget (`AppWidgetProvider`, layout XML, deep link).
+- Atau intent filter `ACTION_SEND` + handler Flutter.
+- Test minimal untuk deep link/quick add; widget perlu verifikasi manual di HP.
+
+**Acceptance criteria:**
+- Quick add menghasilkan task yang sama seperti Add Task biasa.
+- Tidak ada crash saat app belum pernah dibuka atau sedang logout.
+
+**Effort:** sedang–besar (native). **Risiko:** sedang.
+
+### 12.5 Jangan dikerjakan dulu
+- Kolaborasi/shared task dan cloud sync penuh: butuh backend, biaya, dan
+  penanganan konflik.
+- Habit tracker terpisah: berisiko mengulang gamifikasi yang sudah dihapus.
+- Fitur berbayar/Vertex AI/Agent Platform: bertentangan dengan batasan Spark.
+
+---
+
+## 13. Cara melapor
 
 Setelah menyelesaikan satu langkah/fase, laporkan dengan format:
 
