@@ -627,7 +627,7 @@ satu per satu.
 
 **Effort:** kecil–sedang. **Risiko:** rendah.
 
-### 12.2 Search & filter — prioritas #2
+### 12.2 ✅ selesai 2026-12-06 Search & filter — prioritas #2
 **Tujuan:** task tetap mudah ditemukan saat jumlahnya banyak.
 
 **Perilaku:**
@@ -649,7 +649,7 @@ satu per satu.
 
 **Effort:** kecil. **Risiko:** rendah.
 
-### 12.3 Focus session per task — prioritas #3
+### 12.3 ✅ selesai 2026-12-06 Focus session per task — prioritas #3
 **Tujuan:** menghubungkan Pomodoro ke task tertentu dan menampilkan riwayat
 fokus di Weekly review.
 
@@ -676,7 +676,7 @@ fokus di Weekly review.
 
 **Effort:** sedang. **Risiko:** sedang (migrasi DB).
 
-### 12.4 Quick add dari luar aplikasi — prioritas #4
+### 12.4 ✅ selesai 2026-12-06 Quick add dari luar aplikasi — prioritas #4
 **Tujuan:** menangkap task tanpa membuka aplikasi penuh.
 
 **Opsi:** Android home-screen widget, share-sheet receiver, atau keduanya.

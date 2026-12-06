@@ -267,3 +267,9 @@ dev: `drift_dev`, `build_runner`, `flutter_lints`.
 - `TaskRepository.rescheduleOverdue(targetDay)` memindahkan semua task overdue yang belum selesai ke tanggal target, mempertahankan jam, prioritas, kategori, recurrence, dan reminder; jadwal notifikasi di-reschedule.
 - `ReviewScreen` Carry-over menambah tombol `Move to today` dan `Move to tomorrow`, dialog konfirmasi jumlah task, loading, dan snackbar hasil.
 - Test repository baru lulus; `flutter analyze` bersih; `flutter test -j 1` → 90 tests passed; build debug dan release arm64 berhasil; aksi diverifikasi di HP (4 task dipindah, carry-over kosong).
+
+## 🗓️ Roadmap 12.2–12.4 selesai (2026-12-06)
+- Search & filter: layar `/search` dengan pencarian judul/deskripsi, filter status, kategori, dan rentang tanggal; hasil membuka Task Detail.
+- Focus session: tabel Drift `FocusSessions`, pencatatan sesi Pomodoro per task, tombol `Focus on this task`, dan ringkasan sesi/menit di Weekly Review.
+- Quick add: Android intent filter `ACTION_SEND` text/plain + MethodChannel `creamtask/share`, membuka Add Task dengan judul terisi.
+- Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → 90 passed, build debug berhasil.
