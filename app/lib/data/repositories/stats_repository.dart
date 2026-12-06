@@ -2,10 +2,11 @@ import '../../core/utils/date_formatter.dart';
 import '../../domain/entities/stats_snapshot.dart';
 import '../database/app_database.dart';
 
-/// XP, level and streak rules for CreamTask.
+/// Completion and streak rules for CreamTask.
 ///
-/// XP contract (design spec): 10 XP per completed task plus a 25 XP bonus the
-/// first time every task due on a day is completed. Levels are 500 XP each.
+/// The app no longer surfaces XP or levels. We keep writing the existing
+/// database columns for backward compatibility, but the UI only reads
+/// completion counts and streaks.
 class StatsRepository {
   StatsRepository(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -13,25 +14,20 @@ class StatsRepository {
   final AppDatabase _db;
   final DateTime Function() _clock;
 
-  static const int xpPerTask = 10;
-  static const int dailyBonusXp = 25;
-  static const int xpPerLevel = 500;
   static const String localUserId = 'local';
-
-  static int levelForXp(int totalXp) => totalXp ~/ xpPerLevel + 1;
-
-  static int xpIntoLevel(int totalXp) => totalXp % xpPerLevel;
 
   Future<StatsSnapshot> load({
     String userId = localUserId,
     DateTime? now,
   }) async {
     final UserStat? stat = await _db.statsDao.userStatFor(userId);
-    final int totalXp = stat?.totalXp ?? 0;
+    final List<DailyStat> days = await _db.statsDao.allDailyStatsDesc();
+    final int totalCompleted = days.fold<int>(
+      0,
+      (int sum, DailyStat day) => sum + day.tasksCompleted,
+    );
     return StatsSnapshot(
-      totalXp: totalXp,
-      level: levelForXp(totalXp),
-      xpIntoLevel: xpIntoLevel(totalXp),
+      totalCompleted: totalCompleted,
       streak: await currentStreak(now: now ?? _clock()),
       lastCompletedDate: stat?.lastCompletedDate,
     );
@@ -59,35 +55,31 @@ class StatsRepository {
     return _db.statsDao.dailyStatFor(day);
   }
 
-  /// Records one completed task and updates daily + lifetime totals.
+  /// Records one completed task and updates the daily + lifetime counters.
   Future<void> recordTaskCompletion({
     required DateTime completedAt,
-    required bool dayCompleted,
     String userId = localUserId,
   }) async {
     final DateTime day = startOfDay(completedAt);
     await _db.transaction(() async {
       final DailyStat? existing = await _db.statsDao.dailyStatFor(day);
-      final bool awardBonus =
-          dayCompleted && !(existing?.bonusAwarded ?? false);
-      final int gained = xpPerTask + (awardBonus ? dailyBonusXp : 0);
 
       await _db.statsDao.upsertDailyStat(
         DailyStat(
           date: day,
           tasksCompleted: (existing?.tasksCompleted ?? 0) + 1,
-          xpEarned: (existing?.xpEarned ?? 0) + gained,
-          bonusAwarded: (existing?.bonusAwarded ?? false) || awardBonus,
+          // Retained for older exports; no new XP is awarded.
+          xpEarned: existing?.xpEarned ?? 0,
+          bonusAwarded: existing?.bonusAwarded ?? false,
         ),
       );
 
       final UserStat? user = await _db.statsDao.userStatFor(userId);
-      final int totalXp = (user?.totalXp ?? 0) + gained;
       await _db.statsDao.upsertUserStat(
         UserStat(
           userId: userId,
-          totalXp: totalXp,
-          currentLevel: levelForXp(totalXp),
+          totalXp: user?.totalXp ?? 0,
+          currentLevel: user?.currentLevel ?? 1,
           currentStreak: await currentStreak(now: day),
           lastCompletedDate: day,
         ),

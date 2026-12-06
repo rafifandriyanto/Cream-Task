@@ -104,7 +104,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final bool allDone =
         todayTasks.isNotEmpty && todayTasks.every((Task t) => t.isCompleted);
     if (allDone && mounted && GoRouter.maybeOf(context) != null) {
-      context.push(AppRoutes.goals);
+      context.push(AppRoutes.review);
     }
   }
 

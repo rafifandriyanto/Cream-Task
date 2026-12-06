@@ -4,7 +4,7 @@ Dokumen ini adalah **titik masuk untuk AI/model berikutnya**. Tujuannya: siapa p
 (atau model apa pun) yang membacanya bisa melanjutkan proyek tanpa konteks
 percakapan sebelumnya.
 
-Terakhir diperbarui: **2026-12-05** (build debug berhasil dengan config Firebase; uji HP dan AI Logic masih pending).
+Terakhir diperbarui: **2026-12-06** (Weekly review menggantikan Goals/XP; analyze, 88 test, build, dan verifikasi HP lulus).
 
 ---
 
@@ -23,8 +23,8 @@ BACA DULU, BERURUTAN:
 4. PROGRESS.md — log keputusan teknis
 5. stitch_task_planner_mobile_ui/<screen>/code.html — desain visual
 
-TUGAS TERBARU: lanjutkan setup Firebase yang belum tuntas; jangan mengulang
-Fase 1–5 atau setup Google provider.
+TUGAS TERBARU: lanjutkan dari Weekly review (`/review`) yang sudah menggantikan
+Goals/XP; jangan mengulang Fase 1–5 atau setup Google provider.
 - Project `creamtask-e1a9e` masih pada Spark/no-cost, provider Google sudah
   Enabled, SHA debug sudah didaftarkan, dan `app/android/app/google-services.json`
   sudah diperbarui untuk `app.creamtask.app`.
@@ -38,8 +38,9 @@ Fase 1–5 atau setup Google provider.
 - Sisa uji HP: notifikasi nyata sudah diverifikasi (heads-up, Mark done, Snooze; fix `ActionBroadcastReceiver`). Lanjutkan AI Logic
   hanya bila tetap di Spark; siapkan App Check debug untuk uji lokal dan production
   attestation sebelum rilis.
-Fase 3 (Home, Add Task, Task Detail), Fase 4 (notifikasi), dan kode Fase 5
-sudah selesai; jangan dibangun ulang.
+Fase 3 (Home, Add Task, Task Detail), Fase 4 (notifikasi), dan Fase 5
+(Weekly review, Settings, AI, polish) sudah selesai; jangan dibangun ulang.
+XP/level/trophy sudah dihapus dari UI.
 
 ATURAN KERAS:
 - Jangan pakai Colors.* atau hex hardcoded. Pakai AppColors / context.palette.
@@ -60,21 +61,21 @@ sebelum command Flutter, dan jalankan dari folder app/.
 
 **Lanjutkan Firebase Android/AI dan verifikasi di HP Android.**
 
-Validasi terbaru: analyzer bersih, **83 unit/widget test passed** (`flutter test -j 1`),
+Validasi terbaru: analyzer bersih, **88 unit/widget test passed** (`flutter test -j 1`),
 `flutter build apk --debug` **berhasil** dengan `google-services.json` baru
 (APK debug 229,7 MB; profile 87,5 MB; memuat `google_app_id` + `default_web_client_id`,
 signed dengan SHA-1 debug yang terdaftar), **Google Sign-In sudah teruji di HP**
 (consent Google → Home; sesi Firebase bertahan setelah force-stop + relaunch),
 dan **AI via Gemini API Key pengguna sudah online di HP** (chip `Gemini`, parsing
 tanggal/jam/prioritas/kategori benar; model `gemini-3.5-flash-lite`).
-Yang belum: Firebase AI Logic lewat Console (bukan API key pengguna), tema gelap,
-Goals/Pomodoro, Export JSON, dan verifikasi visual build UI terbaru di HP.
+Yang belum: Firebase AI Logic lewat Console (bukan API key pengguna), Export JSON,
+dan verifikasi UI lanjutan seperti TalkBack, tablet rail, serta font scale 2.0.
 
 1. Notifikasi nyata **sudah terverifikasi**: heads-up muncul, **Mark done**
    menyelesaikan task (DB `is_completed=1`), dan **Snooze** menjadwalkan ulang
    +10 menit. Jangan ulangi; bug `ActionBroadcastReceiver` sudah diperbaiki.
 2. Uji toggle Dark Mode di **Settings**, Export JSON via share sheet, layar
-   **Goals** (`/goals`) + timer Pomodoro, serta banner preview (`/preview/notification`).
+   **Weekly review** (`/review`) + timer Pomodoro, serta banner preview (`/preview/notification`).
 3. Firebase AI Logic (jalur Firebase, bukan API key pengguna): onboarding lewat
    Console (**Get started**) dengan Gemini Developer API free tier — tetap Spark,
    tanpa billing. Probe API saat ini mengembalikan 403 PERMISSION_DENIED. Setelah
@@ -95,7 +96,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 | Verifikasi | Hasil |
 |---|---|
 | `flutter analyze` | `No issues found!` |
-| `flutter test -j 1` | `83 tests passed` |
+| `flutter test -j 1` | `88 tests passed` |
 | `flutter build apk --debug` | Berhasil |
 | `dart run build_runner build` | Output tergenerate tanpa error |
 
@@ -109,10 +110,10 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 - `DataExportService` (ekspor JSON via `share_plus`)
 - Provider Riverpod + widget bersama (`CreamBottomNav`, `TaskCard`, `CategoryChip`, `UserAvatar`)
 - Logo & ikon custom CreamTask (`assets/images/logo.png`, Android adaptive & mipmap, iOS AppIcon, `@drawable/ic_notification`)
-- Layar lengkap: Home (geser minggu + `Today`, swipe-to-delete), Add Task (create/edit, `At time`, warning reminder lewat), Task Detail (delete + focus), Goals (`/goals`), Settings (`/settings`), Notification Settings (`/settings/notifications`), Heads-up Preview (`/preview/notification`)
+- Layar lengkap: Home (geser minggu + `Today`, swipe-to-delete, pill streak), Add Task (create/edit, `At time`, warning reminder lewat), Task Detail (delete + focus), Weekly review (`/review`), Settings (`/settings`), Notification Settings (`/settings/notifications`), Heads-up Preview (`/preview/notification`)
 - Notifikasi: `NotificationService`, `ReminderScheduler`, aksi Mark done/Snooze,
   rationale izin + banner ditolak/nonaktif inline, reschedule saat start
-- 83 unit/widget test
+- 88 unit/widget test
 
 **Firebase dan verifikasi yang BELUM selesai:**
 - Build debug dengan config baru sudah berhasil (2026-12-05 19:05, 192,8 MB, memuat `google_app_id` + `default_web_client_id`, signed dengan SHA-1 debug terdaftar). Heap Gradle tetap 2 GB; jangan naikkan ke 8 GB.
@@ -172,7 +173,7 @@ app/lib/
 │  ├─ task_priority.dart      # low=0, medium=1, high=2
 │  ├─ recurrence_rule.dart    # none=0, daily=1, weekly=2
 │  ├─ parsed_task.dart        # hasil parser
-│  └─ stats_snapshot.dart     # totalXp, level, xpIntoLevel, streak
+│  └─ stats_snapshot.dart     # totalCompleted, streak, lastCompletedDate
 ├─ data/
 │  ├─ database/
 │  │  ├─ tables.dart          # Tasks, Subtasks, Categories, UserStats, DailyStats
@@ -186,8 +187,8 @@ app/lib/
    ├─ providers/
    │  ├─ auth_provider.dart
    │  └─ app_providers.dart    # database, repositories, selected date, streams
-   ├─ widgets/                 # ProgressRing, XpBadge, DateStrip, TaskCard,
-   │                           # AiInputBar, EmptyState
+   ├─ widgets/                 # ProgressRing, DateStrip, TaskCard,
+   │                           # AiInputBar, EmptyState, UserAvatar
    └─ screens/
       ├─ auth/{login,profile}_screen.dart
       ├─ home/home_screen.dart
@@ -261,18 +262,12 @@ Catatan: `createTask` **mewajibkan** `dueDate` (non-null). Hasil parser bisa
 ```dart
 StatsRepository(AppDatabase db, {DateTime Function()? clock});
 
-static const int xpPerTask = 10;
-static const int dailyBonusXp = 25;
-static const int xpPerLevel = 500;
 static const String localUserId = 'local';
 
-static int levelForXp(int totalXp);
-static int xpIntoLevel(int totalXp);
 Future<StatsSnapshot> load({String userId = localUserId, DateTime? now});
 Future<int> currentStreak({DateTime? now});
 Future<void> recordTaskCompletion({
   required DateTime completedAt,
-  required bool dayCompleted,
   String userId = localUserId,
 });
 ```
@@ -337,7 +332,6 @@ Buat di `app/lib/presentation/widgets/`:
 | Widget | Tanggung jawab |
 |---|---|
 | `progress_ring.dart` | Ring melingkar dari `double progress` (0..1), animasi 250ms |
-| `xp_badge.dart` | Pill "Level N · XP" dari `StatsSnapshot` |
 | `task_card.dart` | Judul, kategori, prioritas, jam, ring subtask, tap → detail |
 | `date_strip.dart` | 7 hari horizontal, tanggal terpilih highlight |
 | `ai_input_bar.dart` | TextField + tombol auto_awesome → callback hasil parse |
@@ -365,6 +359,7 @@ Isi (gabungan `home_dashboard` + `to_do_list_home`, sesuai spec):
 6. Milestones: maksimal 3 bar progres per kategori
    (`completed / total` dari task kategori itu) — **derive, jangan simpan tabel**
 7. `EmptyState` bila tidak ada task
+8. Pill streak kanan header → buka Weekly review (`/review`)
 
 Gunakan `ConsumerWidget` + `ref.watch`.
 Background `context.palette.surface`, kartu `context.palette.surfaceCard`.
@@ -422,7 +417,7 @@ Ubah `app/lib/core/router/app_router.dart`:
 
 Manual test di emulator:
 buat task → muncul di Home → buka detail → centang subtask → ring bergerak →
-Mark as Done → XP bertambah.
+Mark as Done → completion tercatat dan streak bertambah.
 
 ---
 
@@ -449,11 +444,12 @@ Mark as Done → XP bertambah.
   `notification_actions_test`, `add_task_permission_test`,
   `android_manifest_test`.
 - **Sudah diverifikasi di HP** (2026-12-05): heads-up nyata, Mark done
-  (DB `is_completed=1`, XP bertambah, UI refresh saat resume tanpa restart),
+  (DB `is_completed=1`, completion tercatat, UI refresh saat resume tanpa restart),
   dan Snooze (+10 menit, alarm baru).
 
-### Fase 5 — Gamifikasi & Polish
-- `/goals` (`success_goals`) — streak, trophy, tasks done/XP, Share, Create task
+### Fase 5 — Weekly Review & Polish
+- `/review` (`review_screen`) — completion minggu ini, grafik 7 hari, kategori,
+  carry-over, streak, dan Pomodoro
 - `/settings` — profil, tema, notifikasi, sync (inert), export, logout
 - `/settings/notifications` — heads-up, sound, vibration, snooze (pakai
   `NotificationService` yang sudah ada; tampilkan state izin ditolak inline)
@@ -523,7 +519,9 @@ Mark as Done → XP bertambah.
 16. **MIUI menolak `adb install` saat aplikasi lain di foreground**
     (`INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`). Tutup
     game/aplikasi, nyalakan layar, lalu ulangi
-    `adb install -r -t --user 0 <apk>`.
+    `adb install -r -t --user 0 <apk>`. Jika masih ditolak, push APK lalu
+    install lewat shell: `adb push <apk> /data/local/tmp/app.apk` dan
+    `adb shell pm install -r /data/local/tmp/app.apk` (cara ini berhasil).
 17. **`zonedSchedule` menerima instant UTC.** `_clock()` mengembalikan waktu
     lokal; `tz.TZDateTime.from(when, tz.UTC)` mempertahankan instant-nya.
     Jangan mengganti ke `tz.local` tanpa men-set local location dari platform.
@@ -554,8 +552,8 @@ beres" tanpa output command di atas.
 | State | Riverpod tanpa codegen | Satu generator (Drift) saja |
 | Priority | 0=low, 1=medium, 2=high | Ikut `SCHEMA.md`; `ORDER BY priority DESC` |
 | Tabel stats | `UserStats` + `DailyStats` | Lifetime vs per hari, keduanya dibutuhkan |
-| XP | 10/task + 25 bonus harian, 500/level | Spec desain |
-| XP ganda | Dicegah `Tasks.xpAwarded` | Uncheck→check tidak menambah XP |
+| Gamifikasi | XP/level/trophy dihapus; streak + Weekly review dipertahankan | Fokus ke review progres, bukan hadiah |
+| Completion ganda | Dicegah `Tasks.xpAwarded` | Uncheck→check tidak menambah statistik |
 | Home ganda | `home_dashboard` + `to_do_list_home` jadi satu | Spec desain |
 | Detail ganda | `task_detail` jadi mode "Focus" | Spec desain |
 | Auth | Firebase opsional, offline-safe | Tanpa `google-services.json` tetap jalan |
@@ -574,7 +572,7 @@ beres" tanpa output command di atas.
 | Notifikasi nyata | Sudah diverifikasi di HP: heads-up, Mark done, Snooze; fix `ActionBroadcastReceiver` | Aksi background menulis DB di isolate lain; UI refresh lewat lifecycle `resumed` |
 | `GoogleService-Info.plist` belum ada | iOS auth | Daftarkan/unduh config iOS dari Firebase Console |
 | Tidak ada Mac/Xcode | iOS tidak bisa diverifikasi | Uji di macOS |
-| Belum git repo | Tidak ada riwayat/rollback | `git init` lalu commit bertahap |
+| Repo sudah ada | Riwayat/rollback tersedia | https://github.com/rafifandriyanto/Cream-Task.git |
 
 ---
 

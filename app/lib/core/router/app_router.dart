@@ -7,7 +7,7 @@ import '../../domain/entities/parsed_task.dart';
 import '../../presentation/providers/auth_provider.dart';
 import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/profile_screen.dart';
-import '../../presentation/screens/goals/success_screen.dart';
+import '../../presentation/screens/review/review_screen.dart';
 import '../../presentation/screens/home/home_screen.dart';
 import '../../presentation/screens/settings/heads_up_preview_screen.dart';
 import '../../presentation/screens/settings/notification_settings_screen.dart';
@@ -22,7 +22,7 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String home = '/home';
   static const String profile = '/profile';
-  static const String goals = '/goals';
+  static const String review = '/review';
   static const String settings = '/settings';
   static const String notificationSettings = '/settings/notifications';
   static const String previewNotification = '/preview/notification';
@@ -74,9 +74,9 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
             const HomeScreen(),
       ),
       GoRoute(
-        path: AppRoutes.goals,
+        path: AppRoutes.review,
         builder: (BuildContext context, GoRouterState state) =>
-            const SuccessScreen(),
+            const ReviewScreen(),
       ),
       GoRoute(
         path: AppRoutes.settings,

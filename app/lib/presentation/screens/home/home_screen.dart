@@ -20,9 +20,8 @@ import '../../widgets/date_strip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/task_card.dart';
 import '../../widgets/user_avatar.dart';
-import '../../widgets/xp_badge.dart';
 
-/// Home: greeting, XP, AI capture, date strip, tasks and milestones.
+/// Home: greeting, streak, AI capture, date strip, tasks and milestones.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -75,7 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (isToday &&
         remainingBefore == 0 &&
         GoRouter.maybeOf(context) != null) {
-      context.push(AppRoutes.goals);
+      context.push(AppRoutes.review);
     }
   }
 
@@ -123,12 +122,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final StatsSnapshot stats =
         ref.watch(statsProvider).value ??
-        const StatsSnapshot(
-          totalXp: 0,
-          level: 1,
-          xpIntoLevel: 0,
-          streak: 0,
-        );
+        const StatsSnapshot(totalCompleted: 0, streak: 0);
     final AsyncValue<List<Task>> tasksAsync = ref.watch(
       tasksForSelectedDayProvider,
     );
@@ -175,7 +169,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 stats: stats,
                 photoUrl: user?.photoURL,
                 profileImagePath: localProfileImagePath,
-                onGoalsTap: () => context.push(AppRoutes.goals),
+                onReviewTap: () => context.push(AppRoutes.review),
                 onProfileTap: user == null
                     ? null
                     : () => context.push(AppRoutes.profile),
@@ -397,13 +391,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+class _ReviewPill extends StatelessWidget {
+  const _ReviewPill({required this.streak, required this.onTap});
+
+  final int streak;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: palette.primarySoft,
+      borderRadius: BorderRadius.circular(AppRadii.full),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Symbols.local_fire_department,
+                  size: 16,
+                  color: palette.onPrimarySoft,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  '$streak',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: palette.onPrimarySoft,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Header extends ConsumerWidget {
   const _Header({
     required this.name,
     required this.pendingCount,
     required this.hasTasksToday,
     required this.stats,
-    required this.onGoalsTap,
+    required this.onReviewTap,
     required this.onProfileTap,
     this.photoUrl,
     this.profileImagePath = '',
@@ -413,7 +455,7 @@ class _Header extends ConsumerWidget {
   final int pendingCount;
   final bool hasTasksToday;
   final StatsSnapshot stats;
-  final VoidCallback onGoalsTap;
+  final VoidCallback onReviewTap;
   final VoidCallback? onProfileTap;
   final String? photoUrl;
   final String profileImagePath;
@@ -431,16 +473,16 @@ class _Header extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Tooltip(
-              message: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
+              message: onProfileTap != null ? 'Open profile' : 'Open weekly review',
           child: Semantics(
             button: true,
-            label: onProfileTap != null ? 'Open profile' : 'Open goals and focus',
+            label: onProfileTap != null ? 'Open profile' : 'Open weekly review',
             child: Material(
             color: palette.surfaceCard,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: onProfileTap ?? onGoalsTap,
+              onTap: onProfileTap ?? onReviewTap,
               child: SizedBox(
                 width: 48,
                 height: 48,
@@ -454,7 +496,7 @@ class _Header extends ConsumerWidget {
                     displayName: name,
                     fallbackIcon: onProfileTap != null
                         ? Symbols.person
-                        : Symbols.emoji_events,
+                        : Symbols.insights,
                     fallbackFontSize: 22,
                   ),
                 ),
@@ -488,20 +530,17 @@ class _Header extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Tooltip(
-              message: 'Open goals and focus',
-              child: Semantics(
-                button: true,
-                label: 'Goals and focus, level ${stats.level}',
-                child: XpBadge(stats: stats, onTap: onGoalsTap),
-              ),
+        Tooltip(
+          message: 'Open weekly review',
+          child: Semantics(
+            button: true,
+            label: 'Open weekly review, ${stats.streak} day streak',
+            child: _ReviewPill(
+              streak: stats.streak,
+              onTap: onReviewTap,
             ),
-                     ),
-         ),
+          ),
+        ),
          ],
        ),
          if (hasTasksToday || !focusTimer.isDefault) ...[

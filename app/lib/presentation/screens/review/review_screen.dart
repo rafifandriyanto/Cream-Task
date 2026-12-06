@@ -1,0 +1,753 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/hex_color.dart';
+import '../../../data/database/app_database.dart';
+import '../../../domain/entities/stats_snapshot.dart';
+import '../../providers/app_providers.dart';
+import '../../providers/focus_timer_provider.dart';
+import '../../widgets/progress_ring.dart';
+
+/// Weekly progress review: completion, seven-day activity, category balance,
+/// and overdue carry-over. Replaces the old XP/trophy celebration screen.
+class ReviewScreen extends ConsumerWidget {
+  const ReviewScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    final StatsSnapshot stats =
+        ref.watch(statsProvider).value ??
+        const StatsSnapshot(totalCompleted: 0, streak: 0);
+    final List<Task> allTasks =
+        ref.watch(allTasksProvider).value ?? const <Task>[];
+    final List<Category> categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+    final FocusTimerState focus = ref.watch(focusTimerProvider);
+
+    final DateTime now = DateTime.now();
+    final DateTime today = startOfDay(now);
+    final List<DateTime> days = List<DateTime>.generate(
+      7,
+      (int index) => addDays(today, index - 6),
+    );
+    final DateTime weekStart = days.first;
+    final DateTime weekEndExclusive = addDays(today, 1);
+
+    final List<Task> dueThisWeek = allTasks
+        .where(
+          (Task task) =>
+              !task.dueDate.isBefore(weekStart) &&
+              task.dueDate.isBefore(weekEndExclusive),
+        )
+        .toList();
+    final List<Task> completedThisWeek = allTasks
+        .where(
+          (Task task) =>
+              task.isCompleted &&
+              task.completedAt != null &&
+              !task.completedAt!.isBefore(weekStart) &&
+              task.completedAt!.isBefore(weekEndExclusive),
+        )
+        .toList();
+    final int dueDone = dueThisWeek.where((Task task) => task.isCompleted).length;
+    final double completion = dueThisWeek.isEmpty
+        ? 0
+        : (dueDone / dueThisWeek.length).clamp(0.0, 1.0);
+
+    final Map<String, int> categoryCounts = <String, int>{};
+    for (final Task task in completedThisWeek) {
+      final String key = task.categoryId ?? '';
+      categoryCounts[key] = (categoryCounts[key] ?? 0) + 1;
+    }
+    final List<_CategorySlice> slices = <_CategorySlice>[
+      for (final MapEntry<String, int> entry in categoryCounts.entries)
+        _CategorySlice(
+          name: _categoryName(entry.key, categories),
+          count: entry.value,
+          color: _categoryAccent(
+            colorFromHex(_categoryColor(entry.key, categories)) ??
+                palette.primary,
+          ),
+        ),
+    ]..sort((_CategorySlice a, _CategorySlice b) => b.count.compareTo(a.count));
+
+    final List<Task> overdue = allTasks
+        .where(
+          (Task task) => !task.isCompleted && task.dueDate.isBefore(today),
+        )
+        .toList()
+      ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
+
+    final bool isEmpty =
+        dueThisWeek.isEmpty && completedThisWeek.isEmpty && overdue.isEmpty;
+
+    return Scaffold(
+      backgroundColor: palette.surface,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.xs,
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.home);
+                      }
+                    },
+                    icon: Icon(
+                      Symbols.chevron_left,
+                      color: palette.onSurface,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Weekly review',
+                      textAlign: TextAlign.center,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: palette.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageMargin,
+                  AppSpacing.sm,
+                  AppSpacing.pageMargin,
+                  AppSpacing.section,
+                ),
+                children: [
+                  _SummaryCard(
+                    completion: completion,
+                    dueDone: dueDone,
+                    dueTotal: dueThisWeek.length,
+                    streak: stats.streak,
+                    totalCompleted: stats.totalCompleted,
+                    weekStart: weekStart,
+                    weekEnd: today,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _SectionTitle(
+                    title: 'Last 7 days',
+                    caption: 'Tasks completed each day',
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _WeekChart(
+                    days: days,
+                    completedThisWeek: completedThisWeek,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _SectionTitle(
+                    title: 'By category',
+                    caption: 'Completed this week',
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (slices.isEmpty)
+                    const _QuietEmpty(message: 'No completed tasks yet this week.')
+                  else
+                    _CategoryBreakdown(slices: slices),
+                  const SizedBox(height: AppSpacing.lg),
+                  _SectionTitle(
+                    title: 'Carry-over',
+                    caption: overdue.isEmpty
+                        ? 'Nothing overdue'
+                        : '${overdue.length} task${overdue.length == 1 ? '' : 's'} need a new date',
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (overdue.isEmpty)
+                    const _QuietEmpty(message: 'You are caught up.')
+                  else
+                    _OverdueList(tasks: overdue),
+                  if (isEmpty) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    Center(
+                      child: Text(
+                        'Complete a task to start your first review.',
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  _FocusCard(
+                    focus: focus,
+                    onToggle: () =>
+                        ref.read(focusTimerProvider.notifier).toggle(),
+                    onReset: () =>
+                        ref.read(focusTimerProvider.notifier).reset(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Color _categoryAccent(Color color) {
+    final HSLColor hsl = HSLColor.fromColor(color);
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.45, 0.7))
+        .withLightness(0.58)
+        .toColor();
+  }
+
+  static String _categoryName(String id, List<Category> categories) {
+    for (final Category category in categories) {
+      if (category.id == id) {
+        return category.name;
+      }
+    }
+    return 'Uncategorized';
+  }
+
+  static String _categoryColor(String id, List<Category> categories) {
+    for (final Category category in categories) {
+      if (category.id == id) {
+        return category.colorHex;
+      }
+    }
+    return '#EFE8FF';
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.completion,
+    required this.dueDone,
+    required this.dueTotal,
+    required this.streak,
+    required this.totalCompleted,
+    required this.weekStart,
+    required this.weekEnd,
+  });
+
+  final double completion;
+  final int dueDone;
+  final int dueTotal;
+  final int streak;
+  final int totalCompleted;
+  final DateTime weekStart;
+  final DateTime weekEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final int percent = (completion * 100).round();
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ProgressRing(
+                progress: completion,
+                size: 72,
+                strokeWidth: 7,
+                color: palette.primary,
+                trackColor: palette.outlineSubtle,
+                child: Text(
+                  '$percent%',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: palette.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${formatShortDate(weekStart)} – ${formatShortDate(weekEnd)}',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dueTotal == 0
+                          ? 'No tasks due this week'
+                          : '$dueDone of $dueTotal tasks done',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: palette.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '$totalCompleted completed all time',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _Pill(
+                icon: Symbols.local_fire_department,
+                label: '$streak day streak',
+              ),
+              _Pill(
+                icon: Symbols.task_alt,
+                label: '$dueDone done this week',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      label: label,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: palette.primarySoft,
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          border: Border.all(color: palette.outlineCard),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: palette.onPrimarySoft),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              label,
+              style: textTheme.labelSmall?.copyWith(
+                color: palette.onPrimarySoft,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, required this.caption});
+
+  final String title;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: textTheme.titleMedium?.copyWith(color: palette.onSurface),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          caption,
+          style: textTheme.bodySmall?.copyWith(
+            color: palette.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekChart extends StatelessWidget {
+  const _WeekChart({required this.days, required this.completedThisWeek});
+
+  final List<DateTime> days;
+  final List<Task> completedThisWeek;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    final Map<DateTime, int> counts = <DateTime, int>{};
+    for (final DateTime day in days) {
+      counts[day] = completedThisWeek
+          .where(
+            (Task task) =>
+                task.completedAt != null && isSameDay(task.completedAt!, day),
+          )
+          .length;
+    }
+    final int maxCount = counts.values.fold<int>(
+      1,
+      (int max, int value) => value > max ? value : max,
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final DateTime day in days)
+            Expanded(
+              child: Semantics(
+                label:
+                    '${weekdayShort(day.weekday)}, ${counts[day]} tasks completed',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${counts[day]}',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Container(
+                      height: 8 + (counts[day]! / maxCount) * 72,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: counts[day] == 0
+                            ? palette.outlineSubtle
+                            : palette.primary,
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      weekdayShort(day.weekday),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategorySlice {
+  const _CategorySlice({
+    required this.name,
+    required this.count,
+    required this.color,
+  });
+
+  final String name;
+  final int count;
+  final Color color;
+}
+
+class _CategoryBreakdown extends StatelessWidget {
+  const _CategoryBreakdown({required this.slices});
+
+  final List<_CategorySlice> slices;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final int total = slices.fold<int>(
+      0,
+      (int sum, _CategorySlice slice) => sum + slice.count,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Column(
+        children: [
+          for (final _CategorySlice slice in slices) ...[
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: slice.color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    slice.name,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.onSurface,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${slice.count}',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: palette.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 0 : slice.count / total,
+                minHeight: 6,
+                backgroundColor: palette.outlineSubtle,
+                color: slice.color,
+              ),
+            ),
+            if (slice != slices.last) const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _OverdueList extends StatelessWidget {
+  const _OverdueList({required this.tasks});
+
+  final List<Task> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Column(
+        children: [
+          for (final Task task in tasks.take(4)) ...[
+            Row(
+              children: [
+                Icon(
+                  Symbols.schedule,
+                  size: 18,
+                  color: palette.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  formatShortDate(task.dueDate),
+                  style: textTheme.labelSmall?.copyWith(
+                    color: palette.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            if (task != tasks.take(4).last)
+              const SizedBox(height: AppSpacing.sm),
+          ],
+          if (tasks.length > 4) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '+${tasks.length - 4} more',
+                style: textTheme.labelSmall?.copyWith(
+                  color: palette.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FocusCard extends StatelessWidget {
+  const _FocusCard({
+    required this.focus,
+    required this.onToggle,
+    required this.onReset,
+  });
+
+  final FocusTimerState focus;
+  final VoidCallback onToggle;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pomodoro Focus',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: palette.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  focus.formatted,
+                  style: AppTypography.headlineLgMobile.copyWith(
+                    color: palette.onSurface,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!focus.isDefault)
+            IconButton(
+              tooltip: 'Reset timer',
+              onPressed: onReset,
+              icon: Icon(
+                Symbols.refresh,
+                color: palette.onSurfaceVariant,
+              ),
+            ),
+          Material(
+            color: palette.primary,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onToggle,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(
+                  focus.running ? Symbols.pause : Symbols.play_arrow,
+                  fill: 1,
+                  color: palette.onPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuietEmpty extends StatelessWidget {
+  const _QuietEmpty({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.outlineCard),
+      ),
+      child: Text(
+        message,
+        style: textTheme.bodySmall?.copyWith(color: palette.onSurfaceVariant),
+      ),
+    );
+  }
+}

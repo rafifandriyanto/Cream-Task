@@ -62,7 +62,7 @@ void main() {
     expect(tasks.map((Task t) => t.title), <String>['Today']);
   });
 
-  test('completing a task awards 10 XP and records the day', () async {
+  test('completing a task records the day', () async {
     await repository.createTask(
       title: 'Still open today',
       dueDate: DateTime(2026, 12, 2, 11),
@@ -77,14 +77,12 @@ void main() {
     final StatsSnapshot snapshot = await stats.load(now: now);
     final DailyStat? day = await db.statsDao.dailyStatFor(now);
 
-    expect(snapshot.totalXp, StatsRepository.xpPerTask);
-    expect(snapshot.level, 1);
+    expect(snapshot.totalCompleted, 1);
     expect(day?.tasksCompleted, 1);
-    expect(day?.xpEarned, StatsRepository.xpPerTask);
     expect((await repository.findTask(task.id))?.isCompleted, isTrue);
   });
 
-  test('completing every task due today adds the 25 XP daily bonus', () async {
+  test('completing every task due today records both completions', () async {
     final Task first = await repository.createTask(
       title: 'First',
       dueDate: DateTime(2026, 12, 2, 9),
@@ -95,19 +93,16 @@ void main() {
     );
 
     await repository.setTaskCompleted(first.id, completed: true);
-    expect((await stats.load(now: now)).totalXp, StatsRepository.xpPerTask);
+    expect((await stats.load(now: now)).totalCompleted, 1);
 
     await repository.setTaskCompleted(second.id, completed: true);
 
     final StatsSnapshot snapshot = await stats.load(now: now);
-    expect(
-      snapshot.totalXp,
-      StatsRepository.xpPerTask * 2 + StatsRepository.dailyBonusXp,
-    );
-    expect((await db.statsDao.dailyStatFor(now))?.bonusAwarded, isTrue);
+    expect(snapshot.totalCompleted, 2);
+    expect((await db.statsDao.dailyStatFor(now))?.tasksCompleted, 2);
   });
 
-  test('re-completing a task does not award XP twice', () async {
+  test('re-completing a task does not record completion twice', () async {
     await repository.createTask(
       title: 'Still open today',
       dueDate: DateTime(2026, 12, 2, 11),
@@ -121,7 +116,7 @@ void main() {
     await repository.setTaskCompleted(task.id, completed: false);
     await repository.setTaskCompleted(task.id, completed: true);
 
-    expect((await stats.load(now: now)).totalXp, StatsRepository.xpPerTask);
+    expect((await stats.load(now: now)).totalCompleted, 1);
     expect((await db.statsDao.dailyStatFor(now))?.tasksCompleted, 1);
   });
 

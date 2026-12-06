@@ -1,5 +1,13 @@
 # 📝 Development Progress Log (CreamTask)
 
+## 🔄 Weekly Review menggantikan Goals/XP — 2026-12-06
+- XP, level, trophy, dan `XpBadge` dihapus dari UI. Database lama tetap dipertahankan agar export/riwayat tidak rusak.
+- `StatsSnapshot` sekarang berisi `totalCompleted`, `streak`, dan `lastCompletedDate`; `StatsRepository` mencatat completion + streak tanpa memberi XP.
+- Goals (`/goals`, `SuccessScreen`) diganti **Weekly review** (`/review`, `ReviewScreen`): completion minggu ini, grafik 7 hari, breakdown kategori, carry-over/overdue, streak, dan timer Pomodoro 25:00.
+- Home memakai pill streak di kanan header; tap membuka Weekly review. `TaskDetail` dan flow "semua task hari ini selesai" juga diarahkan ke `/review`.
+- Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → **88 tests passed**, build debug berhasil, APK dipasang di `2cd6910d`. Screenshot light mode: `docs/screenshots/review_light.png`; dark mode: `docs/screenshots/review_real.png`.
+- Catatan: screenshot `review_real.png` diambil sebelum aksen warna kategori disempurnakan; `review_light.png` adalah hasil final.
+
 ## 🔁 Firebase continuation — 2026-12-05
 - Firebase project: `creamtask-e1a9e`; paket tetap **Spark / No-cost**. Tidak ada upgrade billing.
 - Android app/package: `app.creamtask.app`.
@@ -14,7 +22,7 @@
 - App Check belum ditambahkan ke `pubspec.yaml`/kode. Onboarding AI Logic menerapkan App Check: debug provider untuk local testing, attestation provider (Play Integrity) sebelum rilis. Konfigurasi ini baru relevan setelah AI Logic diaktifkan.
 - **Aksi notifikasi nyata sudah diverifikasi di HP** (2026-12-05 ~19:41–19:53): heads-up muncul (`mIsInterruptive=true`, `airtimeCount=1`), **Snooze 10 min** menghapus notifikasi dan menjadwalkan exact alarm baru +10 menit (19:41:24 → alarm 19:51:25), dan **Mark done** menghapus notifikasi serta menandai task selesai di database (`is_completed=1`, `xp_awarded=1`). Bukti DB diambil lewat `adb exec-out run-as app.creamtask.app cat app_flutter/creamtask.sqlite`.
 - **Bug manifest ditemukan & diperbaiki:** `AndroidManifest.xml` belum mendeklarasikan `com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver`, sehingga broadcast Mark done/Snooze dibuang diam-diam. Receiver sudah ditambahkan + regression test `test/android_manifest_test.dart` (gagal sebelum fix, lulus sesudahnya). APK diperbarui dan dipasang ulang.
-- **Refresh UI setelah aksi background (terverifikasi):** aksi notifikasi menulis DB di background isolate sehingga stream Drift di UI isolate tidak melihat perubahan. `CreamTaskApp` sekarang `WidgetsBindingObserver` dan meng-invalidate provider data saat app `resumed` (plus sekali lagi setelah 2 detik). Bukti: setelah **Mark done** dari shade, resume app menampilkan **2 pending / 85 XP** (sebelumnya 3 / 75) tanpa proses restart (PID sama, tidak ada `Start proc` baru), notifikasi hilang, dan DB `Tes final` = `is_completed=1, xp_awarded=1`.
+- **Refresh UI setelah aksi background (terverifikasi):** aksi notifikasi menulis DB di background isolate sehingga stream Drift di UI isolate tidak melihat perubahan. `CreamTaskApp` sekarang `WidgetsBindingObserver` dan meng-invalidate provider data saat app `resumed` (plus sekali lagi setelah 2 detik). Bukti: setelah **Mark done** dari shade, resume app menampilkan **2 pending** (sebelumnya 3) tanpa proses restart (PID sama, tidak ada `Start proc` baru), notifikasi hilang, dan DB `Tes final` = `is_completed=1, xp_awarded=1` (kolom lama tetap dipakai sebagai penanda completion).
 - Tindakan berikutnya: onboarding AI Logic tanpa biaya + App Check debug, lalu uji parser online; catat fallback offline secara terpisah.
 - Jangan menganggap perubahan UI/kode biasa butuh verifikasi Firebase ulang; perubahan package ID atau signing key perlu memperbarui registrasi/fingerprint Firebase. Jika memakai release signing key, daftarkan fingerprint release juga.
 
@@ -45,9 +53,9 @@
 - **Belum terverifikasi di HP:** kabel USB terputus saat sesi ini, jadi build terbaru belum dipasang. Perlu: install APK baru, screenshot Home + Add Task (pill berjajar), ukur cold start sesudah perubahan, dan uji `font_scale 1.3`.
 
 ## 📍 Current Status
-- **Phase:** 5 (Gamification, Settings, AI & Polish) — seluruh audit UI/UX, Ponytail cleanup, logo aplikasi, opsi Gemini API Key, serta **83** unit/widget test selesai
-- **Last Active File:** `app/lib/presentation/screens/settings/settings_screen.dart`
-- **Overall Progress:** 97%
+- **Phase:** 5 (Weekly review, Settings, AI & Polish) — audit UI/UX, logo aplikasi, opsi Gemini API Key, serta **88** unit/widget test selesai
+- **Last Active File:** `app/lib/presentation/screens/review/review_screen.dart`
+- **Overall Progress:** 98%
 
 ## ✅ Completed Tasks
 - [x] Auth email/password lokal ditambahkan sebagai fallback tanpa Firebase, dengan sesi dan profil disimpan di perangkat.
@@ -80,15 +88,15 @@
   - [x] `lib/domain/entities/task_priority.dart` — `TaskPriority` (0 low, 1 medium, 2 high).
   - [x] `lib/domain/entities/recurrence_rule.dart` — `RecurrenceRule` + perhitungan occurrence berikutnya.
   - [x] `lib/domain/entities/parsed_task.dart` — hasil parser AI.
-  - [x] `lib/domain/entities/stats_snapshot.dart` — XP, level, streak untuk UI.
+  - [x] `lib/domain/entities/stats_snapshot.dart` — total completion + streak untuk UI.
   - [x] `lib/core/utils/date_formatter.dart` — helper `startOfDay`, `addDays`, `isSameDay`.
   - [x] `lib/data/database/tables.dart` — tabel `Tasks`, `Subtasks`, `Categories`, `UserStats`, `DailyStats`.
   - [x] `lib/data/database/app_database.dart` — `AppDatabase` (schema v1, FK ON, seed 5 kategori).
   - [x] `lib/data/database/daos/task_dao.dart` — query task, subtask, kategori.
   - [x] `lib/data/database/daos/stats_dao.dart` — query stats harian & lifetime.
   - [x] `dart run build_runner build` → **wrote outputs, tanpa error**.
-  - [x] `lib/data/repositories/stats_repository.dart` — XP 10/task + bonus 25 XP/hari, level 500 XP, streak.
-  - [x] `lib/data/repositories/task_repository.dart` — CRUD, complete/undo, XP sekali saja, clone recurrence, subtask.
+  - [x] `lib/data/repositories/stats_repository.dart` — total completion + streak (tanpa XP/level).
+  - [x] `lib/data/repositories/task_repository.dart` — CRUD, complete/undo, completion dicatat sekali, clone recurrence, subtask.
   - [x] `lib/core/utils/local_ai_parser.dart` — parser offline ID+EN (tanggal, jam, prioritas, kategori, recurrence, reminder).
   - [x] Test: `task_repository_test.dart`, `stats_repository_test.dart`, `local_ai_parser_test.dart`.
 - [x] `flutter analyze` → **No issues found**.
@@ -97,12 +105,11 @@
   - [x] `lib/presentation/providers/app_providers.dart` — provider database, repository, tanggal terpilih, task harian, stats, kategori, subtask.
   - [x] `lib/core/utils/hex_color.dart` — parse `#RRGGBB` dari tabel kategori (fallback ke token tema).
   - [x] `lib/presentation/widgets/progress_ring.dart` — ring dari nilai 0..1, animasi 250 ms.
-  - [x] `lib/presentation/widgets/xp_badge.dart` — Level + XP + bar progres.
   - [x] `lib/presentation/widgets/date_strip.dart` — 7 hari horizontal.
   - [x] `lib/presentation/widgets/task_card.dart` — checkbox/ring, kategori, jam, prioritas.
   - [x] `lib/presentation/widgets/ai_input_bar.dart` — input bahasa alami.
   - [x] `lib/presentation/widgets/empty_state.dart` — empty state.
-  - [x] `lib/presentation/screens/home/home_screen.dart` — sapaan, XP, AI bar, date strip, daftar task, kartu "Up next", milestones per kategori (dihitung, bukan disimpan).
+  - [x] `lib/presentation/screens/home/home_screen.dart` — sapaan, pill streak, AI bar, date strip, daftar task, kartu "Up next", milestones per kategori (dihitung, bukan disimpan).
   - [x] `lib/presentation/screens/task/add_task_screen.dart` — bottom sheet form + AI prefill, date/time, priority, kategori, repeat, reminder; create & edit.
   - [x] `lib/presentation/screens/task/task_detail_screen.dart` — header + ring, mode Focus, checklist subtask, tambah/hapus subtask, Mark as Done/Undo, Edit.
   - [x] `lib/data/repositories/task_repository.dart` — tambah `editTask(...)`.
@@ -125,18 +132,18 @@
 - [x] `flutter analyze` → **No issues found**.
 - [x] `flutter test` → **57 tests passed**.
 - [x] `flutter build apk --debug` → **berhasil**.
-- [x] **Phase 5 — Gamification, Settings, AI & Polish**
+- [x] **Phase 5 — Weekly Review, Settings, AI & Polish**
   - [x] `assets/fonts/` + `pubspec.yaml` + `app_typography.dart` — bundle lokal `Red Hat Display`, `Instrument Sans`, `Spline Sans Mono`; hapus ketergantungan fetch `GoogleFonts.*` di runtime.
   - [x] `assets/images/trophy.png` — diekstrak dari desain Stitch `success_goals`.
   - [x] `lib/data/services/app_settings_service.dart` — persistensi `SharedPreferences` untuk `themeMode`, `notificationsEnabled`, `headsUpEnabled`, `notificationSound`, `vibrationEnabled`, dan `snoozeMinutes`.
   - [x] `NotificationService` + `NotificationActions` — mengikuti preferensi `notificationsEnabled`, `headsUpEnabled`, `notificationSound`, `vibrationEnabled`, dan `snoozeMinutes` (termasuk di background isolate).
   - [x] `lib/data/services/ai_task_parser.dart` — interface `AiTaskParser` + `GeminiTaskParser` (`firebase_ai`, schema JSON terstruktur) dengan fallback otomatis ke `LocalAiParser`.
   - [x] `lib/data/services/data_export_service.dart` — ekspor seluruh tabel Drift (tasks, subtasks, categories, stats) ke file JSON lewat share sheet (`share_plus` + `path_provider`).
-  - [x] `lib/presentation/screens/goals/success_screen.dart` (`/goals`) — streak badge, trophy, stats harian (`Tasks Done`, `XP Earned`), timer Pomodoro 25:00 interaktif, Share summary, dan Create New Task.
+  - [x] `lib/presentation/screens/review/review_screen.dart` (`/review`) — completion minggu ini, grafik 7 hari, breakdown kategori, carry-over/overdue, streak, dan timer Pomodoro 25:00 interaktif.
   - [x] `lib/presentation/screens/settings/settings_screen.dart` (`/settings`) — kartu profil, toggle Dark Mode, toggle/akses Notifications, Sync Data (inert V2 note), Export Data JSON, Log Out / Sign In.
   - [x] `lib/presentation/screens/settings/notification_settings_screen.dart` (`/settings/notifications`) — banner izin ditolak inline + tombol Allow, Heads-up, Sound picker, Vibration, Snooze dropdown, Play Preview + link ke banner preview.
   - [x] `lib/presentation/screens/settings/heads_up_preview_screen.dart` (`/preview/notification`) — backdrop Home buram + demo banner heads-up interaktif (Mark Done / Snooze).
-  - [x] `lib/presentation/widgets/cream_bottom_nav.dart` + polish Fase 3 — bar navigasi bawah (`Home`, `New task`, `Settings`), garis prioritas vertikal 4 px + progress ring kanan di `TaskCard`, header bulan + pending count + tombol Goals di `HomeScreen`, chip `offline` di `AddTaskScreen`, tombol Delete task di `TaskDetailScreen`, navigasi otomatis ke `/goals` saat seluruh task hari ini selesai.
+  - [x] `lib/presentation/widgets/cream_bottom_nav.dart` + polish Fase 3 — bar navigasi bawah (`Home`, `New task`, `Settings`), garis prioritas vertikal 4 px + progress ring kanan di `TaskCard`, header bulan + pending count + pill streak di `HomeScreen`, chip `offline` di `AddTaskScreen`, tombol Delete task di `TaskDetailScreen`, navigasi otomatis ke `/review` saat seluruh task hari ini selesai.
   - [x] Test: `ai_task_parser_test.dart`, `app_settings_service_test.dart`, `data_export_service_test.dart`, `phase5_screens_test.dart`, plus test `snoozeMinutesReader` di `notification_actions_test.dart`.
 - [x] `flutter analyze` → **No issues found**.
 - [x] `flutter test` → **70 tests passed**.
@@ -157,7 +164,7 @@
 ## 🚧 In Progress
 - [x] **Firebase Android**: Google Sign-In sudah terverifikasi di HP (2026-12-05); notifikasi nyata (heads-up, Mark done, Snooze) juga sudah terverifikasi setelah fix `ActionBroadcastReceiver`.
 - [ ] **Firebase AI Logic**: belum di-onboard/dicoba; probe API 403. Lanjut hanya jika tetap di Spark tanpa billing dan App Check dapat disiapkan.
-- [ ] Verifikasi langsung di HP Android: UI/logo, AI online (bedakan hasil Gemini dari fallback), dan notifikasi nyata (termasuk `At time` & action heads-up).
+- [ ] Verifikasi langsung di HP Android: Weekly review/Pomodoro, AI online (bedakan hasil Gemini dari fallback), dan notifikasi nyata (termasuk `At time` & action heads-up).
 
 ## 💽 Environment
 - **Cache build dipindah ke D:** `GRADLE_USER_HOME=D:\gradle`,
@@ -189,11 +196,13 @@
   dipakai agar query `ORDER BY priority DESC` menampilkan High lebih dulu.
 - **Tabel stats:** memakai `UserStats` (lifetime) **dan** `DailyStats` (per hari).
   `SCHEMA.md` hanya menyebut `UserStats`; spec desain menyebut `dailyStats`.
-  Keduanya dibutuhkan: `UserStats` untuk badge XP, `DailyStats` untuk streak
-  dan riwayat Goals.
-- **XP:** 10 XP per task selesai + bonus 25 XP saat semua task hari itu selesai
-  (sesuai spec desain). 500 XP per level. XP hanya diberikan sekali per task
-  (`Tasks.xpAwarded`), jadi uncheck→check ulang tidak menggandakan XP.
+  Keduanya dibutuhkan: `UserStats` untuk total/streak, `DailyStats` untuk streak
+  dan riwayat Weekly review.
+- **XP/level:** dihapus dari UI pada 2026-12-06. Kolom `UserStats.totalXp`,
+  `UserStats.currentLevel`, dan `DailyStats.xpEarned` dipertahankan agar data
+  lama/export tetap kompatibel; tidak ada XP baru yang diberikan. `Tasks.xpAwarded`
+  kini dipakai sebagai penanda "completion sudah dicatat" agar uncheck→check
+  ulang tidak menggandakan statistik.
 - **State:** Riverpod tanpa codegen (`Notifier`/`AsyncNotifier`).
 - **UI Merging:** `home_dashboard` + `to_do_list_home` digabung jadi satu Home;
   `task_detail` besar jadi "Focus" toggle di `task_detail_dashboard`.
@@ -224,11 +233,11 @@
 dev: `drift_dev`, `build_runner`, `flutter_lints`.
 
 ## 🧾 Audit pass 3 — Home header & focus timer (2026-12-05)
-- Global `focusTimerProvider` ditambahkan; `SuccessScreen` memakainya.
+- Global `focusTimerProvider` ditambahkan; `ReviewScreen` memakainya.
 - Mini-pill Pomodoro di header Home (pause/resume).
-- Avatar kiri, XP badge kanan, Semantics/Tooltip.
-- `XpBadge` touch target ≥48dp dan layout padat untuk text scale 1.3.
+- Avatar kiri, pill streak kanan, Semantics/Tooltip.
+- Pill streak touch target ≥48dp dan layout padat untuk text scale 1.3.
 - `CreamBottomNav` padding/ikon disesuaikan + `FittedBox` untuk "New task".
 - Test baru: `home header tap targets meet 48dp`, `home header does not overflow at 1.3 text scale`.
-- `flutter analyze` → No issues found!; `flutter test -j 1` → 89 tests passed.
-- Build debug + install + screenshot Home dark berhasil (device `2cd6910d`).
+- `flutter analyze` → No issues found!; `flutter test -j 1` → 88 tests passed.
+- Build debug + install + screenshot Home dan Weekly review (light/dark) berhasil (device `2cd6910d`).

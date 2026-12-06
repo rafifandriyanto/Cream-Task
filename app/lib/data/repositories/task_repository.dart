@@ -115,8 +115,9 @@ class TaskRepository {
 
   /// Marks a task done or undone.
   ///
-  /// Completing a task awards XP once (tracked by `xpAwarded`) and, when the
-  /// task repeats, creates the next occurrence with fresh subtasks.
+  /// Completing a task records its completion once (tracked by `xpAwarded`)
+  /// and, when the task repeats, creates the next occurrence with fresh
+  /// subtasks.
   Future<void> setTaskCompleted(String id, {required bool completed}) async {
     await _db.transaction(() async {
       final Task? task = await _db.taskDao.findTask(id);
@@ -135,12 +136,8 @@ class TaskRepository {
       await _cancelSafely(id);
 
       if (!task.xpAwarded) {
-        final bool allDone = await _db.taskDao.areAllTasksDueOnComplete(
-          task.dueDate,
-        );
         await _stats.recordTaskCompletion(
           completedAt: now,
-          dayCompleted: allDone,
           userId: task.userId,
         );
         await _db.taskDao.markXpAwarded(id);
