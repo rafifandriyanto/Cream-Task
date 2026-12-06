@@ -64,6 +64,9 @@ Widget buildHome({
       statsProvider.overrideWith(
         (Ref ref) => Stream<StatsSnapshot>.value(stats),
       ),
+      allSubtasksProvider.overrideWith(
+        (Ref ref) => Stream<List<Subtask>>.value(const <Subtask>[]),
+      ),
       subtasksProvider.overrideWith(
         (Ref ref, String id) => Stream<List<Subtask>>.value(const <Subtask>[]),
       ),

@@ -48,6 +48,9 @@ Widget wrap(
     overrides: [
       // Replace the Drift-backed stream with a static one: no real async work
       // means widget tests stay inside fake_async and never hang.
+      allSubtasksProvider.overrideWith(
+        (Ref ref) => Stream<List<Subtask>>.value(subtasks),
+      ),
       subtasksProvider.overrideWith(
         (Ref ref, String id) => Stream<List<Subtask>>.value(subtasks),
       ),

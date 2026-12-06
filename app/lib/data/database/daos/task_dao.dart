@@ -115,6 +115,12 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
         .watch();
   }
 
+  Stream<List<Subtask>> watchAllSubtasks() {
+    return (select(subtasks)
+          ..orderBy([(s) => OrderingTerm(expression: s.sortIndex)]))
+        .watch();
+  }
+
   Future<List<Subtask>> subtasksFor(String taskId) {
     return (select(subtasks)
           ..where((s) => s.taskId.equals(taskId))

@@ -212,9 +212,17 @@ final taskProvider = StreamProvider.family<Task?, String>((ref, String id) {
   return ref.watch(taskRepositoryProvider).watchTask(id);
 });
 
+final allSubtasksProvider = StreamProvider<List<Subtask>>((ref) {
+  return ref.watch(taskRepositoryProvider).watchAllSubtasks();
+});
+
 final subtasksProvider = StreamProvider.family<List<Subtask>, String>((
   ref,
   String taskId,
 ) {
-  return ref.watch(taskRepositoryProvider).watchSubtasks(taskId);
+  final List<Subtask> all =
+      ref.watch(allSubtasksProvider).value ?? const <Subtask>[];
+  return Stream<List<Subtask>>.value(
+    all.where((Subtask subtask) => subtask.taskId == taskId).toList(),
+  );
 });

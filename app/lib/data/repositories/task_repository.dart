@@ -42,6 +42,10 @@ class TaskRepository {
     return _db.taskDao.watchSubtasks(taskId);
   }
 
+  Stream<List<Subtask>> watchAllSubtasks() {
+    return _db.taskDao.watchAllSubtasks();
+  }
+
   Stream<List<Category>> watchCategories() => _db.taskDao.watchCategories();
 
   Future<List<Category>> allCategories() => _db.taskDao.allCategories();
