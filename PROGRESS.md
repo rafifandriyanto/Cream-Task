@@ -273,3 +273,13 @@ dev: `drift_dev`, `build_runner`, `flutter_lints`.
 - Focus session: tabel Drift `FocusSessions`, pencatatan sesi Pomodoro per task, tombol `Focus on this task`, dan ringkasan sesi/menit di Weekly Review.
 - Quick add: Android intent filter `ACTION_SEND` text/plain + MethodChannel `creamtask/share`, membuka Add Task dengan judul terisi.
 - Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → 90 passed, build debug berhasil.
+
+## ⚡ Hardening performa — 2026-12-06
+- P1 subtask: `watchAllSubtasks()` + `allSubtasksProvider`, `subtasksProvider` family kini memfilter satu stream.
+- P1 stats: `allTasksWatchProvider` tunggal untuk `statsProvider` dan `todayStatProvider`.
+- P1 Home: `ListView` → `CustomScrollView` + `SliverPadding` + `SliverList` (`SliverChildListDelegate`).
+- P2 opacity: hapus `Opacity` whole-card; alpha pada teks/stripe prioritas.
+- P2 startup: Firebase init dan baca settings berjalan paralel; init notifikasi, re-arm reminder, dan deep link ditunda ke post-frame.
+- P2 resume: invalidasi family `taskProvider`/`subtasksProvider` dihapus.
+- P2 ProgressRing: tambah `animate` (TaskCard memakai `animate: false`).
+- Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → 90 passed, build debug berhasil.

@@ -47,7 +47,7 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
 Diurutkan berdasarkan dampak. Nomor file mengacu pada kode saat audit.
 
-### P1 — Satu stream subtask per TaskCard (N+1 query)
+### P1 — Satu stream subtask per TaskCard (N+1 query) [DONE]
 
 `app/lib/presentation/widgets/task_card.dart` memanggil:
 
@@ -65,9 +65,9 @@ Saat daftar bertambah, biaya buka stream, query, dan rebuild ikut bertambah.
 - Atau kirim `subtaskProgress` dari parent yang sudah punya data.
 - Target: satu query untuk seluruh daftar Home.
 
-**Status:** BELUM.
+**Status:** DONE.
 
-### P1 — Dua provider stats mengamati seluruh task dan reload penuh
+### P1 — Dua provider stats mengamati seluruh task dan reload penuh [DONE]
 
 Di `app/lib/presentation/providers/app_providers.dart`:
 
@@ -86,9 +86,9 @@ membaca seluruh `DailyStats` untuk menghitung total dan streak.
 - Hitung streak dari query harian yang terbatas, bukan seluruh riwayat, jika
   data sudah besar.
 
-**Status:** BELUM.
+**Status:** DONE (shared allTasksWatchProvider).
 
-### P1 — Home membangun seluruh daftar secara eager
+### P1 — Home membangun seluruh daftar secara eager [DONE]
 
 `app/lib/presentation/screens/home/home_screen.dart` memakai:
 
@@ -104,9 +104,9 @@ masih aman; untuk puluhan task, ini menambah biaya layout awal.
 - Pertahankan section statis sebagai sliver terpisah.
 - Target: hanya item yang terlihat yang dibangun.
 
-**Status:** BELUM.
+**Status:** DONE (CustomScrollView + SliverList).
 
-### P2 — `Opacity` seluruh kartu untuk task selesai
+### P2 — `Opacity` seluruh kartu untuk task selesai [DONE]
 
 `TaskCard` membungkus seluruh kartu dengan `Opacity(opacity: 0.62)` saat
 selesai. Opacity non-0/1 memaksa layer/compositing tambahan.
@@ -116,7 +116,7 @@ selesai. Opacity non-0/1 memaksa layer/compositing tambahan.
   `AnimatedOpacity` + `RepaintBoundary` jika animasi tetap diinginkan.
 - Ukur dengan DevTools sebelum/sesudah.
 
-**Status:** BELUM.
+**Status:** DONE (opacity removed; alpha on text/stripe).
 
 ### P2 — Animasi ProgressRing per kartu
 
@@ -130,7 +130,7 @@ subtask, banyak ring beranimasi bersamaan saat pertama render.
 
 **Status:** sebagian DONE.
 
-### P2 — Startup menunggu beberapa operasi sebelum frame pertama
+### P2 — Startup menunggu beberapa operasi sebelum frame pertama [DONE] sebelum frame pertama
 
 `main.dart` menunggu:
 1. `Firebase.initializeApp()` (opsional),
@@ -147,9 +147,9 @@ operasi di atas masih berjalan sebelum `runApp`.
   deep-link launch setelah init.
 - Ukur dengan `flutter run --profile --trace-startup`.
 
-**Status:** BELUM.
+**Status:** DONE (Firebase/settings parallel + notifications deferred).
 
-### P2 — Resume meng-invalidate semua family provider
+### P2 — Resume meng-invalidate semua family provider [DONE]
 
 `main.dart` meng-invalidate `taskProvider` dan `subtasksProvider` (family) saat
 app resumed, lalu mengulanginya 2 detik kemudian. Ini bisa memicu reload semua
@@ -160,7 +160,7 @@ kartu dan semua subtask.
 - Atau pakai revision counter tunggal yang di-watch oleh query yang perlu
   refresh.
 
-**Status:** BELUM.
+**Status:** DONE (removed family invalidation).
 
 ### P3 — Preview blur hanya di layar preview
 

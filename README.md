@@ -25,7 +25,7 @@ Terakhir diverifikasi: **2026-12-06**
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
-- `flutter test -j 1` → `88 tests passed`
+- `flutter test -j 1` → `90 tests passed`
 - `flutter build apk --debug` → **berhasil** (2026-12-06) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
 - `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,1 MB**, armeabi-v7a **21,0 MB**, x86_64 **24,3 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
@@ -153,10 +153,10 @@ Audit performa lengkap ada di [`PERFORMANCE.md`](PERFORMANCE.md). Ringkasnya:
   128 MB + 3 ABI). Debug memakai JIT dan memang jauh lebih lambat dari release.
 - **Release arm64 hanya ±23,1 MB** dan harus dipakai untuk mengukur/memakai
   aplikasi sehari-hari.
-- Hotspot kode yang belum diperbaiki: satu stream subtask per `TaskCard`
-  (N+1 query), `statsProvider` + `todayStatProvider` yang sama-sama menonton
-  `watchAllTasks`, daftar Home yang eager, dan `Opacity` whole-card pada task
-  selesai.
+- Hotspot performa utama sudah diperbaiki: stream subtask digabung, stats
+  memakai satu stream `watchAllTasks`, Home memakai `CustomScrollView` +
+  `SliverList`, `Opacity` whole-card diganti alpha pada elemen, startup
+  menunda init notifikasi, dan `ProgressRing` di `TaskCard` tidak dianimasikan.
 - Motion yang sudah ditambahkan: entrance Weekly review (summary fade/slide,
   bar 7 hari tumbuh berurutan, section masuk bertahap), bottom nav 120 ms,
   check task scale/fade, dan `RepaintBoundary` untuk `ProgressRing`. Semua
