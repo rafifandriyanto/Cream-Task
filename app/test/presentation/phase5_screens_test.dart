@@ -10,7 +10,7 @@ import 'package:app/data/services/notification_service.dart';
 import 'package:app/domain/entities/stats_snapshot.dart';
 import 'package:app/presentation/providers/app_providers.dart';
 import 'package:app/presentation/providers/auth_provider.dart';
-import 'package:app/presentation/screens/goals/success_screen.dart';
+import 'package:app/presentation/screens/review/review_screen.dart';
 import 'package:app/presentation/screens/settings/heads_up_preview_screen.dart';
 import 'package:app/presentation/screens/settings/notification_settings_screen.dart';
 import 'package:app/presentation/screens/settings/settings_screen.dart';
@@ -35,9 +35,12 @@ class _DeniedNotifications extends NotificationService {
 }
 
 void main() {
-  testWidgets('SuccessScreen renders real stats, pomodoro and share', (
+  testWidgets('ReviewScreen renders weekly completion, categories and focus', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(1290, 2850);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final DateTime today = DateTime.now();
     final Task doneTask = Task(
       id: 't1',
@@ -45,6 +48,7 @@ void main() {
       title: 'Finish UI',
       dueDate: DateTime(today.year, today.month, today.day, 10),
       priority: 2,
+      categoryId: 'design',
       isCompleted: true,
       xpAwarded: true,
       recurrenceRule: 0,
@@ -52,57 +56,57 @@ void main() {
       completedAt: today,
       sortIndex: 0,
     );
-    String? sharedText;
+    final Task overdueTask = Task(
+      id: 't2',
+      userId: 'local',
+      title: 'Send invoice',
+      dueDate: today.subtract(const Duration(days: 1)),
+      priority: 1,
+      isCompleted: false,
+      xpAwarded: false,
+      recurrenceRule: 0,
+      createdAt: today,
+      sortIndex: 1,
+    );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           statsProvider.overrideWith(
             (Ref ref) => Stream<StatsSnapshot>.value(
-              const StatsSnapshot(
-                totalXp: 150,
-                level: 1,
-                xpIntoLevel: 150,
-                streak: 3,
-              ),
-            ),
-          ),
-          todayStatProvider.overrideWith(
-            (Ref ref) => Stream<DailyStat?>.value(
-              DailyStat(
-                date: DateTime(today.year, today.month, today.day),
-                tasksCompleted: 2,
-                xpEarned: 45,
-                bonusAwarded: true,
-              ),
+              const StatsSnapshot(totalCompleted: 12, streak: 3),
             ),
           ),
           allTasksProvider.overrideWith(
-            (Ref ref) => Stream<List<Task>>.value(<Task>[doneTask]),
+            (Ref ref) => Stream<List<Task>>.value(<Task>[
+              doneTask,
+              overdueTask,
+            ]),
+          ),
+          categoriesProvider.overrideWith(
+            (Ref ref) => Stream<List<Category>>.value(<Category>[
+              const Category(
+                id: 'design',
+                name: 'Design',
+                colorHex: '#FFE0B2',
+              ),
+            ]),
           ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          home: SuccessScreen(
-            onShareSummary: (String summary) async {
-              sharedText = summary;
-            },
-          ),
+          home: const ReviewScreen(),
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.text('3 Day Streak'), findsOneWidget);
-    expect(find.text('Congratulations!'), findsOneWidget);
-    expect(find.text('2 Tasks Done'), findsOneWidget);
-    expect(find.text('45 XP Earned'), findsOneWidget);
+    expect(find.text('Weekly review'), findsOneWidget);
+    expect(find.text('3 day streak'), findsOneWidget);
+    expect(find.text('1 of 2 tasks done'), findsOneWidget);
+    expect(find.text('Design'), findsOneWidget);
+    expect(find.text('Send invoice'), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
-
-    await tester.tap(find.text('Share'));
-    await tester.pump();
-    expect(sharedText, contains('3 Day Streak'));
-    expect(sharedText, contains('2 Tasks Done'));
   });
 
   testWidgets('SettingsScreen toggles dark mode and shows V2 sync note', (
@@ -210,24 +214,19 @@ void main() {
     expect(find.text('Marked as done'), findsOneWidget);
   });
 
-  testWidgets('SuccessScreen Pomodoro timer counts down on play', (
+  testWidgets('ReviewScreen Pomodoro timer counts down on play', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(1290, 2850);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           statsProvider.overrideWith(
             (Ref ref) => Stream<StatsSnapshot>.value(
-              const StatsSnapshot(
-                totalXp: 0,
-                level: 1,
-                xpIntoLevel: 0,
-                streak: 0,
-              ),
+              const StatsSnapshot(totalCompleted: 0, streak: 0),
             ),
-          ),
-          todayStatProvider.overrideWith(
-            (Ref ref) => Stream<DailyStat?>.value(null),
           ),
           allTasksProvider.overrideWith(
             (Ref ref) => Stream<List<Task>>.value(const <Task>[]),
@@ -235,7 +234,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          home: const SuccessScreen(),
+          home: const ReviewScreen(),
         ),
       ),
     );

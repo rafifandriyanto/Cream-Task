@@ -35,7 +35,7 @@ void main() {
 
   test('buildJsonSnapshot and exportAndShare export tasks, subtasks and stats', () async {
     final Task task = await repo.createTask(
-      title: 'Polish goals screen',
+      title: 'Polish review screen',
       dueDate: now,
       categoryId: 'design',
     );
@@ -66,11 +66,12 @@ void main() {
     final List<dynamic> tasks = decoded['tasks'] as List<dynamic>;
     expect(tasks, hasLength(1));
     final Map<String, dynamic> firstTask = tasks.first as Map<String, dynamic>;
-    expect(firstTask['title'], 'Polish goals screen');
+    expect(firstTask['title'], 'Polish review screen');
     expect((firstTask['subtasks'] as List<dynamic>), hasLength(1));
+    expect((decoded['stats'] as Map<String, dynamic>)['totalXp'], 0);
     expect(
-      (decoded['stats'] as Map<String, dynamic>)['totalXp'],
-      StatsRepository.xpPerTask + StatsRepository.dailyBonusXp,
+      (decoded['dailyStats'] as List<dynamic>).first['tasksCompleted'],
+      1,
     );
   });
 }

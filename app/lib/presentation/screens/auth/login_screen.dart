@@ -304,7 +304,7 @@ abstract final class _Strings {
   static const String tagline = 'Your day, warm and organised.';
   static const String cardTitle = 'Welcome back';
   static const String cardSubtitle =
-      'Sign in to keep your profile, streaks, and XP together.';
+      'Sign in to keep your profile and preferences together.';
   static const String privacy =
       'Tugas tetap tersimpan di perangkat ini. Login hanya untuk profil.';
 }

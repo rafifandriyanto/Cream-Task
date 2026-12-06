@@ -10,9 +10,7 @@ import 'package:app/presentation/providers/auth_provider.dart';
 import 'package:app/presentation/screens/home/home_screen.dart';
 
 const StatsSnapshot emptyStats = StatsSnapshot(
-  totalXp: 0,
-  level: 1,
-  xpIntoLevel: 0,
+  totalCompleted: 0,
   streak: 0,
 );
 
@@ -155,7 +153,7 @@ void main() {
     await tester.pumpWidget(buildHome());
     await tester.pump();
 
-    final Finder tooltips = find.byTooltip('Open goals and focus');
+    final Finder tooltips = find.byTooltip('Open weekly review');
     expect(tooltips, findsAtLeastNWidgets(1));
     for (final Element element in tooltips.evaluate()) {
       final Size size = tester.getSize(find.byElementPredicate((Element e) => e == element));
