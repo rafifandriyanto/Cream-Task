@@ -11,7 +11,8 @@
 - Catatan: screenshot `review_real.png` diambil sebelum aksen warna kategori disempurnakan; `review_light.png` adalah hasil final.
 
 ## 🗺 Backlog fitur berikutnya — 2026-12-06
-Belum ada implementasi. Detail lengkap ada di `HANDOFF.md` §12.
+Belum ada implementasi. Detail lengkap ada di `HANDOFF.md` §12. Audit performa,
+protokol ukur, dan prompt hardening ada di `PERFORMANCE.md`.
 
 1. **Smart reschedule overdue** — aksi `Move to today`/`Move to tomorrow` di carry-over Weekly review, termasuk reschedule notifikasi. Effort kecil–sedang.
 2. **Search & filter** — cari judul/deskripsi; filter status, kategori, dan tanggal. Effort kecil.
@@ -19,6 +20,14 @@ Belum ada implementasi. Detail lengkap ada di `HANDOFF.md` §12.
 4. **Quick add dari luar aplikasi** — Android home-screen widget atau share-sheet. Effort sedang–besar karena native.
 
 Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah Pomodoro global yang sudah ada. Tunda kolaborasi/cloud sync penuh dan habit tracker terpisah.
+
+## ⚡ Audit performa — 2026-12-06
+- Penyebab utama keluhan lambat: build yang terpasang adalah **debug** (JIT, APK ±230 MB, data ±134 MB). Release arm64 hanya **23,1 MB**; baseline historis profile cold start 1,75–2,14 s vs debug 8,4–9,0 s.
+- Hotspot kode yang ditemukan (belum diperbaiki): satu `subtasksProvider(task.id)` per `TaskCard` (N+1 query), `statsProvider` + `todayStatProvider` sama-sama menonton `watchAllTasks`, daftar Home eager, dan `Opacity` whole-card untuk task selesai.
+- Motion ditambahkan: focal entrance Weekly review (summary fade/slide, bar 7 hari tumbuh berurutan, section masuk bertahap), bottom nav 120 ms, check task scale/fade, `RepaintBoundary` pada `ProgressRing`; semuanya menghormati Reduce Motion. Animasi angka teks di Home dihapus karena hanya dekorasi.
+- Aset `trophy.png` yang tidak dipakai lagi dihapus dari `pubspec.yaml` dan folder aset.
+- Detail lengkap, protokol ukur, dan prompt AI berikutnya: `PERFORMANCE.md`.
+- Verifikasi setelah perubahan: `flutter analyze` bersih, `flutter test -j 1` → **88 tests passed**.
 
 ## 🔁 Firebase continuation — 2026-12-05
 - Firebase project: `creamtask-e1a9e`; paket tetap **Spark / No-cost**. Tidak ada upgrade billing.

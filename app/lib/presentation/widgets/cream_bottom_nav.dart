@@ -121,7 +121,9 @@ class _NavIconButton extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.md),
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: AppDurations.resolve(context, AppDurations.stateChange),
+          curve: AppDurations.stateCurve,
           // Material 3 navigation destinations always carry a label; an
           // icon-only bar forces first-time users to guess.
           constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
@@ -139,12 +141,17 @@ class _NavIconButton extends StatelessWidget {
             children: [
               Icon(icon, fill: selected ? 1 : 0, size: 22, color: foreground),
               const SizedBox(height: 2),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              AnimatedDefaultTextStyle(
+                duration: AppDurations.resolve(
+                  context,
+                  AppDurations.stateChange,
+                ),
+                curve: AppDurations.stateCurve,
+                style: Theme.of(context).textTheme.labelSmall!.copyWith(
                   color: foreground,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
+                child: Text(label),
               ),
             ],
           ),

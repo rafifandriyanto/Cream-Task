@@ -30,10 +30,11 @@ class ProgressRing extends StatelessWidget {
     final Color track =
         trackColor ?? Theme.of(context).colorScheme.surfaceContainerHighest;
 
-    return SizedBox(
-      width: size,
-      height: size,
-      child: TweenAnimationBuilder<double>(
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0, end: value),
         duration: AppDurations.resolve(context, AppDurations.progressFill),
         curve: AppDurations.progressCurve,
@@ -48,6 +49,7 @@ class ProgressRing extends StatelessWidget {
             child: Center(child: child),
           );
         },
+        ),
       ),
     );
   }

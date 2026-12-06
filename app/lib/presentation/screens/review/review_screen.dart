@@ -17,12 +17,39 @@ import '../../widgets/progress_ring.dart';
 
 /// Weekly progress review: completion, seven-day activity, category balance,
 /// and overdue carry-over. Replaces the old XP/trophy celebration screen.
-class ReviewScreen extends ConsumerWidget {
+class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends ConsumerState<ReviewScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entrance;
+
+  @override
+  void initState() {
+    super.initState();
+    _entrance = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final Animation<double> entrance =
+        MediaQuery.disableAnimationsOf(context)
+        ? const AlwaysStoppedAnimation<double>(1)
+        : _entrance;
     final TextTheme textTheme = Theme.of(context).textTheme;
 
     final StatsSnapshot stats =
@@ -142,66 +169,109 @@ class ReviewScreen extends ConsumerWidget {
                   AppSpacing.section,
                 ),
                 children: [
-                  _SummaryCard(
-                    completion: completion,
-                    dueDone: dueDone,
-                    dueTotal: dueThisWeek.length,
-                    streak: stats.streak,
-                    totalCompleted: stats.totalCompleted,
-                    weekStart: weekStart,
-                    weekEnd: today,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _SectionTitle(
-                    title: 'Last 7 days',
-                    caption: 'Tasks completed each day',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _WeekChart(
-                    days: days,
-                    completedThisWeek: completedThisWeek,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _SectionTitle(
-                    title: 'By category',
-                    caption: 'Completed this week',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (slices.isEmpty)
-                    const _QuietEmpty(message: 'No completed tasks yet this week.')
-                  else
-                    _CategoryBreakdown(slices: slices),
-                  const SizedBox(height: AppSpacing.lg),
-                  _SectionTitle(
-                    title: 'Carry-over',
-                    caption: overdue.isEmpty
-                        ? 'Nothing overdue'
-                        : '${overdue.length} task${overdue.length == 1 ? '' : 's'} need a new date',
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (overdue.isEmpty)
-                    const _QuietEmpty(message: 'You are caught up.')
-                  else
-                    _OverdueList(tasks: overdue),
-                  if (isEmpty) ...[
-                    const SizedBox(height: AppSpacing.xl),
-                    Center(
-                      child: Text(
-                        'Complete a task to start your first review.',
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: palette.onSurfaceVariant,
-                        ),
-                      ),
+                  _Reveal(
+                    animation: entrance,
+                    start: 0,
+                    end: 0.55,
+                    child: _SummaryCard(
+                      completion: completion,
+                      dueDone: dueDone,
+                      dueTotal: dueThisWeek.length,
+                      streak: stats.streak,
+                      totalCompleted: stats.totalCompleted,
+                      weekStart: weekStart,
+                      weekEnd: today,
                     ),
-                  ],
+                  ),
                   const SizedBox(height: AppSpacing.lg),
-                  _FocusCard(
-                    focus: focus,
-                    onToggle: () =>
-                        ref.read(focusTimerProvider.notifier).toggle(),
-                    onReset: () =>
-                        ref.read(focusTimerProvider.notifier).reset(),
+                  _Reveal(
+                    animation: entrance,
+                    start: 0.12,
+                    end: 0.7,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _SectionTitle(
+                          title: 'Last 7 days',
+                          caption: 'Tasks completed each day',
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _WeekChart(
+                          days: days,
+                          completedThisWeek: completedThisWeek,
+                          animation: entrance,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _Reveal(
+                    animation: entrance,
+                    start: 0.28,
+                    end: 0.84,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _SectionTitle(
+                          title: 'By category',
+                          caption: 'Completed this week',
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        if (slices.isEmpty)
+                          const _QuietEmpty(
+                            message: 'No completed tasks yet this week.',
+                          )
+                        else
+                          _CategoryBreakdown(slices: slices),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _Reveal(
+                    animation: entrance,
+                    start: 0.4,
+                    end: 0.94,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SectionTitle(
+                          title: 'Carry-over',
+                          caption: overdue.isEmpty
+                              ? 'Nothing overdue'
+                              : '${overdue.length} task${overdue.length == 1 ? '' : 's'} need a new date',
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        if (overdue.isEmpty)
+                          const _QuietEmpty(message: 'You are caught up.')
+                        else
+                          _OverdueList(tasks: overdue),
+                        if (isEmpty) ...[
+                          const SizedBox(height: AppSpacing.xl),
+                          Center(
+                            child: Text(
+                              'Complete a task to start your first review.',
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: palette.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _Reveal(
+                    animation: entrance,
+                    start: 0.52,
+                    end: 1,
+                    child: _FocusCard(
+                      focus: focus,
+                      onToggle: () =>
+                          ref.read(focusTimerProvider.notifier).toggle(),
+                      onReset: () =>
+                          ref.read(focusTimerProvider.notifier).reset(),
+                    ),
                   ),
                 ],
               ),
@@ -384,6 +454,38 @@ class _Pill extends StatelessWidget {
   }
 }
 
+class _Reveal extends StatelessWidget {
+  const _Reveal({
+    required this.animation,
+    required this.start,
+    required this.end,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final double start;
+  final double end;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Animation<double> progress = CurvedAnimation(
+      parent: animation,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: progress,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.035),
+          end: Offset.zero,
+        ).animate(progress),
+        child: child,
+      ),
+    );
+  }
+}
+
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.title, required this.caption});
 
@@ -414,10 +516,15 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _WeekChart extends StatelessWidget {
-  const _WeekChart({required this.days, required this.completedThisWeek});
+  const _WeekChart({
+    required this.days,
+    required this.completedThisWeek,
+    required this.animation,
+  });
 
   final List<DateTime> days;
   final List<Task> completedThisWeek;
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
@@ -438,59 +545,103 @@ class _WeekChart extends StatelessWidget {
       (int max, int value) => value > max ? value : max,
     );
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surfaceCard,
-        borderRadius: AppRadii.lgAll,
-        border: Border.all(color: palette.outlineCard),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final DateTime day in days)
-            Expanded(
-              child: Semantics(
-                label:
-                    '${weekdayShort(day.weekday)}, ${counts[day]} tasks completed',
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${counts[day]}',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: palette.onSurfaceVariant,
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: palette.surfaceCard,
+          borderRadius: AppRadii.lgAll,
+          border: Border.all(color: palette.outlineCard),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (int index = 0; index < days.length; index++)
+              Expanded(
+                child: Semantics(
+                  label:
+                      '${weekdayShort(days[index].weekday)}, ${counts[days[index]]} tasks completed',
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${counts[days[index]]}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: palette.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Container(
-                      height: 8 + (counts[day]! / maxCount) * 72,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: counts[day] == 0
+                      const SizedBox(height: AppSpacing.xs),
+                      _GrowingBar(
+                        animation: animation,
+                        start: 0.16 + index * 0.045,
+                        end: (0.48 + index * 0.045).clamp(0.0, 1.0),
+                        height: 8 +
+                            (counts[days[index]]! / maxCount) * 72,
+                        color: counts[days[index]] == 0
                             ? palette.outlineSubtle
                             : palette.primary,
-                        borderRadius: BorderRadius.circular(AppRadii.sm),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      weekdayShort(day.weekday),
-                      style: textTheme.labelSmall?.copyWith(
-                        color: palette.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        weekdayShort(days[index].weekday),
+                        style: textTheme.labelSmall?.copyWith(
+                          color: palette.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GrowingBar extends StatelessWidget {
+  const _GrowingBar({
+    required this.animation,
+    required this.start,
+    required this.end,
+    required this.height,
+    required this.color,
+  });
+
+  final Animation<double> animation;
+  final double start;
+  final double end;
+  final double height;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final Animation<double> progress = CurvedAnimation(
+      parent: animation,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return AnimatedBuilder(
+      animation: progress,
+      builder: (BuildContext context, Widget? child) {
+        return Transform.scale(
+          scaleY: progress.value,
+          alignment: Alignment.bottomCenter,
+          child: child,
+        );
+      },
+      child: Container(
+        height: height,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+        ),
       ),
     );
   }

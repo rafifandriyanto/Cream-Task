@@ -4,7 +4,7 @@ Dokumen ini adalah **titik masuk untuk AI/model berikutnya**. Tujuannya: siapa p
 (atau model apa pun) yang membacanya bisa melanjutkan proyek tanpa konteks
 percakapan sebelumnya.
 
-Terakhir diperbarui: **2026-12-06** (Weekly review menggantikan Goals/XP; analyze, 88 test, build, dan verifikasi HP lulus). Roadmap fitur berikutnya ada di **§12**.
+Terakhir diperbarui: **2026-12-06** (Weekly review menggantikan Goals/XP; release arm64 cold 497–840 ms, hot 77–109 ms; animasi entrance review diverifikasi di HP; fix release startup icon). Roadmap fitur berikutnya ada di **§12**; audit performa ada di [`PERFORMANCE.md`](PERFORMANCE.md).
 
 ---
 
@@ -585,6 +585,9 @@ beres" tanpa output command di atas.
 Urutan prioritas yang disarankan. **Jangan anggap fitur di bagian ini sudah ada**
 hanya karena disebut di README/PROGRESS. Tidak ada kode, route, tabel, atau test
 baru untuk fitur-fitur ini pada commit terakhir.
+
+Setelah fitur selesai, lanjut ke hardening performa di `PERFORMANCE.md`. Prompt
+siap tempel untuk AI berikutnya ada di `PERFORMANCE.md` §4.
 
 Aturan umum:
 - Tetap **offline-first** dan **Spark/no-cost**. Jangan menambah layanan berbayar,

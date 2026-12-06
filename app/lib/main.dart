@@ -31,17 +31,29 @@ Future<void> main() async {
   );
   final GoRouter router = container.read(appRouterProvider);
 
-  await notifications.init(
-    onTaskTap: (String taskId) => router.push(AppRoutes.task(taskId)),
-    onAction: (NotificationResponse response) {
-      return NotificationActions(
-        repository: container.read(taskRepositoryProvider),
-        notifications: notifications,
-        snoozeMinutesReader: () =>
-            container.read(appSettingsProvider).snoozeMinutes,
-      ).handle(response);
-    },
-  );
+  // Notification setup must never block the first frame. A release build can
+  // strip a drawable that is referenced only from Dart; keep the icon via
+  // android/app/src/main/res/raw/keep.xml and degrade gracefully if init fails.
+  try {
+    await notifications.init(
+      onTaskTap: (String taskId) => router.push(AppRoutes.task(taskId)),
+      onAction: (NotificationResponse response) {
+        return NotificationActions(
+          repository: container.read(taskRepositoryProvider),
+          notifications: notifications,
+          snoozeMinutesReader: () =>
+              container.read(appSettingsProvider).snoozeMinutes,
+        ).handle(response);
+      },
+    );
+  } catch (error, stackTrace) {
+    developer.log(
+      'Notifications unavailable at startup; continuing without them.',
+      name: 'CreamTask',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
 
   runApp(
     UncontrolledProviderScope(
@@ -56,10 +68,21 @@ Future<void> main() async {
     _rescheduleReminders(container, notifications);
   });
 
-  final String? launchTaskId = await notifications.launchTaskId();
+  String? launchTaskId;
+  try {
+    launchTaskId = await notifications.launchTaskId();
+  } catch (error, stackTrace) {
+    developer.log(
+      'Could not read the notification launch task.',
+      name: 'CreamTask',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
   if (launchTaskId != null) {
+    final String taskId = launchTaskId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      router.push(AppRoutes.task(launchTaskId));
+      router.push(AppRoutes.task(taskId));
     });
   }
 }

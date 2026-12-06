@@ -27,7 +27,7 @@ Terakhir diverifikasi: **2026-12-06**
 - `flutter analyze` → `No issues found!`
 - `flutter test -j 1` → `88 tests passed`
 - `flutter build apk --debug` → **berhasil** (2026-12-06) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
-- `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,7 MB**, armeabi-v7a **21,6 MB**, x86_64 **24,9 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
+- `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,1 MB**, armeabi-v7a **21,0 MB**, x86_64 **24,3 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
 - Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki. **Send Test Notification** juga diverifikasi ulang di HP: notifikasi muncul dan `dumpsys notification` membaca sound custom `content://media/...`.
 - Uji UI/UX: pill shrink-wrap, ripple konsisten (`TapRipple`), bottom nav label teks Material 3, cap lebar konten 640dp, Reduce Motion (`AppDurations.resolve`), DateStrip menyesuaikan text scaler (clamp 1–1.8), TaskCard tanpa `IntrinsicHeight`.
@@ -145,6 +145,27 @@ keputusan baru dari pengguna.
 
 ---
 
+## ⚡ Performa
+
+Audit performa lengkap ada di [`PERFORMANCE.md`](PERFORMANCE.md). Ringkasnya:
+
+- Yang terpasang di HP saat ini adalah **APK debug** (±230 MB; `kernel_blob.bin`
+  128 MB + 3 ABI). Debug memakai JIT dan memang jauh lebih lambat dari release.
+- **Release arm64 hanya ±23,1 MB** dan harus dipakai untuk mengukur/memakai
+  aplikasi sehari-hari.
+- Hotspot kode yang belum diperbaiki: satu stream subtask per `TaskCard`
+  (N+1 query), `statsProvider` + `todayStatProvider` yang sama-sama menonton
+  `watchAllTasks`, daftar Home yang eager, dan `Opacity` whole-card pada task
+  selesai.
+- Motion yang sudah ditambahkan: entrance Weekly review (summary fade/slide,
+  bar 7 hari tumbuh berurutan, section masuk bertahap), bottom nav 120 ms,
+  check task scale/fade, dan `RepaintBoundary` untuk `ProgressRing`. Semua
+  menghormati Reduce Motion; tidak ada animasi teks angka dekoratif.
+- Urutan yang disarankan: **selesaikan fitur roadmap dulu**, lalu hardening
+  performa dengan protokol di `PERFORMANCE.md` §3.
+
+---
+
 ## 🚀 Menjalankan
 
 ```powershell
@@ -215,6 +236,7 @@ aplikasi-CreamTask/
 |---|---|
 | `HANDOFF.md` | **Mulai di sini untuk AI berikutnya** |
 | `PROGRESS.md` | Log progres + keputusan teknis |
+| `PERFORMANCE.md` | Audit performa, hotspot, protokol ukur, dan prompt hardening |
 | `docs/superpowers/specs/2026-12-02-creamtask-design.md` | Spec perilaku dan data model |
 | `.md/*` | PRD, AGENTS, ARCHITECTURE, SCHEMA, TASKS |
 | `stitch_task_planner_mobile_ui/*/code.html` | Desain visual per layar |

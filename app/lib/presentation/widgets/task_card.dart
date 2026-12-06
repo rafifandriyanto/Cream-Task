@@ -191,21 +191,47 @@ class _CompletionButton extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Center(
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done ? palette.success : AppColors.transparent,
-                border: Border.all(
-                  color: done ? palette.success : palette.outlineCard,
-                  width: 2,
-                ),
+          child: AnimatedContainer(
+            duration: AppDurations.resolve(context, AppDurations.stateChange),
+            curve: AppDurations.stateCurve,
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? palette.success : AppColors.transparent,
+              border: Border.all(
+                color: done ? palette.success : palette.outlineCard,
+                width: 2,
               ),
+            ),
+            child: AnimatedSwitcher(
+              duration: AppDurations.resolve(
+                context,
+                AppDurations.stateChange,
+              ),
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                final Animation<double> curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                );
+                return FadeTransition(
+                  opacity: curved,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.72, end: 1).animate(curved),
+                    child: child,
+                  ),
+                );
+              },
               child: done
-                  ? Icon(Symbols.check, size: 16, color: palette.onSuccess)
-                  : null,
+                  ? Icon(
+                      Symbols.check,
+                      key: const ValueKey<String>('done'),
+                      size: 16,
+                      color: palette.onSuccess,
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey<String>('not-done'),
+                    ),
             ),
           ),
         ),
