@@ -598,7 +598,7 @@ Aturan umum:
 - Setiap fitur harus punya test dan diverifikasi dengan `flutter analyze`,
   `flutter test -j 1`, serta build debug.
 
-### 12.1 Smart reschedule overdue — prioritas #1
+### 12.1 Smart reschedule overdue — prioritas #1 ✅ selesai 2026-12-06
 **Tujuan:** menyelesaikan carry-over dari Weekly review tanpa memindahkan task
 satu per satu.
 

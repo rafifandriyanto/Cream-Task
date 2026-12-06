@@ -262,3 +262,8 @@ dev: `drift_dev`, `build_runner`, `flutter_lints`.
 - Test baru: `home header tap targets meet 48dp`, `home header does not overflow at 1.3 text scale`.
 - `flutter analyze` → No issues found!; `flutter test -j 1` → 88 tests passed.
 - Build debug + install + screenshot Home dan Weekly review (light/dark) berhasil (device `2cd6910d`).
+
+## 🗓️ Roadmap 12.1 — Smart reschedule overdue (2026-12-06)
+- `TaskRepository.rescheduleOverdue(targetDay)` memindahkan semua task overdue yang belum selesai ke tanggal target, mempertahankan jam, prioritas, kategori, recurrence, dan reminder; jadwal notifikasi di-reschedule.
+- `ReviewScreen` Carry-over menambah tombol `Move to today` dan `Move to tomorrow`, dialog konfirmasi jumlah task, loading, dan snackbar hasil.
+- Test repository baru lulus; `flutter analyze` bersih; `flutter test -j 1` → 90 tests passed; build debug dan release arm64 berhasil; aksi diverifikasi di HP (4 task dipindah, carry-over kosong).

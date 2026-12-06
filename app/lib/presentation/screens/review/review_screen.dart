@@ -27,6 +27,7 @@ class ReviewScreen extends ConsumerStatefulWidget {
 class _ReviewScreenState extends ConsumerState<ReviewScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _entrance;
+  bool _rescheduling = false;
 
   @override
   void initState() {
@@ -41,6 +42,71 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
   void dispose() {
     _entrance.dispose();
     super.dispose();
+  }
+
+  Future<void> _rescheduleOverdue(DateTime targetDay) async {
+    if (_rescheduling) {
+      return;
+    }
+    final List<Task> tasks =
+        ref.read(allTasksProvider).value ?? const <Task>[];
+    final DateTime today = startOfDay(DateTime.now());
+    final int count = tasks
+        .where(
+          (Task task) => !task.isCompleted && task.dueDate.isBefore(today),
+        )
+        .length;
+    if (count == 0) {
+      return;
+    }
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Move overdue tasks?'),
+          content: Text(
+            'Move $count overdue task${count == 1 ? '' : 's'} to '
+            '${formatShortDate(targetDay)}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Move'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() => _rescheduling = true);
+    try {
+      final int moved = await ref
+          .read(taskRepositoryProvider)
+          .rescheduleOverdue(targetDay: targetDay);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Moved $moved overdue task${moved == 1 ? '' : 's'} to '
+            '${formatShortDate(targetDay)}.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _rescheduling = false);
+      }
+    }
   }
 
   @override
@@ -243,8 +309,45 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                         const SizedBox(height: AppSpacing.sm),
                         if (overdue.isEmpty)
                           const _QuietEmpty(message: 'You are caught up.')
-                        else
+                        else ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _rescheduling
+                                      ? null
+                                      : () => _rescheduleOverdue(today),
+                                  icon: _rescheduling
+                                      ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Icon(Symbols.today),
+                                  label: Text(
+                                    _rescheduling ? 'Moving...' : 'Move to today',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _rescheduling
+                                      ? null
+                                      : () => _rescheduleOverdue(
+                                          addDays(today, 1),
+                                        ),
+                                  icon: Icon(Symbols.event),
+                                  label: const Text('Move to tomorrow'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
                           _OverdueList(tasks: overdue),
+                        ],
                         if (isEmpty) ...[
                           const SizedBox(height: AppSpacing.xl),
                           Center(

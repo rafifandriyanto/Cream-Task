@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/date_formatter.dart';
 import '../../domain/entities/recurrence_rule.dart';
 import '../../domain/entities/task_priority.dart';
 import '../database/app_database.dart';
@@ -106,6 +107,36 @@ class TaskRepository {
     );
     await _db.taskDao.updateTask(updated);
     await _scheduleSafely(updated);
+  }
+
+  /// Moves every overdue, incomplete task to [targetDay].
+  ///
+  /// The original time of day, reminder offset, priority, category, and
+  /// recurrence rule are preserved. Reminders are rescheduled for the new date.
+  Future<int> rescheduleOverdue({required DateTime targetDay}) async {
+    final DateTime today = startOfDay(_clock());
+    final List<Task> overdue = (await allTasks())
+        .where(
+          (Task task) => !task.isCompleted && task.dueDate.isBefore(today),
+        )
+        .toList();
+
+    final DateTime targetDate = startOfDay(targetDay);
+    for (final Task task in overdue) {
+      final DateTime nextDue = DateTime(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+        task.dueDate.hour,
+        task.dueDate.minute,
+        task.dueDate.second,
+        task.dueDate.millisecond,
+      );
+      final Task updated = task.copyWith(dueDate: nextDue);
+      await _db.taskDao.updateTask(updated);
+      await _scheduleSafely(updated);
+    }
+    return overdue.length;
   }
 
   Future<void> deleteTask(String id) async {
