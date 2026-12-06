@@ -97,15 +97,16 @@ void main() {
     WidgetTester tester,
   ) async {
     usePhoneViewport(tester);
-    final DateTime selected = DateTime(2026, 12, 5);
+    final DateTime now = DateTime.now();
+    final DateTime selected = DateTime(now.year, now.month, now.day);
     final Task task = buildTask(
       categoryId: study.id,
-      dueDate: DateTime(2026, 12, 5, 12),
+      dueDate: DateTime(selected.year, selected.month, selected.day, 12),
     );
     final Task futureTask = buildTask(
       id: 'task-2',
       title: 'Weekly design review',
-      dueDate: DateTime(2026, 12, 6, 10),
+      dueDate: selected.add(const Duration(days: 1, hours: 10)),
     );
     await tester.pumpWidget(
       buildHome(

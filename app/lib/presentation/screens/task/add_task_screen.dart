@@ -487,14 +487,18 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                           Wrap(
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
-                            children: <int?>[null, 0, 5, 10, 15, 30, 60].map((
+                            children: <int?>[null, 0, 5, 10, 15, 30, 60, 120, 180, 1440].map((
                               int? value,
                             ) {
                               return _Pill(
                                 label: switch (value) {
                                   null => 'None',
                                   0 => 'At time',
-                                  _ => '$value min',
+                                  _ => value >= 1440
+                                      ? '${value ~/ 1440} day${value >= 2880 ? 's' : ''}'
+                                      : value >= 60
+                                      ? '${value ~/ 60} hr${value >= 120 ? 's' : ''}'
+                                      : '$value min',
                                 },
                                 selected: _reminderMinutes == value,
                                 onTap: () =>

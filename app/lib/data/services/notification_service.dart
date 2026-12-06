@@ -57,6 +57,9 @@ class NotificationService implements ReminderScheduler {
     return hash & 0x7fffffff;
   }
 
+  /// Separate id for the "due now" heads-up that fires at the task's due time.
+  static int dueIdFor(String taskId) => idFor('$taskId#due');
+
   static bool get _supported =>
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
@@ -169,10 +172,24 @@ class NotificationService implements ReminderScheduler {
     }
 
     final DateTime? fireAt = ReminderSchedule.nextFireFor(task, _clock());
-    if (fireAt == null) {
-      return;
+    if (fireAt != null) {
+      await _schedule(task: task, when: fireAt, settings: settings);
     }
-    await _schedule(task: task, when: fireAt, settings: settings);
+
+    // Also fire a heads-up exactly at the due time when a separate reminder
+    // offset was chosen, so the user gets both the early nudge and the
+    // "due now" alert with the same configured sound/vibration/duration.
+    final int? offset = task.reminderOffsetMinutes;
+    if (offset != null &&
+        offset > 0 &&
+        task.dueDate.isAfter(_clock())) {
+      await _schedule(
+        task: task,
+        when: task.dueDate,
+        settings: settings,
+        isDue: true,
+      );
+    }
   }
 
   /// Re-arms a reminder for [minutes] from now.
@@ -201,6 +218,7 @@ class NotificationService implements ReminderScheduler {
       return;
     }
     await _plugin.cancel(id: idFor(taskId));
+    await _plugin.cancel(id: dueIdFor(taskId));
   }
 
   /// Cancels every scheduled notification (used when reminders are turned off).
@@ -249,6 +267,11 @@ class NotificationService implements ReminderScheduler {
     final Set<int> activeIds = <int>{
       for (final Task task in all)
         if (ReminderSchedule.nextFireFor(task, now) != null) idFor(task.id),
+      for (final Task task in all)
+        if (task.reminderOffsetMinutes != null &&
+            task.reminderOffsetMinutes! > 0 &&
+            task.dueDate.isAfter(now))
+          dueIdFor(task.id),
     };
 
     for (final PendingNotificationRequest pending
@@ -281,18 +304,19 @@ class NotificationService implements ReminderScheduler {
     required Task task,
     required DateTime when,
     required AppSettings settings,
+    bool isDue = false,
   }) async {
     await _ensureChannel(settings);
     final bool exact = await _canScheduleExact();
     await _plugin.zonedSchedule(
-      id: idFor(task.id),
+      id: isDue ? dueIdFor(task.id) : idFor(task.id),
       scheduledDate: tz.TZDateTime.from(when.toUtc(), tz.UTC),
       notificationDetails: _detailsFor(settings),
       androidScheduleMode: exact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
       title: task.title,
-      body: _body(task),
+      body: isDue ? 'Due now' : _body(task),
       payload: task.id,
     );
   }
