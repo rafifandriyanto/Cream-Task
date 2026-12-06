@@ -11,11 +11,31 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
-    private val channelName = "creamtask/storage"
+    private val storageChannelName = "creamtask/storage"
+    private val shareChannelName = "creamtask/share"
+    private var pendingSharedText: String? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        captureSharedText(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureSharedText(intent)
+    }
+
+    private fun captureSharedText(intent: android.content.Intent?) {
+        val text = intent?.getStringExtra(android.content.Intent.EXTRA_TEXT)
+        if (!text.isNullOrBlank()) {
+            pendingSharedText = text
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, storageChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "saveNotificationSound" -> {
@@ -34,6 +54,17 @@ class MainActivity : FlutterActivity() {
                         } catch (e: Exception) {
                             result.error("SAVE_FAILED", e.message, null)
                         }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getSharedText" -> {
+                        val text = pendingSharedText
+                        pendingSharedText = null
+                        result.success(text)
                     }
                     else -> result.notImplemented()
                 }

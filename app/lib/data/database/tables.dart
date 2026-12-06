@@ -71,3 +71,19 @@ class DailyStats extends Table {
   @override
   Set<Column<Object>> get primaryKey => {date};
 }
+
+/// Completed or stopped Pomodoro sessions, optionally linked to a task.
+class FocusSessions extends Table {
+  TextColumn get id => text()();
+  TextColumn get taskId => text()
+      .nullable()
+      .references(Tasks, #id, onDelete: KeyAction.setNull)();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  IntColumn get durationSeconds => integer()();
+  BoolColumn get completed =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}

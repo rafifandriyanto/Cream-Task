@@ -92,6 +92,11 @@ void main() {
               ),
             ]),
           ),
+          focusSessionsProvider.overrideWith(
+            (Ref ref) => Stream<List<FocusSession>>.value(
+              const <FocusSession>[],
+            ),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -230,6 +235,11 @@ void main() {
           ),
           allTasksProvider.overrideWith(
             (Ref ref) => Stream<List<Task>>.value(const <Task>[]),
+          ),
+          focusSessionsProvider.overrideWith(
+            (Ref ref) => Stream<List<FocusSession>>.value(
+              const <FocusSession>[],
+            ),
           ),
         ],
         child: MaterialApp(

@@ -181,6 +181,41 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
         .toList()
       ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
 
+    final List<FocusSession> focusSessions =
+        ref.watch(focusSessionsProvider).value ?? const <FocusSession>[];
+    final List<FocusSession> focusThisWeek = focusSessions
+        .where(
+          (FocusSession session) =>
+              !session.startedAt.isBefore(weekStart) &&
+              session.startedAt.isBefore(weekEndExclusive),
+        )
+        .toList();
+    final int focusSessionCount = focusThisWeek.length;
+    final int focusMinuteCount = focusThisWeek.fold<int>(
+      0,
+      (int total, FocusSession session) =>
+          total + (session.durationSeconds / 60).round(),
+    );
+    final Map<String, int> focusMinutesByTask = <String, int>{};
+    for (final FocusSession session in focusThisWeek) {
+      final String? taskId = session.taskId;
+      if (taskId == null) {
+        continue;
+      }
+      focusMinutesByTask[taskId] =
+          (focusMinutesByTask[taskId] ?? 0) + session.durationSeconds;
+    }
+    final List<_FocusTaskTotal> focusTaskTotals = <_FocusTaskTotal>[
+      for (final MapEntry<String, int> entry in focusMinutesByTask.entries)
+        for (final Task task in allTasks)
+          if (task.id == entry.key)
+            _FocusTaskTotal(
+              title: task.title,
+              minutes: (entry.value / 60).ceil(),
+            ),
+    ]..sort((_FocusTaskTotal a, _FocusTaskTotal b) =>
+        b.minutes.compareTo(a.minutes));
+
     final bool isEmpty =
         dueThisWeek.isEmpty && completedThisWeek.isEmpty && overdue.isEmpty;
 
@@ -370,6 +405,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                     end: 1,
                     child: _FocusCard(
                       focus: focus,
+                      sessionCount: focusSessionCount,
+                      minuteCount: focusMinuteCount,
+                      taskTotals: focusTaskTotals.take(3).toList(),
                       onToggle: () =>
                           ref.read(focusTimerProvider.notifier).toggle(),
                       onReset: () =>
@@ -902,11 +940,17 @@ class _OverdueList extends StatelessWidget {
 class _FocusCard extends StatelessWidget {
   const _FocusCard({
     required this.focus,
+    required this.sessionCount,
+    required this.minuteCount,
+    required this.taskTotals,
     required this.onToggle,
     required this.onReset,
   });
 
   final FocusTimerState focus;
+  final int sessionCount;
+  final int minuteCount;
+  final List<_FocusTaskTotal> taskTotals;
   final VoidCallback onToggle;
   final VoidCallback onReset;
 
@@ -924,61 +968,106 @@ class _FocusCard extends StatelessWidget {
         borderRadius: AppRadii.lgAll,
         border: Border.all(color: palette.outlineCard),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Pomodoro Focus',
-                  style: textTheme.labelMedium?.copyWith(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pomodoro Focus',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      focus.formatted,
+                      style: AppTypography.headlineLgMobile.copyWith(
+                        color: palette.onSurface,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!focus.isDefault)
+                IconButton(
+                  tooltip: 'Reset timer',
+                  onPressed: onReset,
+                  icon: Icon(
+                    Symbols.refresh,
                     color: palette.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  focus.formatted,
-                  style: AppTypography.headlineLgMobile.copyWith(
-                    color: palette.onSurface,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
+              Material(
+                color: palette.primary,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onToggle,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      focus.running ? Symbols.pause : Symbols.play_arrow,
+                      fill: 1,
+                      color: palette.onPrimary,
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (!focus.isDefault)
-            IconButton(
-              tooltip: 'Reset timer',
-              onPressed: onReset,
-              icon: Icon(
-                Symbols.refresh,
+          if (sessionCount > 0) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              '$sessionCount session${sessionCount == 1 ? '' : 's'} · '
+              '$minuteCount min this week',
+              style: textTheme.labelMedium?.copyWith(
                 color: palette.onSurfaceVariant,
               ),
             ),
-          Material(
-            color: palette.primary,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onToggle,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(
-                  focus.running ? Symbols.pause : Symbols.play_arrow,
-                  fill: 1,
-                  color: palette.onPrimary,
-                ),
+            for (final _FocusTaskTotal total in taskTotals) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      total.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.onSurface,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${total.minutes} min',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
+            ],
+          ],
         ],
       ),
     );
   }
+}
+
+class _FocusTaskTotal {
+  const _FocusTaskTotal({required this.title, required this.minutes});
+
+  final String title;
+  final int minutes;
 }
 
 class _QuietEmpty extends StatelessWidget {

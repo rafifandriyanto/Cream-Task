@@ -4,10 +4,12 @@ import 'dart:developer' as developer;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
+import 'domain/entities/parsed_task.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
@@ -66,6 +68,29 @@ Future<void> main() async {
   // plugin; doing it before the first frame added seconds to cold start.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _rescheduleReminders(container, notifications);
+  });
+
+  // Android share-sheet quick add: open Add Task with the shared text.
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      const MethodChannel channel = MethodChannel('creamtask/share');
+      final String? sharedText = await channel.invokeMethod<String>(
+        'getSharedText',
+      );
+      if (sharedText != null && sharedText.trim().isNotEmpty) {
+        router.push(
+          AppRoutes.taskNew,
+          extra: ParsedTask(title: sharedText.trim()),
+        );
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not read the shared task text.',
+        name: 'CreamTask',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   });
 
   String? launchTaskId;

@@ -139,6 +139,39 @@ class TaskRepository {
     return overdue.length;
   }
 
+  /// Persists one Pomodoro session. A stopped session is recorded with
+  /// [completed] = false; a session that reaches zero is completed.
+  Future<void> recordFocusSession({
+    String? taskId,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int durationSeconds,
+    required bool completed,
+  }) async {
+    await _db.into(_db.focusSessions).insert(
+      FocusSessionsCompanion.insert(
+        id: _uuid.v4(),
+        taskId: Value(taskId),
+        startedAt: startedAt,
+        endedAt: Value(endedAt),
+        durationSeconds: durationSeconds,
+        completed: Value(completed),
+      ),
+    );
+  }
+
+  Stream<List<FocusSession>> watchFocusSessions() {
+    return (_db.select(_db.focusSessions)
+          ..orderBy([(s) => OrderingTerm.desc(s.startedAt)]))
+        .watch();
+  }
+
+  Future<List<FocusSession>> allFocusSessions() {
+    return (_db.select(_db.focusSessions)
+          ..orderBy([(s) => OrderingTerm.desc(s.startedAt)]))
+        .get();
+  }
+
   Future<void> deleteTask(String id) async {
     await _cancelSafely(id);
     await _db.taskDao.deleteTask(id);

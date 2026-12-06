@@ -177,6 +177,11 @@ final StreamProvider<List<Task>> allTasksProvider = StreamProvider<List<Task>>(
   (ref) => ref.watch(taskRepositoryProvider).watchAllTasks(),
 );
 
+final StreamProvider<List<FocusSession>> focusSessionsProvider =
+    StreamProvider<List<FocusSession>>((ref) {
+      return ref.watch(taskRepositoryProvider).watchFocusSessions();
+    });
+
 final StreamProvider<List<Category>> categoriesProvider =
     StreamProvider<List<Category>>(
       (ref) => ref.watch(taskRepositoryProvider).watchCategories(),

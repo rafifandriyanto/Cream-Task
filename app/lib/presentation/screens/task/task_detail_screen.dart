@@ -12,6 +12,7 @@ import '../../../data/database/app_database.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../domain/entities/task_priority.dart';
 import '../../providers/app_providers.dart';
+import '../../providers/focus_timer_provider.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/progress_ring.dart';
 
@@ -272,6 +273,19 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             onPressed: () => context.push(AppRoutes.taskNew, extra: task),
             icon: const Icon(Symbols.edit),
             label: const Text('Edit task'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () {
+              ref.read(focusTimerProvider.notifier).startForTask(task.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Focus started for "${task.title}".'),
+                ),
+              );
+            },
+            icon: const Icon(Symbols.timer),
+            label: const Text('Focus on this task'),
           ),
         ],
       ),

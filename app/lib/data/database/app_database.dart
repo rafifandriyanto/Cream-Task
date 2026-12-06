@@ -8,7 +8,7 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Tasks, Subtasks, Categories, UserStats, DailyStats],
+  tables: [Tasks, Subtasks, Categories, UserStats, DailyStats, FocusSessions],
   daos: [TaskDao, StatsDao],
 )
 class AppDatabase extends _$AppDatabase {
@@ -18,7 +18,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration {
@@ -29,6 +29,11 @@ class AppDatabase extends _$AppDatabase {
       },
       beforeOpen: (OpeningDetails details) async {
         await customStatement('PRAGMA foreign_keys = ON');
+      },
+      onUpgrade: (Migrator migrator, int from, int to) async {
+        if (from < 2) {
+          await migrator.createTable(focusSessions);
+        }
       },
     );
   }
