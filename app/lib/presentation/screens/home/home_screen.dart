@@ -637,6 +637,22 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Tooltip(
+          message: 'Search tasks',
+          child: Semantics(
+            button: true,
+            label: 'Search tasks',
+            child: IconButton(
+              tooltip: 'Search tasks',
+              onPressed: () => context.push(AppRoutes.search),
+              icon: Icon(
+                Symbols.search,
+                color: palette.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Tooltip(
           message: 'Open weekly review',
           child: Semantics(
             button: true,
