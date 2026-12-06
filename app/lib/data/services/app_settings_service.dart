@@ -22,13 +22,13 @@ class AppSettings {
   static const String silentSound = 'Silent';
   static const String customSound = 'Custom Sound';
   static const int defaultSnoozeMinutes = 10;
-  static const List<int> notificationDurationOptions = <int>[0, 5, 10, 30];
+  static const List<int> notificationDurationOptions = <int>[0, 5, 10, 30, 60, 120];
 
   static const List<String> soundOptions = <String>[
     defaultSound,
     silentSound,
   ];
-  static const List<int> snoozeOptions = <int>[5, 10, 15, 30];
+  static const List<int> snoozeOptions = <int>[5, 10, 15, 30, 60];
 
   final ThemeMode themeMode;
   final bool notificationsEnabled;
