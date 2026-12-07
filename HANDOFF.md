@@ -59,7 +59,7 @@ sebelum command Flutter, dan jalankan dari folder app/.
 
 ## 1. Misi saat ini
 
-**Lanjutkan Firebase Android/AI dan verifikasi di HP Android.**
+**Selesaikan roadmap lanjutan (#6–#8) setelah verifikasi HP #1–#5; Firebase AI Logic tetap menunggu onboarding Console.**
 
 Validasi terbaru: analyzer bersih, **120 unit/widget test passed** (`flutter test -j 1`),
 `flutter build apk --debug` **berhasil** dengan `google-services.json` baru
@@ -68,7 +68,8 @@ signed dengan SHA-1 debug yang terdaftar), **Google Sign-In sudah teruji di HP**
 (consent Google → Home; sesi Firebase bertahan setelah force-stop + relaunch),
 dan **AI via Gemini API Key pengguna sudah online di HP** (chip `Gemini`, parsing
 tanggal/jam/prioritas/kategori benar; model `gemini-3.5-flash-lite`).
-Yang belum: Firebase AI Logic lewat Console (bukan API key pengguna), Export JSON,
+Yang belum: roadmap #6–#8 (countdown widget, focus stats widget, recurring
+advanced), Firebase AI Logic lewat Console (bukan API key pengguna), Export JSON,
 dan verifikasi UI lanjutan seperti TalkBack, tablet rail, serta font scale 2.0.
 
 1. Notifikasi nyata **sudah terverifikasi**: heads-up muncul, **Mark done**
@@ -121,10 +122,10 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 - Build debug dengan config baru sudah berhasil (2026-12-05 19:05, 192,8 MB, memuat `google_app_id` + `default_web_client_id`, signed dengan SHA-1 debug terdaftar). Heap Gradle tetap 2 GB; jangan naikkan ke 8 GB.
 - Google Sign-In di HP **sudah terverifikasi** (2026-12-05). Notifikasi nyata (heads-up, Mark done, Snooze) juga sudah terverifikasi setelah fix `ActionBroadcastReceiver`.
 - AI via **Gemini API Key pengguna** sudah terverifikasi online di HP. Model direct-API `gemini-3.5-flash-lite` (model lama `gemini-2.5-flash` 404 untuk key baru); parser menerima `HH:mm:ss`.
-- Audit UI/UX diterapkan: target sentuh 48dp (checkbox task, pill form, tombol AI, bottom nav, profil), `Semantics`, centang pada pill terpilih, teks 10px→11px. Verifikasi visual build terbaru di HP masih pending.
+- Audit UI/UX diterapkan: target sentuh 48dp (checkbox task, pill form, tombol AI, bottom nav, profil), `Semantics`, centang pada pill terpilih, teks 10px→11px. Build terbaru sudah terpasang dan dicek visual di HP 2026-12-07 (dark mode: Home, `/calendar`, `/matrix`, `/habits`, widget).
 - Firebase AI Logic (jalur Firebase) belum di-onboard; probe API mengembalikan 403 `PERMISSION_DENIED`. Onboarding lewat Console (**Get started**) memakai Gemini Developer API free tier (tetap Spark, tanpa billing). Jangan pilih provider/opsi berbayar; berhenti dan bertanya jika ada permintaan upgrade/biaya.
 - Jika Firebase AI Logic diaktifkan, setup-nya menerapkan App Check: debug provider untuk local testing, production attestation sebelum rilis. Uji AI online terpisah dari fallback parser lokal.
-- Observasi manual notifikasi nyata & UI di HP Android
+- Verifikasi TalkBack, layout tablet/rail, dan font scale 2.0 (belum)
 - `GoogleService-Info.plist` untuk iOS
 - Verifikasi iOS di macOS / Xcode
 
@@ -584,9 +585,10 @@ beres" tanpa output command di atas.
 
 ## 12. Roadmap fitur berikutnya
 
-Urutan prioritas yang disarankan. 12.1–12.5 **sudah selesai**; sisa roadmap
-berikutnya ada di `README.md`. **Jangan anggap fitur lain sudah ada** hanya
-karena disebut di README/PROGRESS.
+Urutan prioritas yang disarankan. 12.1–12.5 plus label/tag, calendar, Eisenhower
+matrix, dan habit tracker **sudah selesai**; sisa roadmap #6–#8 ada di
+`README.md`. **Jangan anggap fitur lain sudah ada** hanya karena disebut di
+README/PROGRESS.
 
 Setelah fitur selesai, lanjut ke hardening performa di `PERFORMANCE.md`. Prompt
 siap tempel untuk AI berikutnya ada di `PERFORMANCE.md` §4.
@@ -740,6 +742,28 @@ Mulai dari salah satu; jangan kerjakan keduanya sekaligus.
 `flutter build apk --debug` berhasil.
 **Terverifikasi visual di HP 2026-12-07:** grid bulan, dot status, dan agenda
 hari terpilih tampil benar.
+
+### ✅ selesai 2026-12-07 Eisenhower Matrix
+**Tujuan:** memprioritaskan task terbuka berdasarkan importance + urgency.
+
+- Route `/matrix` (`matrix_screen.dart`); klasifikasi murni di
+  `eisenhower_quadrant.dart` (`quadrantFor`, `groupByQuadrant`, `isUrgent`).
+- Kuadran: **Do first** (penting + urgent), **Schedule** (penting, tidak urgent),
+  **Delegate** (urgent, tidak penting), **Eliminate** (keduanya tidak).
+- Prioritas tinggi = important; due hari ini/overdue = urgent. Task selesai
+  diabaikan, urut due date, bisa dibuka/dicentang dari kuadran.
+- Entry point: ikon `grid_view` di header Home. Test: klasifikasi, grouping,
+  render, empty.
+
+### ✅ selesai 2026-12-07 Habit tracker
+**Tujuan:** kebiasaan harian dengan streak, tanpa XP/level.
+
+- Tabel Drift `Habits` + `HabitEntries` (schema v3 → v4) dan `HabitRepository`
+  (`watchHabits`, `watchEntries`, create/delete, `setDone`).
+- Route `/habits` dari Settings → Habits: strip 7 hari, tap untuk centang,
+  streak + `N/7 this week`, hapus dengan konfirmasi, empty state.
+- Streak murni di `habit_streak.dart`; satu entry per habit per hari.
+- Test: repository 4 + widget 2.
 
 ### 12.6 Jangan dikerjakan dulu
 - Kolaborasi/shared task dan cloud sync penuh: butuh backend, biaya, dan

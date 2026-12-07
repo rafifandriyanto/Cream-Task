@@ -121,7 +121,7 @@ Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah
 ## 📍 Current Status
 - **Phase:** 5 (Weekly review, Settings, AI & Polish) + roadmap #1–#5 selesai; #6–#8 belum.
 - **Last Active File:** `app/lib/presentation/screens/habits/habits_screen.dart`
-- **Overall Progress:** 99%
+- **Overall Progress:** 98%
 - **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar, #4 Eisenhower Matrix, #5 Habit tracker selesai; #6 countdown widget, #7 focus stats widget, #8 recurring advanced belum.
 - **Verifikasi HP:** selesai 2026-12-07 untuk widget, chip label Add Task, `/calendar`, `/matrix`, dan `/habits` (detail di bagian verifikasi paling atas).
 

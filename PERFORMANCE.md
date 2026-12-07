@@ -1,6 +1,6 @@
 # PERFORMANCE — CreamTask
 
-Terakhir diperbarui: **2026-12-06**
+Terakhir diperbarui: **2026-12-07**
 
 Dokumen ini adalah audit performa + rencana hardening. **Belum semua item di
 sini sudah diperbaiki.** Item yang sudah dikerjakan ditandai `DONE`.
@@ -299,7 +299,7 @@ PUB_CACHE=D:\pub-cache; jalankan dari folder app/.
 | Item | Status |
 |---|---|
 | `flutter analyze` | bersih |
-| `flutter test -j 1` | 88 passed |
+| `flutter test -j 1` | 120 passed |
 | Build debug | berhasil setelah audit + animasi (230 MB) |
 | Build release split | berhasil: arm64 **23,1 MB**, armv7 **21,0 MB**, x86_64 **24,3 MB** |
 | Cold start release terbaru | 497–840 ms cold, 77–109 ms hot (arm64 release) |

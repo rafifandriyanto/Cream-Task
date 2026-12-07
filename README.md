@@ -19,15 +19,14 @@ Terakhir diverifikasi: **2026-12-07**
 | 1 | Fondasi, design system, auth, profil | ✅ Selesai |
 | 2 | Database Drift, repository, parser offline | ✅ Selesai |
 | 3 | Layar inti: Home, Add Task, Task Detail | ✅ Selesai |
-| 4 | Notifikasi & background task | ✅ Kode selesai (verifikasi notifikasi nyata di HP pending) |
+| 4 | Notifikasi & background task | ✅ Selesai; notifikasi nyata (heads-up, Mark done, Snooze) terverifikasi di HP 2026-12-05 |
 | 5 | Weekly review, Settings, Gemini API Key, logo & polish | ✅ Selesai di kode, test, dan verifikasi di HP |
 | Firebase Android | Google Sign-In | ✅ Terverifikasi di HP 2026-12-05 (consent Google → Home, sesi bertahan setelah relaunch) |
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
 - `flutter test -j 1` → `120 tests passed`
-- `flutter build apk --debug` → **berhasil** (2026-12-07) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk`
-- `flutter build apk --debug` → **berhasil** (2026-12-06) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
+- `flutter build apk --debug` → **berhasil** (2026-12-07) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
 - `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,1 MB**, armeabi-v7a **21,0 MB**, x86_64 **24,3 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
 - Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki. **Send Test Notification** juga diverifikasi ulang di HP: notifikasi muncul dan `dumpsys notification` membaca sound custom `content://media/...`.
@@ -112,6 +111,13 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] Warna light/dark mengikuti `AppColors`, touch target 48dp, redraw tiap 30 menit + saat task berubah.
 - [ ] Verifikasi visual widget di HP (perangkat belum tersambung saat implementasi).
 
+### Roadmap fitur (selesai 2026-12-07)
+- [x] Smart reschedule overdue, search & filter (`/search`), focus session per task, quick add share-sheet
+- [x] Label/tag NLP (`#kerja`, `@email`) tersimpan di kolom `labels`
+- [x] Calendar view `/calendar` — grid bulan + agenda hari terpilih
+- [x] Eisenhower Matrix `/matrix` — Do first / Schedule / Delegate / Eliminate
+- [x] Habit tracker `/habits` — strip 7 hari + streak, Drift schema v4
+
 ### Review, Settings, AI & Polish (Fase 5)
 - [x] `ReviewScreen` (`/review`) — completion minggu ini, grafik 7 hari, breakdown kategori, carry-over/overdue, streak, dan timer Pomodoro 25:00
 - [x] `SettingsScreen` (`/settings`) — profil, toggle Dark Mode (`SharedPreferences`), toggle/akses Notifications, Sync Data (inert `Coming in V2`), Export JSON, Log Out / Sign In
@@ -127,7 +133,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 ## ❌ Fitur yang BELUM selesai / Verifikasi manual
 
 - [x] Verifikasi langsung di HP Android untuk notifikasi nyata: heads-up, **Mark done** (task selesai, UI refresh saat resume tanpa restart), dan **Snooze** (+10 menit) sudah terbukti; bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki.
-- [ ] Verifikasi langsung di HP Android untuk tema gelap, Weekly review/Pomodoro, dan Export JSON
+- [ ] Verifikasi langsung di HP Android untuk Weekly review/Pomodoro dan Export JSON (tema gelap sudah terverifikasi di Home, `/calendar`, `/matrix`, `/habits`, dan widget)
 - [x] Verifikasi visual widget home-screen di HP (2026-12-07): widget ditambahkan dari picker MIUI, menampilkan task hari ini, dan tombol `+` membuka Add Task saat app di background maupun cold start.
 - [x] Verifikasi visual dark mode 2026-12-07: Home, `/calendar`, `/matrix`, `/habits`, dan widget tampil benar di `2cd6910d`.
 - [ ] Firebase AI Logic belum di-onboard: Console terakhir masih di tombol **Get started**. Jika dilanjutkan, gunakan Gemini Developer API hanya jika setup tetap di Spark tanpa billing; jangan pilih Vertex AI/Agent Platform atau upgrade paket tanpa persetujuan pengguna.
@@ -147,7 +153,7 @@ per task, quick add share-sheet, home-screen widget) sudah selesai. Berikutnya
 (belum diimplementasikan; pilih bertahap agar scope tetap kecil):
 
 1. ✅ **Home-screen widget (Android)** — daftar task hari ini + tombol Add Task. Selesai dan terverifikasi visual di HP 2026-12-07.
-2. **NLP Quick Add lanjutan** — ✅ selesai: label/tag (`#kerja`, `@email`) tersimpan di kolom `labels`, prioritas via teks tetap didukung. Terverifikasi di HP 2026-12-07.
+2. ✅ **NLP Quick Add lanjutan** — selesai: label/tag (`#kerja`, `@email`) tersimpan di kolom `labels`, prioritas via teks tetap didukung. Terverifikasi di HP 2026-12-07.
 3. ✅ **Calendar view / timeline** — selesai 2026-12-07: layar `/calendar` dengan grid bulan + agenda per hari, dibuka dari label bulan di Home. Terverifikasi visual di HP.
 4. ✅ **Eisenhower Matrix** — selesai 2026-12-07: layar `/matrix`, kuadran Do first/Schedule/Delegate/Eliminate dari prioritas + urgensi. Terverifikasi visual di HP.
 5. ✅ **Habit tracker** — selesai 2026-12-07: layar `/habits`, strip 7 hari, streak, tabel Drift v4. Terverifikasi visual di HP.
@@ -159,8 +165,7 @@ Batasan tetap: offline-first, Spark/no-cost, tanpa XP/level, jangan mengubah
 Pomodoro global. Jangan mulai kolaborasi/cloud sync penuh tanpa keputusan baru.
 Implementasi bertahap; mulai dari yang paling high-impact.
 
-**Verifikasi HP yang masih tertunda (dikerjakan saat perangkat tersambung):**
-widget home-screen, chip label di Add Task, dan layar `/calendar`, `/matrix`, `/habits`.
+**Verifikasi HP 2026-12-07:** widget home-screen, chip label di Add Task, dan layar `/calendar`, `/matrix`, `/habits` sudah dicek di `2cd6910d`. Sisa: Weekly review/Pomodoro, Export JSON, dan toggle Dark Mode.
 
 ---
 
