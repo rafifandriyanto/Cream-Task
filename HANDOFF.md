@@ -61,7 +61,7 @@ sebelum command Flutter, dan jalankan dari folder app/.
 
 **Lanjutkan Firebase Android/AI dan verifikasi di HP Android.**
 
-Validasi terbaru: analyzer bersih, **100 unit/widget test passed** (`flutter test -j 1`),
+Validasi terbaru: analyzer bersih, **120 unit/widget test passed** (`flutter test -j 1`),
 `flutter build apk --debug` **berhasil** dengan `google-services.json` baru
 (APK debug 229,7 MB; profile 87,5 MB; memuat `google_app_id` + `default_web_client_id`,
 signed dengan SHA-1 debug yang terdaftar), **Google Sign-In sudah teruji di HP**
@@ -96,7 +96,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 | Verifikasi | Hasil |
 |---|---|
 | `flutter analyze` | `No issues found!` |
-| `flutter test -j 1` | `100 tests passed` |
+| `flutter test -j 1` | `120 tests passed` |
 | `flutter build apk --debug` | Berhasil |
 | `dart run build_runner build` | Output tergenerate tanpa error |
 
@@ -115,7 +115,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
   rationale izin + banner ditolak/nonaktif inline, reschedule saat start
 - Widget home-screen Android: `TaskWidgetProvider` + `HomeWidgetService`
   (snapshot `SharedPreferences`, maks. 5 task hari ini, tombol `+` → Add Task)
-- 100 unit/widget test
+- 120 unit/widget test
 
 **Firebase dan verifikasi yang BELUM selesai:**
 - Build debug dengan config baru sudah berhasil (2026-12-05 19:05, 192,8 MB, memuat `google_app_id` + `default_web_client_id`, signed dengan SHA-1 debug terdaftar). Heap Gradle tetap 2 GB; jangan naikkan ke 8 GB.
@@ -714,9 +714,10 @@ Mulai dari salah satu; jangan kerjakan keduanya sekaligus.
 - Warna light/dark dari `AppColors`; redraw tiap 30 menit dan setiap task
   berubah.
 
-**Verifikasi:** `flutter analyze` bersih, `flutter test -j 1` → 100 passed,
+**Verifikasi:** `flutter analyze` bersih, `flutter test -j 1` → 120 passed,
 `flutter build apk --debug` berhasil, resource + receiver widget ada di APK.
-**Belum:** verifikasi visual di HP (perangkat tidak tersambung saat implementasi).
+**Terverifikasi visual di HP 2026-12-07:** widget tampil di home screen dan tombol
+`+` membuka Add Task saat app di background maupun cold start.
 
 **Effort:** sedang (native). **Risiko:** rendah–sedang.
 
@@ -735,9 +736,10 @@ Mulai dari salah satu; jangan kerjakan keduanya sekaligus.
   baru, tetap offline-first.
 - Entry point: label bulan di Home (`Open calendar`), bottom nav tetap 3 item.
 
-**Verifikasi:** `flutter analyze` bersih, `flutter test -j 1` → 107 passed,
+**Verifikasi:** `flutter analyze` bersih, `flutter test -j 1` → 120 passed,
 `flutter build apk --debug` berhasil.
-**Belum:** verifikasi visual di HP (transfer APK debug lewat Wi-Fi terlalu lambat).
+**Terverifikasi visual di HP 2026-12-07:** grid bulan, dot status, dan agenda
+hari terpilih tampil benar.
 
 ### 12.6 Jangan dikerjakan dulu
 - Kolaborasi/shared task dan cloud sync penuh: butuh backend, biaya, dan

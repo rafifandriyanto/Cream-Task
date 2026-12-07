@@ -83,7 +83,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] `TaskRepository`: CRUD, complete/undo, pencatatan completion sekali per task, clone recurrence, subtask
 - [x] `StatsRepository`: total completion + streak (tanpa XP/level)
 - [x] `LocalAiParser` offline (Indonesia + Inggris): tanggal, jam, prioritas, kategori, recurrence, reminder
-- [x] 100 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action
+- [x] 120 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak
 
 ### Layar Inti (Fase 3)
 - [x] Provider Riverpod: database, repository, tanggal terpilih, tasks, stats, kategori, subtask
@@ -128,7 +128,8 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 
 - [x] Verifikasi langsung di HP Android untuk notifikasi nyata: heads-up, **Mark done** (task selesai, UI refresh saat resume tanpa restart), dan **Snooze** (+10 menit) sudah terbukti; bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki.
 - [ ] Verifikasi langsung di HP Android untuk tema gelap, Weekly review/Pomodoro, dan Export JSON
-- [ ] Verifikasi visual widget home-screen di HP: tambahkan widget, cek daftar task hari ini, empty state, dan tombol `+` saat app tertutup maupun sudah terbuka.
+- [x] Verifikasi visual widget home-screen di HP (2026-12-07): widget ditambahkan dari picker MIUI, menampilkan task hari ini, dan tombol `+` membuka Add Task saat app di background maupun cold start.
+- [x] Verifikasi visual dark mode 2026-12-07: Home, `/calendar`, `/matrix`, `/habits`, dan widget tampil benar di `2cd6910d`.
 - [ ] Firebase AI Logic belum di-onboard: Console terakhir masih di tombol **Get started**. Jika dilanjutkan, gunakan Gemini Developer API hanya jika setup tetap di Spark tanpa billing; jangan pilih Vertex AI/Agent Platform atau upgrade paket tanpa persetujuan pengguna.
 - [ ] Jika onboarding Firebase AI Logic diteruskan, configure App Check debug provider untuk local testing dan production attestation provider sebelum merilis. Jangan klaim Firebase AI bekerja sebelum diuji dari aplikasi.
 - [ ] `GoogleService-Info.plist` (iOS) belum diunduh/dipasang; iOS juga menunggu verifikasi di Mac/Xcode.
@@ -145,11 +146,11 @@ Fitur rekomendasi awal (smart reschedule overdue, search & filter, focus session
 per task, quick add share-sheet, home-screen widget) sudah selesai. Berikutnya
 (belum diimplementasikan; pilih bertahap agar scope tetap kecil):
 
-1. ✅ **Home-screen widget (Android)** — daftar task hari ini + tombol Add Task. Selesai 2026-12-07; verifikasi visual di HP menyusul.
-2. **NLP Quick Add lanjutan** — ✅ selesai: label/tag (`#kerja`, `@email`) tersimpan di kolom `labels`, prioritas via teks tetap didukung.
-3. ✅ **Calendar view / timeline** — selesai 2026-12-07: layar `/calendar` dengan grid bulan + agenda per hari, dibuka dari label bulan di Home. Verifikasi visual di HP menyusul.
-4. ✅ **Eisenhower Matrix** — selesai 2026-12-07: layar `/matrix`, kuadran Do first/Schedule/Delegate/Eliminate dari prioritas + urgensi. Verifikasi visual di HP menyusul.
-5. ✅ **Habit tracker** — selesai 2026-12-07: layar `/habits`, strip 7 hari, streak, tabel Drift v4. Verifikasi visual di HP menyusul.
+1. ✅ **Home-screen widget (Android)** — daftar task hari ini + tombol Add Task. Selesai dan terverifikasi visual di HP 2026-12-07.
+2. **NLP Quick Add lanjutan** — ✅ selesai: label/tag (`#kerja`, `@email`) tersimpan di kolom `labels`, prioritas via teks tetap didukung. Terverifikasi di HP 2026-12-07.
+3. ✅ **Calendar view / timeline** — selesai 2026-12-07: layar `/calendar` dengan grid bulan + agenda per hari, dibuka dari label bulan di Home. Terverifikasi visual di HP.
+4. ✅ **Eisenhower Matrix** — selesai 2026-12-07: layar `/matrix`, kuadran Do first/Schedule/Delegate/Eliminate dari prioritas + urgensi. Terverifikasi visual di HP.
+5. ✅ **Habit tracker** — selesai 2026-12-07: layar `/habits`, strip 7 hari, streak, tabel Drift v4. Terverifikasi visual di HP.
 6. **Countdown widget** — hitung mundur ke deadline penting. Effort kecil–sedang.
 7. **Focus stats widget** — total fokus hari ini/minggu. Effort kecil.
 8. **Recurring advanced** — pola "setiap Selasa & Kamis", "setiap bulan tanggal 5". Effort sedang.

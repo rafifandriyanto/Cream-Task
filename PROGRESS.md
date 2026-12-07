@@ -1,5 +1,14 @@
 # 📝 Development Progress Log (CreamTask)
 
+## 📱 Verifikasi HP — 2026-12-07
+- Perangkat `2cd6910d` (220333QAG, Redmi 10C). APK debug `1.0.0+1` dipasang dengan `adb install -r -d` karena perangkat menyimpan build `versionCode 2001`; data lama aman (14 done this week, streak 4).
+- **Widget:** ditambahkan dari picker MIUI (long-press home → Widget → CreamTask). Tampil "Today" + task selesai 16:00 + tombol `+`. Tombol `+` membuka New task saat app di background dan setelah `force-stop` (cold start). Warna dark mode sesuai.
+- **Label NLP:** input `Beli susu #Meeting` → judul `Beli susu`, chip `Labels → Meeting` terpilih, kategori `Meeting` juga terpilih.
+- **`/calendar`:** grid Desember 2026, dot hijau/kuning per tanggal, agenda hari terpilih.
+- **`/matrix`:** empat kuadran dengan hitungan dan empty state ("Nothing here").
+- **`/habits`:** tambah "Read 10 pages", centang 2 hari → "2 days streak · 2/7 this week"; empty state dan strip 7 hari benar.
+- Catatan: koneksi USB sempat putus-putus; `svc power stayon usb` diaktifkan. Habit uji "Read 10 pages" masih tersimpan di perangkat (bisa dihapus manual bila tidak diperlukan).
+
 ## 🗓️ Roadmap #3 — Calendar view / timeline (2026-12-07)
 - Layar baru `/calendar` (`app/lib/presentation/screens/calendar/calendar_screen.dart`): grid bulan Senin–Minggu, navigasi bulan `‹ ›`, chip `Today`, dan agenda/hari terpilih dengan jam di gutter kiri plus `TaskCard` (tap → Task Detail, checkbox tetap bisa dicentang).
 - Dot di sel tanggal menandai jumlah task per hari (maks. 3): `primary` bila masih ada yang belum selesai, `success` bila semua selesai. Hari ini diberi border, hari terpilih diisi `primary`. Tiap sel punya `Semantics` (`button`, `selected`, label “Sen, 8 Des, 2 tasks”) dengan target sentuh ≥48dp.
@@ -8,7 +17,7 @@
 - Helper murni `app/lib/core/utils/calendar_grid.dart` (`monthGridCells`, `monthStart`, `addMonths`) supaya padding minggu dan pergantian tahun mudah dites.
 - Test baru: `app/test/presentation/calendar_screen_test.dart` (3 unit test grid + 4 widget test: daftar hari terpilih, pindah hari dengan tap, empty day card, navigasi bulan + 48dp, dan anti-overflow pada text scale 1.3).
 - Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → **107 tests passed**; `flutter build apk --debug` berhasil.
-- **Belum diverifikasi visual di HP.** Perangkat hanya tersambung lewat Wi-Fi dan `adb install` APK debug ±230 MB terlalu lambat, jadi sengaja ditunda ke sesi berikutnya saat di rumah (pakai kabel/release build).
+- **Terverifikasi visual di HP 2026-12-07** (dark mode): grid bulan, dot status, dan agenda hari terpilih tampil benar pada perangkat `2cd6910d`.
 
 ## 🧩 Home-screen widget Android — 2026-12-07
 - Widget read-only native (`AppWidgetProvider` + `RemoteViews`), tanpa dependency baru: judul **Today**, maks. 5 task hari ini (belum selesai dulu), `+N more`, empty state, dan tombol `+` 48dp untuk Add Task.
@@ -17,7 +26,7 @@
 - Tombol `+`: cold start memakai `pendingWidgetAction` + `consumeLaunchAction` setelah frame pertama; saat app sudah berjalan, `onNewIntent` mengirim `addTask` ke Dart (tidak ada event resume, jadi tanpa ini tombol diam). Intent action dibersihkan setelah dipakai agar recreation tidak memutar ulang.
 - Design note: `docs/superpowers/specs/2026-12-07-home-screen-widget.md`.
 - Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → **100 tests passed** (8 test widget service + 3 test manifest/resource); `flutter build apk --debug` berhasil; `aapt2 dump resources/xmltree` pada APK memuat layout/drawable/xml widget dan receiver `app.creamtask.app.TaskWidgetProvider` dengan `APPWIDGET_UPDATE` + meta-data `@xml/creamtask_widget_info`.
-- **Belum diverifikasi visual di HP:** tidak ada perangkat tersambung (`adb devices` kosong) saat implementasi. Langkah: pasang APK, long-press home → Widgets → CreamTask, cek daftar/empty state dan tombol `+` pada kondisi app tertutup dan sudah terbuka.
+- **Terverifikasi visual di HP 2026-12-07:** widget ditambahkan dari picker MIUI dan menampilkan task hari ini; tombol `+` membuka Add Task saat app di background maupun setelah `force-stop`. Detail bukti ada di bagian verifikasi di atas.
 - Non-goal tetap: mencentang task dari widget, konfigurasi per-widget, iOS widget, countdown.
 
 ## 🔄 Weekly Review menggantikan Goals/XP — 2026-12-06
@@ -114,7 +123,7 @@ Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah
 - **Last Active File:** `app/lib/presentation/screens/habits/habits_screen.dart`
 - **Overall Progress:** 99%
 - **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar, #4 Eisenhower Matrix, #5 Habit tracker selesai; #6 countdown widget, #7 focus stats widget, #8 recurring advanced belum.
-- **Verifikasi HP tertunda:** widget home-screen, chip label di Add Task, layar `/calendar`, `/matrix`, dan `/habits` (dikerjakan saat perangkat di rumah).
+- **Verifikasi HP:** selesai 2026-12-07 untuk widget, chip label Add Task, `/calendar`, `/matrix`, dan `/habits` (detail di bagian verifikasi paling atas).
 
 ## ✅ Completed Tasks
 - [x] Auth email/password lokal ditambahkan sebagai fallback tanpa Firebase, dengan sesi dan profil disimpan di perangkat.
