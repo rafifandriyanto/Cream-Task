@@ -93,12 +93,28 @@ Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah
 - `flutter analyze` → **No issues found!**; `flutter test -j 1` → **87 tests passed**; APK debug dibangun ulang.
 - **Belum terverifikasi di HP:** kabel USB terputus saat sesi ini, jadi build terbaru belum dipasang. Perlu: install APK baru, screenshot Home + Add Task (pill berjajar), ukur cold start sesudah perubahan, dan uji `font_scale 1.3`.
 
+## 🗓️ Roadmap 12.6 — Eisenhower Matrix (2026-12-07)
+- Layar baru `/matrix` (`app/lib/presentation/screens/matrix/matrix_screen.dart`) membagi task yang masih terbuka ke empat kuadran: **Do first**, **Schedule**, **Delegate**, **Eliminate**, berdasarkan importance (prioritas tinggi = priority ≥ 2) dan urgency (due hari ini atau overdue).
+- Klasifikasi murni di `app/lib/domain/entities/eisenhower_quadrant.dart` (`quadrantFor`, `groupByQuadrant`, `isUrgent`) agar mudah diuji; kuadran diurutkan berdasarkan due date dan task selesai diabaikan.
+- Setiap task bisa dibuka ke Task Detail dan dicentang langsung dari kuadran; kuadran kosong menampilkan "Nothing here".
+- Entry point: ikon `grid_view` di header Home (`Open priority matrix`), tanpa menambah item bottom nav.
+- Test baru: `app/test/presentation/matrix_screen_test.dart` (4 test: klasifikasi, grouping, render, empty).
+- Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → 120 tests passed (setelah #5); `flutter build apk --debug` berhasil.
+
+## 🗓️ Roadmap 12.7 — Habit tracker (2026-12-07)
+- Dua tabel Drift baru `Habits` + `HabitEntries` (schema v3 → v4 + migrasi `createTable`) dan repository `HabitRepository` dengan `watchHabits`, `watchEntries`, create/delete, dan `setDone` yang menjaga satu baris per (habit, hari) lewat unique key.
+- Streak murni di `app/lib/domain/entities/habit_streak.dart`: hitungan mundur dari hari ini, tetap mempertahankan streak jika hari ini belum dicentang.
+- Layar `/habits` (dibuka dari Settings → Habits): strip 7 hari, tap untuk centang, streak + "N/7 this week", hapus habit dengan konfirmasi, empty state.
+- Semua offline-first, tanpa XP/level.
+- Test baru: `app/test/data/repositories/habit_repository_test.dart` (4 test) dan `app/test/presentation/habits_screen_test.dart` (2 test).
+- Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → 120 tests passed; `flutter build apk --debug` berhasil (155,2 s).
+
 ## 📍 Current Status
-- **Phase:** 5 (Weekly review, Settings, AI & Polish) — audit UI/UX, logo aplikasi, opsi Gemini API Key, dan **107** unit/widget test selesai
-- **Last Active File:** `app/lib/presentation/screens/calendar/calendar_screen.dart`
+- **Phase:** 5 (Weekly review, Settings, AI & Polish) + roadmap #1–#5 selesai; #6–#8 belum.
+- **Last Active File:** `app/lib/presentation/screens/habits/habits_screen.dart`
 - **Overall Progress:** 99%
-- **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar selesai; #4–#8 belum.
-- **Verifikasi HP tertunda:** widget home-screen, chip label di Add Task, dan layar `/calendar` (dikerjakan saat perangkat di rumah).
+- **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar, #4 Eisenhower Matrix, #5 Habit tracker selesai; #6 countdown widget, #7 focus stats widget, #8 recurring advanced belum.
+- **Verifikasi HP tertunda:** widget home-screen, chip label di Add Task, layar `/calendar`, `/matrix`, dan `/habits` (dikerjakan saat perangkat di rumah).
 
 ## ✅ Completed Tasks
 - [x] Auth email/password lokal ditambahkan sebagai fallback tanpa Firebase, dengan sesi dan profil disimpan di perangkat.

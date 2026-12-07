@@ -12,7 +12,7 @@ weekly review. Dibangun dengan Flutter dari 9 desain Stitch di
 
 ## 📍 Status
 
-Terakhir diverifikasi: **2026-12-06**
+Terakhir diverifikasi: **2026-12-07**
 
 | Fase | Isi | Status |
 |---|---|---|
@@ -25,7 +25,8 @@ Terakhir diverifikasi: **2026-12-06**
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
-- `flutter test -j 1` → `90 tests passed`
+- `flutter test -j 1` → `120 tests passed`
+- `flutter build apk --debug` → **berhasil** (2026-12-07) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk`
 - `flutter build apk --debug` → **berhasil** (2026-12-06) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
 - `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,1 MB**, armeabi-v7a **21,0 MB**, x86_64 **24,3 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
@@ -147,8 +148,8 @@ per task, quick add share-sheet, home-screen widget) sudah selesai. Berikutnya
 1. ✅ **Home-screen widget (Android)** — daftar task hari ini + tombol Add Task. Selesai 2026-12-07; verifikasi visual di HP menyusul.
 2. **NLP Quick Add lanjutan** — ✅ selesai: label/tag (`#kerja`, `@email`) tersimpan di kolom `labels`, prioritas via teks tetap didukung.
 3. ✅ **Calendar view / timeline** — selesai 2026-12-07: layar `/calendar` dengan grid bulan + agenda per hari, dibuka dari label bulan di Home. Verifikasi visual di HP menyusul.
-4. **Eisenhower Matrix** — kuadran prioritas/urgensi. Effort sedang.
-5. **Habit tracker** — streak kebiasaan harian/mingguan. Effort sedang–besar.
+4. ✅ **Eisenhower Matrix** — selesai 2026-12-07: layar `/matrix`, kuadran Do first/Schedule/Delegate/Eliminate dari prioritas + urgensi. Verifikasi visual di HP menyusul.
+5. ✅ **Habit tracker** — selesai 2026-12-07: layar `/habits`, strip 7 hari, streak, tabel Drift v4. Verifikasi visual di HP menyusul.
 6. **Countdown widget** — hitung mundur ke deadline penting. Effort kecil–sedang.
 7. **Focus stats widget** — total fokus hari ini/minggu. Effort kecil.
 8. **Recurring advanced** — pola "setiap Selasa & Kamis", "setiap bulan tanggal 5". Effort sedang.
@@ -158,7 +159,7 @@ Pomodoro global. Jangan mulai kolaborasi/cloud sync penuh tanpa keputusan baru.
 Implementasi bertahap; mulai dari yang paling high-impact.
 
 **Verifikasi HP yang masih tertunda (dikerjakan saat perangkat tersambung):**
-widget home-screen, chip label di Add Task, dan layar `/calendar`.
+widget home-screen, chip label di Add Task, dan layar `/calendar`, `/matrix`, `/habits`.
 
 ---
 
