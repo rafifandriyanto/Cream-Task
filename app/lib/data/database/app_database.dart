@@ -8,7 +8,16 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [Tasks, Subtasks, Categories, UserStats, DailyStats, FocusSessions],
+  tables: [
+    Tasks,
+    Subtasks,
+    Categories,
+    UserStats,
+    DailyStats,
+    FocusSessions,
+    Habits,
+    HabitEntries,
+  ],
   daos: [TaskDao, StatsDao],
 )
 class AppDatabase extends _$AppDatabase {
@@ -18,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -36,6 +45,10 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 3) {
           await migrator.addColumn(tasks, tasks.labels);
+        }
+        if (from < 4) {
+          await migrator.createTable(habits);
+          await migrator.createTable(habitEntries);
         }
       },
     );

@@ -230,6 +230,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
+                    icon: Symbols.eco,
+                    title: 'Habits',
+                    subtitle: 'Daily check-ins and streaks',
+                    onTap: () => context.push(AppRoutes.habits),
+                    trailing: Icon(
+                      Symbols.chevron_right,
+                      size: 20,
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                  Divider(color: palette.outlineSubtle, height: 1),
+                  _SettingsRow(
                     icon: Symbols.notifications,
                     title: 'Notifications',
                     subtitle: 'Daily reminders & streaks',

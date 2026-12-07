@@ -73,6 +73,32 @@ class DailyStats extends Table {
   Set<Column<Object>> get primaryKey => {date};
 }
 
+/// A recurring habit tracked one day at a time.
+class Habits extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get sortIndex => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// One row per habit per completed day. Deleting a habit cascades.
+@DataClassName('HabitEntry')
+class HabitEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get habitId =>
+      text().references(Habits, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get day => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => <Set<Column>>[<Column>{habitId, day}];
+}
+
 /// Completed or stopped Pomodoro sessions, optionally linked to a task.
 class FocusSessions extends Table {
   TextColumn get id => text()();

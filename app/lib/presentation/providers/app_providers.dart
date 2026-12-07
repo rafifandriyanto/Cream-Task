@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/date_formatter.dart';
 import '../../data/database/app_database.dart';
+import '../../data/repositories/habit_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../data/repositories/task_repository.dart';
 import '../../data/services/ai_task_parser.dart';
@@ -155,6 +156,20 @@ final Provider<TaskRepository> taskRepositoryProvider =
         reminders: ref.watch(notificationServiceProvider),
       );
     });
+
+final Provider<HabitRepository> habitRepositoryProvider =
+    Provider<HabitRepository>((ref) {
+      return HabitRepository(ref.watch(databaseProvider));
+    });
+
+final StreamProvider<List<Habit>> habitsProvider = StreamProvider<List<Habit>>(
+  (ref) => ref.watch(habitRepositoryProvider).watchHabits(),
+);
+
+final StreamProvider<List<HabitEntry>> habitEntriesProvider =
+    StreamProvider<List<HabitEntry>>(
+      (ref) => ref.watch(habitRepositoryProvider).watchEntries(),
+    );
 
 /// Tanggal yang sedang dilihat di Home.
 class SelectedDateController extends Notifier<DateTime> {
