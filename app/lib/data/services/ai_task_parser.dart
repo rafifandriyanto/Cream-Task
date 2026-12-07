@@ -89,8 +89,12 @@ class GeminiTaskParser {
       if (parsed == null) {
         return _offline(input, reference);
       }
+      final ParsedTask fallbackTask = fallback.parse(trimmed, now: reference);
+      final ParsedTask merged = parsed.copyWith(
+        labels: parsed.labels.isNotEmpty ? parsed.labels : fallbackTask.labels,
+      );
       return AiParseResult(
-        task: parsed.copyWith(usedOfflineFallback: false),
+        task: merged.copyWith(usedOfflineFallback: false),
         usedGemini: true,
       );
     } on Object {
@@ -126,6 +130,7 @@ class GeminiTaskParser {
         'Available categories: $categoriesList.\n'
         'Return JSON matching the schema. Use null for unknown dueDate, dueTime, '
         'category, or reminderMinutes.\n'
+        'Do not include #tags or @mentions in the title; treat them as labels.\n'
         'Input: $input';
   }
 

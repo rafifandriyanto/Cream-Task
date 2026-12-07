@@ -133,6 +133,21 @@ void main() {
     expect(task.dueDate, DateTime(2026, 12, 15, 9, 30));
   });
 
+  test('turns #tags and @mentions into labels and strips them from the title', () {
+    final ParsedTask task = parse('Review PR #kerja @rafif besok jam 9 pagi');
+
+    expect(task.title, 'Review PR');
+    expect(task.labels, <String>['Kerja', 'Rafif']);
+  });
+
+  test('deduplicates repeated labels and keeps the first tag as category', () {
+    final ParsedTask task = parse('Meeting #Meeting #kerja #kerja besok jam 3 sore');
+
+    expect(task.title, 'Meeting');
+    expect(task.categoryName, 'Meeting');
+    expect(task.labels, <String>['Meeting', 'Kerja']);
+  });
+
   test('clamps day-of-month to the last day of shorter months', () {
     final ParsedTask task = parser.parse(
       'Bayar sewa tanggal 31 jam 9 pagi',

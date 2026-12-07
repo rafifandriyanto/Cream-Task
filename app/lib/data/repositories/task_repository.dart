@@ -58,6 +58,7 @@ class TaskRepository {
     String? categoryId,
     RecurrenceRule recurrence = RecurrenceRule.none,
     int? reminderOffsetMinutes,
+    String? labels,
     String userId = StatsRepository.localUserId,
     int sortIndex = 0,
   }) async {
@@ -73,6 +74,7 @@ class TaskRepository {
         categoryId: Value(categoryId),
         recurrenceRule: Value(recurrence.value),
         reminderOffsetMinutes: Value(reminderOffsetMinutes),
+        labels: Value(_emptyToNull(labels)),
         createdAt: _clock(),
         sortIndex: Value(sortIndex),
       ),
@@ -95,6 +97,7 @@ class TaskRepository {
     String? categoryId,
     RecurrenceRule recurrence = RecurrenceRule.none,
     int? reminderOffsetMinutes,
+    String? labels,
   }) async {
     final Task? task = await _db.taskDao.findTask(id);
     if (task == null) {
@@ -108,6 +111,7 @@ class TaskRepository {
       categoryId: Value(categoryId),
       recurrenceRule: recurrence.value,
       reminderOffsetMinutes: Value(reminderOffsetMinutes),
+      labels: Value(_emptyToNull(labels)),
     );
     await _db.taskDao.updateTask(updated);
     await _scheduleSafely(updated);
@@ -291,6 +295,7 @@ class TaskRepository {
         categoryId: Value(task.categoryId),
         recurrenceRule: Value(task.recurrenceRule),
         reminderOffsetMinutes: Value(task.reminderOffsetMinutes),
+        labels: Value(task.labels),
         createdAt: now,
         sortIndex: Value(task.sortIndex),
       ),

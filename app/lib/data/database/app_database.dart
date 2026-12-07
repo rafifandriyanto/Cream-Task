@@ -18,7 +18,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -33,6 +33,9 @@ class AppDatabase extends _$AppDatabase {
       onUpgrade: (Migrator migrator, int from, int to) async {
         if (from < 2) {
           await migrator.createTable(focusSessions);
+        }
+        if (from < 3) {
+          await migrator.addColumn(tasks, tasks.labels);
         }
       },
     );

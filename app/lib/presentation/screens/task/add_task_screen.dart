@@ -47,6 +47,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
   late TaskPriority _priority;
   late RecurrenceRule _recurrence;
   String? _categoryId;
+  List<String> _labels = <String>[];
   int? _reminderMinutes;
   bool _saving = false;
   bool _parsingAi = false;
@@ -69,6 +70,12 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
         ? TaskPriority.fromValue(editing.priority)
         : (initial?.priority ?? TaskPriority.medium);
     _categoryId = editing?.categoryId;
+    _labels = editing?.labels
+            ?.split(',')
+            .map((String value) => value.trim())
+            .where((String value) => value.isNotEmpty)
+            .toList() ??
+        List<String>.from(initial?.labels ?? const <String>[]);
     _recurrence = editing != null
         ? RecurrenceRule.fromValue(editing.recurrenceRule)
         : (initial?.recurrence ?? RecurrenceRule.none);
@@ -156,6 +163,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
             }
           }
         }
+        _labels = List<String>.from(parsed.labels);
       });
     } finally {
       if (mounted) {
@@ -267,6 +275,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
           categoryId: _categoryId,
           recurrence: _recurrence,
           reminderOffsetMinutes: _reminderMinutes,
+          labels: _labels.isEmpty ? null : _labels.join(','),
         );
       } else {
         await repo.createTask(
@@ -277,6 +286,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
           categoryId: _categoryId,
           recurrence: _recurrence,
           reminderOffsetMinutes: _reminderMinutes,
+          labels: _labels.isEmpty ? null : _labels.join(','),
         );
       }
       if (mounted) {
@@ -465,6 +475,23 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                               );
                             }).toList(),
                           ),
+                          if (_labels.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            const _FieldLabel('Labels'),
+                            const SizedBox(height: AppSpacing.sm),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: _labels.map((String label) {
+                                return _Pill(
+                                  label: label,
+                                  selected: true,
+                                  onTap: () =>
+                                      setState(() => _labels.remove(label)),
+                                );
+                              }).toList(),
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.lg),
                           const _FieldLabel('Repeat'),
                           const SizedBox(height: AppSpacing.sm),

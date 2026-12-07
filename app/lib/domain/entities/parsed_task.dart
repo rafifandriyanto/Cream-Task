@@ -10,6 +10,7 @@ class ParsedTask {
     this.categoryName,
     this.recurrence = RecurrenceRule.none,
     this.reminderOffsetMinutes,
+    this.labels = const <String>[],
     this.usedOfflineFallback = false,
   });
 
@@ -19,9 +20,13 @@ class ParsedTask {
   final String? categoryName;
   final RecurrenceRule recurrence;
   final int? reminderOffsetMinutes;
+  final List<String> labels;
   final bool usedOfflineFallback;
 
-  ParsedTask copyWith({bool? usedOfflineFallback}) {
+  ParsedTask copyWith({
+    bool? usedOfflineFallback,
+    List<String>? labels,
+  }) {
     return ParsedTask(
       title: title,
       dueDate: dueDate,
@@ -29,6 +34,7 @@ class ParsedTask {
       categoryName: categoryName,
       recurrence: recurrence,
       reminderOffsetMinutes: reminderOffsetMinutes,
+      labels: labels ?? this.labels,
       usedOfflineFallback: usedOfflineFallback ?? this.usedOfflineFallback,
     );
   }

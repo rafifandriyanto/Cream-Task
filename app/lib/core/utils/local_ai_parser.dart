@@ -17,11 +17,12 @@ class LocalAiParser {
       return const ParsedTask(title: 'New task');
     }
 
-    final String? category = _extractCategory(
-      working,
-    );
-    if (category != null) {
-      working = working.replaceAll(RegExp(r'#([A-Za-z0-9_]+)'), ' ');
+    final List<String> labels = _extractLabels(working);
+    final String? category = _extractCategory(working);
+    if (labels.isNotEmpty || category != null) {
+      working = working
+          .replaceAll(RegExp(r'#[A-Za-z0-9_]+'), ' ')
+          .replaceAll(RegExp(r'@[A-Za-z0-9_]+'), ' ');
     }
 
     final TaskPriority priority = _extractPriority(working);
@@ -226,7 +227,23 @@ class LocalAiParser {
       categoryName: category,
       recurrence: recurrence,
       reminderOffsetMinutes: reminder,
+      labels: labels,
     );
+  }
+
+  List<String> _extractLabels(String value) {
+    final Set<String> result = <String>{};
+    for (final RegExpMatch match in RegExp(
+      r'#[A-Za-z0-9_]+',
+    ).allMatches(value)) {
+      result.add(_capitalize(match.group(0)!.substring(1)));
+    }
+    for (final RegExpMatch match in RegExp(
+      r'@[A-Za-z0-9_]+',
+    ).allMatches(value)) {
+      result.add(_capitalize(match.group(0)!.substring(1)));
+    }
+    return result.toList(growable: false);
   }
 
   String? _extractCategory(String value) {

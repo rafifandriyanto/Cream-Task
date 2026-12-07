@@ -216,6 +216,25 @@ void main() {
     );
   });
 
+  test('persists labels on create and edit', () async {
+    final Task task = await repository.createTask(
+      title: 'Review deck',
+      dueDate: DateTime(2026, 12, 2, 9),
+      labels: 'Kerja,Design',
+    );
+
+    expect((await repository.findTask(task.id))?.labels, 'Kerja,Design');
+
+    await repository.editTask(
+      task.id,
+      title: 'Review deck v2',
+      dueDate: task.dueDate,
+      labels: 'Kerja',
+    );
+
+    expect((await repository.findTask(task.id))?.labels, 'Kerja');
+  });
+
   test('categories are seeded', () async {
     final List<Category> categories = await repository.allCategories();
     expect(

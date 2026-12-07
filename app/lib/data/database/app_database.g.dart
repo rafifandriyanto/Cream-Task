@@ -429,6 +429,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _labelsMeta = const VerificationMeta('labels');
+  @override
+  late final GeneratedColumn<String> labels = GeneratedColumn<String>(
+    'labels',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -445,6 +454,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     createdAt,
     completedAt,
     sortIndex,
+    labels,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -562,6 +572,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         sortIndex.isAcceptableOrUnknown(data['sort_index']!, _sortIndexMeta),
       );
     }
+    if (data.containsKey('labels')) {
+      context.handle(
+        _labelsMeta,
+        labels.isAcceptableOrUnknown(data['labels']!, _labelsMeta),
+      );
+    }
     return context;
   }
 
@@ -627,6 +643,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_index'],
       )!,
+      labels: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}labels'],
+      ),
     );
   }
 
@@ -651,6 +671,7 @@ class Task extends DataClass implements Insertable<Task> {
   final DateTime createdAt;
   final DateTime? completedAt;
   final int sortIndex;
+  final String? labels;
   const Task({
     required this.id,
     required this.userId,
@@ -666,6 +687,7 @@ class Task extends DataClass implements Insertable<Task> {
     required this.createdAt,
     this.completedAt,
     required this.sortIndex,
+    this.labels,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -692,6 +714,9 @@ class Task extends DataClass implements Insertable<Task> {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
     map['sort_index'] = Variable<int>(sortIndex);
+    if (!nullToAbsent || labels != null) {
+      map['labels'] = Variable<String>(labels);
+    }
     return map;
   }
 
@@ -719,6 +744,9 @@ class Task extends DataClass implements Insertable<Task> {
           ? const Value.absent()
           : Value(completedAt),
       sortIndex: Value(sortIndex),
+      labels: labels == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labels),
     );
   }
 
@@ -744,6 +772,7 @@ class Task extends DataClass implements Insertable<Task> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       sortIndex: serializer.fromJson<int>(json['sortIndex']),
+      labels: serializer.fromJson<String?>(json['labels']),
     );
   }
   @override
@@ -764,6 +793,7 @@ class Task extends DataClass implements Insertable<Task> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'sortIndex': serializer.toJson<int>(sortIndex),
+      'labels': serializer.toJson<String?>(labels),
     };
   }
 
@@ -782,6 +812,7 @@ class Task extends DataClass implements Insertable<Task> {
     DateTime? createdAt,
     Value<DateTime?> completedAt = const Value.absent(),
     int? sortIndex,
+    Value<String?> labels = const Value.absent(),
   }) => Task(
     id: id ?? this.id,
     userId: userId ?? this.userId,
@@ -799,6 +830,7 @@ class Task extends DataClass implements Insertable<Task> {
     createdAt: createdAt ?? this.createdAt,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     sortIndex: sortIndex ?? this.sortIndex,
+    labels: labels.present ? labels.value : this.labels,
   );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -828,6 +860,7 @@ class Task extends DataClass implements Insertable<Task> {
           ? data.completedAt.value
           : this.completedAt,
       sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
+      labels: data.labels.present ? data.labels.value : this.labels,
     );
   }
 
@@ -847,7 +880,8 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('reminderOffsetMinutes: $reminderOffsetMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('completedAt: $completedAt, ')
-          ..write('sortIndex: $sortIndex')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('labels: $labels')
           ..write(')'))
         .toString();
   }
@@ -868,6 +902,7 @@ class Task extends DataClass implements Insertable<Task> {
     createdAt,
     completedAt,
     sortIndex,
+    labels,
   );
   @override
   bool operator ==(Object other) =>
@@ -886,7 +921,8 @@ class Task extends DataClass implements Insertable<Task> {
           other.reminderOffsetMinutes == this.reminderOffsetMinutes &&
           other.createdAt == this.createdAt &&
           other.completedAt == this.completedAt &&
-          other.sortIndex == this.sortIndex);
+          other.sortIndex == this.sortIndex &&
+          other.labels == this.labels);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -904,6 +940,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> completedAt;
   final Value<int> sortIndex;
+  final Value<String?> labels;
   final Value<int> rowid;
   const TasksCompanion({
     this.id = const Value.absent(),
@@ -920,6 +957,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.createdAt = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortIndex = const Value.absent(),
+    this.labels = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -937,6 +975,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     required DateTime createdAt,
     this.completedAt = const Value.absent(),
     this.sortIndex = const Value.absent(),
+    this.labels = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -957,6 +996,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? completedAt,
     Expression<int>? sortIndex,
+    Expression<String>? labels,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -975,6 +1015,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (createdAt != null) 'created_at': createdAt,
       if (completedAt != null) 'completed_at': completedAt,
       if (sortIndex != null) 'sort_index': sortIndex,
+      if (labels != null) 'labels': labels,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -994,6 +1035,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? completedAt,
     Value<int>? sortIndex,
+    Value<String?>? labels,
     Value<int>? rowid,
   }) {
     return TasksCompanion(
@@ -1012,6 +1054,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
       sortIndex: sortIndex ?? this.sortIndex,
+      labels: labels ?? this.labels,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1063,6 +1106,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (sortIndex.present) {
       map['sort_index'] = Variable<int>(sortIndex.value);
     }
+    if (labels.present) {
+      map['labels'] = Variable<String>(labels.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1086,6 +1132,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('createdAt: $createdAt, ')
           ..write('completedAt: $completedAt, ')
           ..write('sortIndex: $sortIndex, ')
+          ..write('labels: $labels, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2909,6 +2956,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   required DateTime createdAt,
   Value<DateTime?> completedAt,
   Value<int> sortIndex,
+  Value<String?> labels,
   Value<int> rowid,
 });
 typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
@@ -2926,6 +2974,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime?> completedAt,
   Value<int> sortIndex,
+  Value<String?> labels,
   Value<int> rowid,
 });
 
@@ -3058,6 +3107,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<int> get sortIndex => $composableBuilder(
     column: $table.sortIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get labels => $composableBuilder(
+    column: $table.labels,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3209,6 +3263,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get labels => $composableBuilder(
+    column: $table.labels,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriesTableOrderingComposer get categoryId {
     final $$CategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3290,6 +3349,9 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<int> get sortIndex =>
       $composableBuilder(column: $table.sortIndex, builder: (column) => column);
+
+  GeneratedColumn<String> get labels =>
+      $composableBuilder(column: $table.labels, builder: (column) => column);
 
   $$CategoriesTableAnnotationComposer get categoryId {
     final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
@@ -3411,6 +3473,7 @@ class $$TasksTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
+                Value<String?> labels = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
                 id: id,
@@ -3427,6 +3490,7 @@ class $$TasksTableTableManager
                 createdAt: createdAt,
                 completedAt: completedAt,
                 sortIndex: sortIndex,
+                labels: labels,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3445,6 +3509,7 @@ class $$TasksTableTableManager
                 required DateTime createdAt,
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
+                Value<String?> labels = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
                 id: id,
@@ -3461,6 +3526,7 @@ class $$TasksTableTableManager
                 createdAt: createdAt,
                 completedAt: completedAt,
                 sortIndex: sortIndex,
+                labels: labels,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

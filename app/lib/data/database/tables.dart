@@ -19,6 +19,7 @@ class Tasks extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get sortIndex => integer().withDefault(const Constant(0))();
+  TextColumn get labels => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
