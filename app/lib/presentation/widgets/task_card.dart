@@ -48,10 +48,8 @@ class TaskCard extends ConsumerWidget {
           .setTaskCompleted(task.id, completed: !done);
     }
 
-    return Opacity(
-      opacity: done ? 0.62 : 1,
-      child: Material(
-        color: palette.surfaceCard,
+    return Material(
+      color: palette.surfaceCard,
         borderRadius: AppRadii.lgAll,
         child: InkWell(
           onTap: onTap,
@@ -74,7 +72,9 @@ class TaskCard extends ConsumerWidget {
                   child: Container(
                     width: 4,
                     decoration: BoxDecoration(
-                      color: priorityColor,
+                      color: done
+                          ? priorityColor.withValues(alpha: 0.62)
+                          : priorityColor,
                       borderRadius: BorderRadius.circular(AppRadii.full),
                     ),
                   ),
@@ -95,7 +95,9 @@ class TaskCard extends ConsumerWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.titleMedium?.copyWith(
-                            color: palette.onSurface,
+                            color: done
+                                ? palette.onSurface.withValues(alpha: 0.62)
+                                : palette.onSurface,
                             decoration: done
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -110,7 +112,11 @@ class TaskCard extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.bodySmall?.copyWith(
-                              color: palette.onSurfaceVariant,
+                              color: done
+                                  ? palette.onSurfaceVariant.withValues(
+                                      alpha: 0.62,
+                                    )
+                                  : palette.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -144,6 +150,7 @@ class TaskCard extends ConsumerWidget {
                       strokeWidth: 4.5,
                       color: palette.primary,
                       trackColor: palette.trackNeutral,
+                      animate: false,
                       child: Text(
                         '${(progress * 100).round()}%',
                         style: textTheme.labelSmall?.copyWith(
@@ -159,7 +166,6 @@ class TaskCard extends ConsumerWidget {
             ),
           ),
         ),
-      ),
     );
   }
 

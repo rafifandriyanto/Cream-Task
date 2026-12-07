@@ -14,6 +14,7 @@ class ProgressRing extends StatelessWidget {
     this.color,
     this.trackColor,
     this.child,
+    this.animate = true,
   });
 
   final double progress;
@@ -22,6 +23,7 @@ class ProgressRing extends StatelessWidget {
   final Color? color;
   final Color? trackColor;
   final Widget? child;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
@@ -30,26 +32,41 @@ class ProgressRing extends StatelessWidget {
     final Color track =
         trackColor ?? Theme.of(context).colorScheme.surfaceContainerHighest;
 
+    final Widget ring = CustomPaint(
+      painter: _RingPainter(
+        progress: value,
+        strokeWidth: strokeWidth,
+        color: arcColor,
+        trackColor: track,
+      ),
+      child: Center(child: child),
+    );
+
     return RepaintBoundary(
       child: SizedBox(
         width: size,
         height: size,
-        child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: value),
-        duration: AppDurations.resolve(context, AppDurations.progressFill),
-        curve: AppDurations.progressCurve,
-        builder: (BuildContext context, double animated, Widget? _) {
-          return CustomPaint(
-            painter: _RingPainter(
-              progress: animated,
-              strokeWidth: strokeWidth,
-              color: arcColor,
-              trackColor: track,
-            ),
-            child: Center(child: child),
-          );
-        },
-        ),
+        child: animate
+            ? TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: value),
+                duration: AppDurations.resolve(
+                  context,
+                  AppDurations.progressFill,
+                ),
+                curve: AppDurations.progressCurve,
+                builder: (BuildContext context, double animated, Widget? _) {
+                  return CustomPaint(
+                    painter: _RingPainter(
+                      progress: animated,
+                      strokeWidth: strokeWidth,
+                      color: arcColor,
+                      trackColor: track,
+                    ),
+                    child: Center(child: child),
+                  );
+                },
+              )
+            : ring,
       ),
     );
   }
