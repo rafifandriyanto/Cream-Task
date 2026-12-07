@@ -307,3 +307,31 @@ PUB_CACHE=D:\pub-cache; jalankan dari folder app/.
 | Release startup icon | diperbaiki: `@drawable/ic_notification` dipertahankan via `res/raw/keep.xml`; `main.dart` tidak lagi crash jika init gagal |
 
 Jangan menganggap item di atas selesai hanya karena dokumen ini ada.
+
+## 5. Prompt animasi siap tempel
+
+```text
+Kamu melanjutkan CreamTask (Flutter, offline-first).
+Tujuan: tambah animasi yang banyak namun tidak alay/berat.
+Batasan keras:
+- Hormati Reduce Motion (MediaQuery.disableAnimationsOf / AppDurations.resolve).
+- Hanya properti murah: opacity, color, transform (translate/scale).
+- Jangan animasi width/height/layout yang memicu relayout tiap frame.
+- Bungkus pulau animasi dengan RepaintBoundary.
+- Jangan blur/backdrop filter di Home/Review.
+- Jangan animasi teks angka dekoratif.
+- Satu focal moment per layar; feedback rutin singkat (<=120-200 ms).
+- Ukur sebelum/klaim: flutter analyze, flutter test -j 1, build debug; untuk performa tunjukkan release/profile.
+- Jangan klaim smooth tanpa uji di HP.
+
+Area yang boleh dianimasikan (pilih 3-5 dulu):
+- TaskCard check scale/fade (sudah ada, pertahankan).
+- Bottom nav selection fade/scale.
+- List item entrance stagger ringan (opacity+translateY, <=180ms).
+- FAB/quick add scale-in.
+- Empty state icon gentle fade.
+- SnackBar slide-in (default Material).
+- ProgressRing hanya di detail/ringkasan, bukan per kartu list.
+
+Output: patch minimal + daftar animasi yang ditambah + cara verifikasi.
+```

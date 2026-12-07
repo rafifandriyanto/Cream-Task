@@ -61,7 +61,7 @@ sebelum command Flutter, dan jalankan dari folder app/.
 
 **Lanjutkan Firebase Android/AI dan verifikasi di HP Android.**
 
-Validasi terbaru: analyzer bersih, **88 unit/widget test passed** (`flutter test -j 1`),
+Validasi terbaru: analyzer bersih, **100 unit/widget test passed** (`flutter test -j 1`),
 `flutter build apk --debug` **berhasil** dengan `google-services.json` baru
 (APK debug 229,7 MB; profile 87,5 MB; memuat `google_app_id` + `default_web_client_id`,
 signed dengan SHA-1 debug yang terdaftar), **Google Sign-In sudah teruji di HP**
@@ -96,7 +96,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 | Verifikasi | Hasil |
 |---|---|
 | `flutter analyze` | `No issues found!` |
-| `flutter test -j 1` | `88 tests passed` |
+| `flutter test -j 1` | `100 tests passed` |
 | `flutter build apk --debug` | Berhasil |
 | `dart run build_runner build` | Output tergenerate tanpa error |
 
@@ -113,7 +113,9 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 - Layar lengkap: Home (geser minggu + `Today`, swipe-to-delete, pill streak, kartu pintasan Weekly review), Add Task (create/edit, `At time`, warning reminder lewat), Task Detail (delete + focus), Weekly review (`/review`), Settings (`/settings`), Notification Settings (`/settings/notifications`), Heads-up Preview (`/preview/notification`)
 - Notifikasi: `NotificationService`, `ReminderScheduler`, aksi Mark done/Snooze,
   rationale izin + banner ditolak/nonaktif inline, reschedule saat start
-- 88 unit/widget test
+- Widget home-screen Android: `TaskWidgetProvider` + `HomeWidgetService`
+  (snapshot `SharedPreferences`, maks. 5 task hari ini, tombol `+` → Add Task)
+- 100 unit/widget test
 
 **Firebase dan verifikasi yang BELUM selesai:**
 - Build debug dengan config baru sudah berhasil (2026-12-05 19:05, 192,8 MB, memuat `google_app_id` + `default_web_client_id`, signed dengan SHA-1 debug terdaftar). Heap Gradle tetap 2 GB; jangan naikkan ke 8 GB.
@@ -580,11 +582,11 @@ beres" tanpa output command di atas.
 
 ---
 
-## 12. Roadmap fitur berikutnya (BELUM dikerjakan)
+## 12. Roadmap fitur berikutnya
 
-Urutan prioritas yang disarankan. **Jangan anggap fitur di bagian ini sudah ada**
-hanya karena disebut di README/PROGRESS. Tidak ada kode, route, tabel, atau test
-baru untuk fitur-fitur ini pada commit terakhir.
+Urutan prioritas yang disarankan. 12.1–12.5 **sudah selesai**; sisa roadmap
+berikutnya ada di `README.md`. **Jangan anggap fitur lain sudah ada** hanya
+karena disebut di README/PROGRESS.
 
 Setelah fitur selesai, lanjut ke hardening performa di `PERFORMANCE.md`. Prompt
 siap tempel untuk AI berikutnya ada di `PERFORMANCE.md` §4.
@@ -698,7 +700,46 @@ Mulai dari salah satu; jangan kerjakan keduanya sekaligus.
 
 **Effort:** sedang–besar (native). **Risiko:** sedang.
 
-### 12.5 Jangan dikerjakan dulu
+### 12.5 ✅ selesai 2026-12-07 Home-screen widget Android — prioritas #5
+**Tujuan:** task hari ini terlihat dan Add Task bisa dibuka dari home screen.
+
+**Perilaku:**
+- `TaskWidgetProvider` menampilkan judul **Today**, maks. 5 task hari ini
+  (belum selesai dulu), `+N more`, empty state, dan tombol `+` 48dp.
+- Tap widget membuka app; tap `+` membuka Add Task saat cold start maupun saat
+  app sudah berjalan.
+- Snapshot JSON dari `HomeWidgetService` → `SharedPreferences`
+  (`flutter.creamtask.widget_tasks`): hari ini s/d 30 hari, urut due date,
+  maks. 100 task. Widget tidak membuka Drift/network.
+- Warna light/dark dari `AppColors`; redraw tiap 30 menit dan setiap task
+  berubah.
+
+**Verifikasi:** `flutter analyze` bersih, `flutter test -j 1` → 100 passed,
+`flutter build apk --debug` berhasil, resource + receiver widget ada di APK.
+**Belum:** verifikasi visual di HP (perangkat tidak tersambung saat implementasi).
+
+**Effort:** sedang (native). **Risiko:** rendah–sedang.
+
+### ✅ selesai 2026-12-07 Calendar view / timeline — prioritas #6
+**Tujuan:** melihat dan memilih tanggal tanpa menggulir satu minggu demi satu minggu.
+
+**Perilaku:**
+- Route `/calendar` (`calendar_screen.dart`): grid bulan Senin–Minggu, navigasi
+  `‹ ›`, chip `Today`, dot jumlah task per hari (`primary` = masih ada yang
+  belum selesai, `success` = semua selesai).
+- Agenda hari terpilih menampilkan jam di gutter kiri + `TaskCard`, jadi tap ke
+  Task Detail dan centang selesai tetap jalan.
+- Memilih tanggal ikut meng-update `selectedDateProvider`, Home menampilkannya
+  saat kembali.
+- Data dari `allTasksProvider` yang sudah ada: tanpa query baru, tanpa dependency
+  baru, tetap offline-first.
+- Entry point: label bulan di Home (`Open calendar`), bottom nav tetap 3 item.
+
+**Verifikasi:** `flutter analyze` bersih, `flutter test -j 1` → 107 passed,
+`flutter build apk --debug` berhasil.
+**Belum:** verifikasi visual di HP (transfer APK debug lewat Wi-Fi terlalu lambat).
+
+### 12.6 Jangan dikerjakan dulu
 - Kolaborasi/shared task dan cloud sync penuh: butuh backend, biaya, dan
   penanganan konflik.
 - Habit tracker terpisah: berisiko mengulang gamifikasi yang sudah dihapus.

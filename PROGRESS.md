@@ -1,5 +1,25 @@
 # 📝 Development Progress Log (CreamTask)
 
+## 🗓️ Roadmap #3 — Calendar view / timeline (2026-12-07)
+- Layar baru `/calendar` (`app/lib/presentation/screens/calendar/calendar_screen.dart`): grid bulan Senin–Minggu, navigasi bulan `‹ ›`, chip `Today`, dan agenda/hari terpilih dengan jam di gutter kiri plus `TaskCard` (tap → Task Detail, checkbox tetap bisa dicentang).
+- Dot di sel tanggal menandai jumlah task per hari (maks. 3): `primary` bila masih ada yang belum selesai, `success` bila semua selesai. Hari ini diberi border, hari terpilih diisi `primary`. Tiap sel punya `Semantics` (`button`, `selected`, label “Sen, 8 Des, 2 tasks”) dengan target sentuh ≥48dp.
+- Data diambil dari `allTasksProvider` yang sudah ada — tanpa query Drift baru dan tanpa dependency baru, jadi tetap offline-first. Memilih tanggal juga meng-update `selectedDateProvider`, sehingga Home langsung menampilkan hari tersebut saat kembali.
+- Entry point: label bulan + ikon kalender di Home kini bisa di-tap (`Open calendar`), tanpa menambah item bottom nav.
+- Helper murni `app/lib/core/utils/calendar_grid.dart` (`monthGridCells`, `monthStart`, `addMonths`) supaya padding minggu dan pergantian tahun mudah dites.
+- Test baru: `app/test/presentation/calendar_screen_test.dart` (3 unit test grid + 4 widget test: daftar hari terpilih, pindah hari dengan tap, empty day card, navigasi bulan + 48dp, dan anti-overflow pada text scale 1.3).
+- Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → **107 tests passed**; `flutter build apk --debug` berhasil.
+- **Belum diverifikasi visual di HP.** Perangkat hanya tersambung lewat Wi-Fi dan `adb install` APK debug ±230 MB terlalu lambat, jadi sengaja ditunda ke sesi berikutnya saat di rumah (pakai kabel/release build).
+
+## 🧩 Home-screen widget Android — 2026-12-07
+- Widget read-only native (`AppWidgetProvider` + `RemoteViews`), tanpa dependency baru: judul **Today**, maks. 5 task hari ini (belum selesai dulu), `+N more`, empty state, dan tombol `+` 48dp untuk Add Task.
+- Data tidak diambil dari Drift oleh widget. `HomeWidgetService` menulis snapshot JSON `{id,title,due,done}` ke `SharedPreferences` (`flutter.creamtask.widget_tasks`) setiap `allTasksProvider` berubah, lalu memanggil channel `creamtask/widget` → `TaskWidgetProvider.updateAll`. Snapshot dibatasi hari ini s/d 30 hari ke depan, urut due date, maks. 100 task agar task lama tidak mendorong task hari ini keluar.
+- Widget memfilter hari ini memakai zona waktu lokal dan redraw tiap 30 menit + setiap task berubah. Warna light/dark mengikuti `AppColors` lewat `values/colors.xml` + `values-night/colors.xml`.
+- Tombol `+`: cold start memakai `pendingWidgetAction` + `consumeLaunchAction` setelah frame pertama; saat app sudah berjalan, `onNewIntent` mengirim `addTask` ke Dart (tidak ada event resume, jadi tanpa ini tombol diam). Intent action dibersihkan setelah dipakai agar recreation tidak memutar ulang.
+- Design note: `docs/superpowers/specs/2026-12-07-home-screen-widget.md`.
+- Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → **100 tests passed** (8 test widget service + 3 test manifest/resource); `flutter build apk --debug` berhasil; `aapt2 dump resources/xmltree` pada APK memuat layout/drawable/xml widget dan receiver `app.creamtask.app.TaskWidgetProvider` dengan `APPWIDGET_UPDATE` + meta-data `@xml/creamtask_widget_info`.
+- **Belum diverifikasi visual di HP:** tidak ada perangkat tersambung (`adb devices` kosong) saat implementasi. Langkah: pasang APK, long-press home → Widgets → CreamTask, cek daftar/empty state dan tombol `+` pada kondisi app tertutup dan sudah terbuka.
+- Non-goal tetap: mencentang task dari widget, konfigurasi per-widget, iOS widget, countdown.
+
 ## 🔄 Weekly Review menggantikan Goals/XP — 2026-12-06
 - XP, level, trophy, dan `XpBadge` dihapus dari UI. Database lama tetap dipertahankan agar export/riwayat tidak rusak.
 - `StatsSnapshot` sekarang berisi `totalCompleted`, `streak`, dan `lastCompletedDate`; `StatsRepository` mencatat completion + streak tanpa memberi XP.
@@ -74,9 +94,11 @@ Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah
 - **Belum terverifikasi di HP:** kabel USB terputus saat sesi ini, jadi build terbaru belum dipasang. Perlu: install APK baru, screenshot Home + Add Task (pill berjajar), ukur cold start sesudah perubahan, dan uji `font_scale 1.3`.
 
 ## 📍 Current Status
-- **Phase:** 5 (Weekly review, Settings, AI & Polish) — audit UI/UX, logo aplikasi, opsi Gemini API Key, serta **88** unit/widget test selesai
-- **Last Active File:** `app/lib/presentation/screens/review/review_screen.dart`
-- **Overall Progress:** 98%
+- **Phase:** 5 (Weekly review, Settings, AI & Polish) — audit UI/UX, logo aplikasi, opsi Gemini API Key, dan **107** unit/widget test selesai
+- **Last Active File:** `app/lib/presentation/screens/calendar/calendar_screen.dart`
+- **Overall Progress:** 99%
+- **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar selesai; #4–#8 belum.
+- **Verifikasi HP tertunda:** widget home-screen, chip label di Add Task, dan layar `/calendar` (dikerjakan saat perangkat di rumah).
 
 ## ✅ Completed Tasks
 - [x] Auth email/password lokal ditambahkan sebagai fallback tanpa Firebase, dengan sesi dan profil disimpan di perangkat.
@@ -283,3 +305,24 @@ dev: `drift_dev`, `build_runner`, `flutter_lints`.
 - P2 resume: invalidasi family `taskProvider`/`subtasksProvider` dihapus.
 - P2 ProgressRing: tambah `animate` (TaskCard memakai `animate: false`).
 - Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → 90 passed, build debug berhasil.
+
+## 🗺 Roadmap 8 fitur lanjutan — 2026-12-06
+Belum diimplementasikan. Pilih bertahap; jangan overbuild.
+
+1. Home-screen widget (Android) — daftar task hari ini + Add Task.
+2. NLP Quick Add lanjutan — label/tag dan prioritas via teks.
+3. Calendar view / timeline.
+4. Eisenhower Matrix.
+5. Habit tracker.
+6. Countdown widget.
+7. Focus stats widget.
+8. Recurring advanced.
+
+Batasan: offline-first, Spark/no-cost, tanpa XP/level, jangan ubah Pomodoro global.
+
+## 🗓️ Roadmap 12.5 — NLP Quick Add lanjutan (2026-12-07)
+- Parser lokal mengekstrak label/tag dari `#tag` dan `@mention`, menghapusnya dari judul, dan menyimpannya sebagai `labels` (comma-separated) di tabel `Tasks` (schema v3 + migrasi `addColumn`).
+- `ParsedTask.labels` ditambahkan; Gemini path menggabungkan label dari fallback parser agar tetap tersimpan saat online.
+- `AddTaskScreen` menampilkan label terdeteksi sebagai chip yang bisa dihapus dan mengirimkannya saat create/edit.
+- Recurrence clone mempertahankan label.
+- Verifikasi: `flutter analyze` bersih, `flutter test -j 1` → 100 passed, `flutter build apk --debug` berhasil.
