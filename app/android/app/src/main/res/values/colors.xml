@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFBF0</color>
+
+    <!-- Home-screen widget, light theme (mirrors AppColors). -->
+    <color name="widget_surface">#FFFBF0</color>
+    <color name="widget_on_surface">#201B11</color>
+    <color name="widget_on_surface_variant">#5C5343</color>
+    <color name="widget_primary">#FFC107</color>
+    <color name="widget_on_primary">#261A00</color>
+    <color name="widget_outline">#F5DFAF</color>
+    <color name="widget_success">#4CAF50</color>
 </resources>

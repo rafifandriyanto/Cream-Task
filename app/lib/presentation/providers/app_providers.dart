@@ -10,6 +10,7 @@ import '../../data/repositories/task_repository.dart';
 import '../../data/services/ai_task_parser.dart';
 import '../../data/services/app_settings_service.dart';
 import '../../data/services/data_export_service.dart';
+import '../../data/services/home_widget_service.dart';
 import '../../data/services/notification_service.dart';
 import '../../domain/entities/stats_snapshot.dart';
 
@@ -143,6 +144,9 @@ final Provider<GeminiTaskParser> aiTaskParserProvider = Provider<GeminiTaskParse
 final Provider<DataExportService> dataExportServiceProvider =
     Provider<DataExportService>((ref) => DataExportService());
 
+final Provider<HomeWidgetService> homeWidgetServiceProvider =
+    Provider<HomeWidgetService>((ref) => HomeWidgetService());
+
 final Provider<TaskRepository> taskRepositoryProvider =
     Provider<TaskRepository>((ref) {
       return TaskRepository(
@@ -187,13 +191,16 @@ final StreamProvider<List<Category>> categoriesProvider =
       (ref) => ref.watch(taskRepositoryProvider).watchCategories(),
     );
 
+final Provider<Stream<List<Task>>> allTasksWatchProvider =
+    Provider<Stream<List<Task>>>((ref) {
+      return ref.watch(databaseProvider).taskDao.watchAllTasks();
+    });
+
 final StreamProvider<StatsSnapshot> statsProvider =
     StreamProvider<StatsSnapshot>((ref) {
       final StatsRepository repository = ref.watch(statsRepositoryProvider);
       return ref
-          .watch(databaseProvider)
-          .taskDao
-          .watchAllTasks()
+          .watch(allTasksWatchProvider)
           .asyncMap((List<Task> _) => repository.load());
     });
 
@@ -201,9 +208,7 @@ final StreamProvider<DailyStat?> todayStatProvider = StreamProvider<DailyStat?>(
   (ref) {
     final StatsRepository repository = ref.watch(statsRepositoryProvider);
     return ref
-        .watch(databaseProvider)
-        .taskDao
-        .watchAllTasks()
+        .watch(allTasksWatchProvider)
         .asyncMap((List<Task> _) => repository.dailyStatFor(DateTime.now()));
   },
 );

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Today</string>
+    <string name="widget_empty">No tasks today</string>
+    <string name="widget_add">Add task</string>
+    <string name="widget_more">+%1$d more</string>
+    <string name="widget_description">Today tasks and quick add</string>
+</resources>

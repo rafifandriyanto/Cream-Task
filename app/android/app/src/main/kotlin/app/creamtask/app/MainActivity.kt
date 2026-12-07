@@ -13,23 +13,48 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private val storageChannelName = "creamtask/storage"
     private val shareChannelName = "creamtask/share"
+    private val widgetChannelName = "creamtask/widget"
     private var pendingSharedText: String? = null
+    private var pendingWidgetAction: String? = null
+    private var widgetChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         captureSharedText(intent)
+        captureWidgetAction(intent, coldStart = true)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         captureSharedText(intent)
+        captureWidgetAction(intent, coldStart = false)
     }
 
     private fun captureSharedText(intent: android.content.Intent?) {
         val text = intent?.getStringExtra(android.content.Intent.EXTRA_TEXT)
         if (!text.isNullOrBlank()) {
             pendingSharedText = text
+        }
+    }
+
+    private fun captureWidgetAction(intent: android.content.Intent?, coldStart: Boolean) {
+        val source = intent ?: return
+        if (source.action != ACTION_WIDGET_ADD) return
+        // Clear the action so an activity recreation does not replay it.
+        source.action = null
+        if (coldStart) {
+            // Dart asks for this once the engine and router are ready.
+            pendingWidgetAction = "add_task"
+            return
+        }
+        val channel = widgetChannel
+        if (channel != null) {
+            // App is alive (onNewIntent): notify Dart directly, because no
+            // lifecycle resume event fires in this case.
+            channel.invokeMethod("addTask", null)
+        } else {
+            pendingWidgetAction = "add_task"
         }
     }
 
@@ -69,6 +94,25 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        widgetChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            widgetChannelName,
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "update" -> {
+                        TaskWidgetProvider.updateAll(applicationContext)
+                        result.success(null)
+                    }
+                    "getPendingAction" -> {
+                        val action = pendingWidgetAction
+                        pendingWidgetAction = null
+                        result.success(action)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
     }
 
     private fun saveToMediaStore(path: String): Uri? {
@@ -116,5 +160,9 @@ class MainActivity : FlutterActivity() {
             lower.endsWith(".flac") -> "audio/flac"
             else -> "audio/mpeg"
         }
+    }
+
+    companion object {
+        const val ACTION_WIDGET_ADD = "app.creamtask.app.action.WIDGET_ADD"
     }
 }

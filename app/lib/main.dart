@@ -14,14 +14,19 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
 import 'data/services/app_settings_service.dart';
+import 'data/services/home_widget_service.dart';
 import 'data/services/notification_actions.dart';
 import 'data/services/notification_service.dart';
 import 'presentation/providers/app_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase init and settings read are independent; run them in parallel to
+  // avoid serialising two awaits before the first frame.
+  final Future<AppSettings> initialSettingsFuture =
+      AppSettingsStore.readCurrent();
   await _initializeFirebase();
-  final AppSettings initialSettings = await AppSettingsStore.readCurrent();
+  final AppSettings initialSettings = await initialSettingsFuture;
 
   final ProviderContainer container = ProviderContainer(
     overrides: [
@@ -33,30 +38,6 @@ Future<void> main() async {
   );
   final GoRouter router = container.read(appRouterProvider);
 
-  // Notification setup must never block the first frame. A release build can
-  // strip a drawable that is referenced only from Dart; keep the icon via
-  // android/app/src/main/res/raw/keep.xml and degrade gracefully if init fails.
-  try {
-    await notifications.init(
-      onTaskTap: (String taskId) => router.push(AppRoutes.task(taskId)),
-      onAction: (NotificationResponse response) {
-        return NotificationActions(
-          repository: container.read(taskRepositoryProvider),
-          notifications: notifications,
-          snoozeMinutesReader: () =>
-              container.read(appSettingsProvider).snoozeMinutes,
-        ).handle(response);
-      },
-    );
-  } catch (error, stackTrace) {
-    developer.log(
-      'Notifications unavailable at startup; continuing without them.',
-      name: 'CreamTask',
-      error: error,
-      stackTrace: stackTrace,
-    );
-  }
-
   runApp(
     UncontrolledProviderScope(
       container: container,
@@ -64,10 +45,46 @@ Future<void> main() async {
     ),
   );
 
-  // Reminder re-arming opens the database and talks to the notification
-  // plugin; doing it before the first frame added seconds to cold start.
-  WidgetsBinding.instance.addPostFrameCallback((_) {
+  // Defer all notification work (init, reminder re-arming, and deep-link read)
+  // until after the first frame so it cannot block startup. Init is guarded so
+  // a stripped drawable or plugin failure degrades gracefully.
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      await notifications.init(
+        onTaskTap: (String taskId) => router.push(AppRoutes.task(taskId)),
+        onAction: (NotificationResponse response) {
+          return NotificationActions(
+            repository: container.read(taskRepositoryProvider),
+            notifications: notifications,
+            snoozeMinutesReader: () =>
+                container.read(appSettingsProvider).snoozeMinutes,
+          ).handle(response);
+        },
+      );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Notifications unavailable at startup; continuing without them.',
+        name: 'CreamTask',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     _rescheduleReminders(container, notifications);
+
+    try {
+      final String? launchTaskId = await notifications.launchTaskId();
+      if (launchTaskId != null) {
+        router.push(AppRoutes.task(launchTaskId));
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not read the notification launch task.',
+        name: 'CreamTask',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   });
 
   // Android share-sheet quick add: open Add Task with the shared text.
@@ -93,23 +110,15 @@ Future<void> main() async {
     }
   });
 
-  String? launchTaskId;
-  try {
-    launchTaskId = await notifications.launchTaskId();
-  } catch (error, stackTrace) {
-    developer.log(
-      'Could not read the notification launch task.',
-      name: 'CreamTask',
-      error: error,
-      stackTrace: stackTrace,
-    );
-  }
-  if (launchTaskId != null) {
-    final String taskId = launchTaskId;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      router.push(AppRoutes.task(taskId));
-    });
-  }
+  // Home-screen widget "+" button: open Add Task once after a cold start.
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final String? action = await container
+        .read(homeWidgetServiceProvider)
+        .consumeLaunchAction();
+    if (action == HomeWidgetService.addTaskAction) {
+      router.push(AppRoutes.taskNew);
+    }
+  });
 }
 
 /// Re-arms reminders after a restart and drops ones whose task is gone.
@@ -158,15 +167,34 @@ class CreamTaskApp extends ConsumerStatefulWidget {
 class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     with WidgetsBindingObserver {
   Timer? _refreshTimer;
+  ProviderSubscription<AsyncValue<List<Task>>>? _tasksSubscription;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _tasksSubscription = ref.listenManual<AsyncValue<List<Task>>>(
+      allTasksProvider,
+      (AsyncValue<List<Task>>? previous, AsyncValue<List<Task>> next) {
+        final List<Task>? tasks = next.value;
+        if (tasks != null) {
+          ref.read(homeWidgetServiceProvider).sync(tasks);
+        }
+      },
+      fireImmediately: true,
+    );
+    ref
+        .read(homeWidgetServiceProvider)
+        .listenForAddTask(() {
+          if (mounted) {
+            ref.read(appRouterProvider).push(AppRoutes.taskNew);
+          }
+        });
   }
 
   @override
   void dispose() {
+    _tasksSubscription?.close();
     _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -176,7 +204,20 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshDatabaseViews();
+      _handleWidgetLaunchAction();
     }
+  }
+
+  /// The launcher "+" button may arrive while the app is paused, so consume it
+  /// on resume as well as on cold start.
+  Future<void> _handleWidgetLaunchAction() async {
+    final String? action = await ref
+        .read(homeWidgetServiceProvider)
+        .consumeLaunchAction();
+    if (!mounted || action != HomeWidgetService.addTaskAction) {
+      return;
+    }
+    ref.read(appRouterProvider).push(AppRoutes.taskNew);
   }
 
   /// Notification actions (Mark done / Snooze) run in a background isolate.
@@ -198,8 +239,6 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     ref.invalidate(categoriesProvider);
     ref.invalidate(statsProvider);
     ref.invalidate(todayStatProvider);
-    ref.invalidate(taskProvider);
-    ref.invalidate(subtasksProvider);
   }
 
   @override

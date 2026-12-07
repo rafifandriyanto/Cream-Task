@@ -24,4 +24,36 @@ void main() {
           'are broadcast to nobody and silently do nothing.',
     );
   });
+
+  test('Android manifest registers the home-screen task widget', () {
+    final File manifest = File('android/app/src/main/AndroidManifest.xml');
+    final String xml = manifest.readAsStringSync();
+
+    expect(xml, contains('TaskWidgetProvider'));
+    expect(xml, contains('android.appwidget.action.APPWIDGET_UPDATE'));
+    expect(xml, contains('android.appwidget.provider'));
+    expect(xml, contains('@xml/creamtask_widget_info'));
+  });
+
+  test('home-screen widget metadata and layout exist', () {
+    final File info = File(
+      'android/app/src/main/res/xml/creamtask_widget_info.xml',
+    );
+    final File layout = File(
+      'android/app/src/main/res/layout/creamtask_widget.xml',
+    );
+    final File provider = File(
+      'android/app/src/main/kotlin/app/creamtask/app/TaskWidgetProvider.kt',
+    );
+
+    expect(info.existsSync(), isTrue);
+    expect(layout.existsSync(), isTrue);
+    expect(provider.existsSync(), isTrue);
+
+    final String infoXml = info.readAsStringSync();
+    expect(infoXml, contains('@layout/creamtask_widget'));
+    expect(infoXml, contains('updatePeriodMillis'));
+    expect(infoXml, contains('minWidth'));
+    expect(infoXml, contains('minHeight'));
+  });
 }

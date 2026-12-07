@@ -1,0 +1,91 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../database/app_database.dart';
+
+/// Publishes a compact task snapshot for the Android home-screen widget.
+///
+/// The widget itself is native and cannot open the Drift database safely while
+/// the Flutter engine is stopped. Instead the app writes a small JSON snapshot
+/// to [SharedPreferences] and asks the widget to re-render. Missing platform
+/// support is swallowed: the widget is optional and must never break task
+/// writes or unit tests.
+class HomeWidgetService {
+  static const MethodChannel _channel = MethodChannel('creamtask/widget');
+
+  /// Stored as `flutter.creamtask.widget_tasks` on Android.
+  static const String prefsKey = 'creamtask.widget_tasks';
+
+  /// Keeps the preference file small even for very large task lists.
+  static const int maxTasks = 100;
+
+  /// Only tasks in this window can appear on the widget. It also keeps old
+  /// overdue tasks from crowding today out of [maxTasks].
+  static const int snapshotWindowDays = 30;
+
+  /// Pending native action for the launcher "+" button.
+  static const String addTaskAction = 'add_task';
+
+  /// Snapshot ordered by due time so the native side can filter "today"
+  /// without another sort.
+  static String encodeSnapshot(List<Task> tasks, {DateTime? now}) {
+    final DateTime reference = now ?? DateTime.now();
+    final DateTime start = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+    );
+    final DateTime end = start.add(const Duration(days: snapshotWindowDays));
+    final List<Task> ordered = tasks
+        .where(
+          (Task task) =>
+              !task.dueDate.isBefore(start) && task.dueDate.isBefore(end),
+        )
+        .toList()
+      ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
+    final List<Map<String, Object?>> payload = ordered
+        .take(maxTasks)
+        .map(
+          (Task task) => <String, Object?>{
+            'id': task.id,
+            'title': task.title,
+            'due': task.dueDate.millisecondsSinceEpoch,
+            'done': task.isCompleted,
+          },
+        )
+        .toList(growable: false);
+    return jsonEncode(payload);
+  }
+
+  Future<void> sync(List<Task> tasks) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(prefsKey, encodeSnapshot(tasks));
+      await _channel.invokeMethod<void>('update');
+    } on Object {
+      // Optional surface: no widget, no plugin, or a test binding.
+    }
+  }
+
+  /// Returns `add_task` once when the launcher "+" button launched the app.
+  Future<String?> consumeLaunchAction() async {
+    try {
+      return await _channel.invokeMethod<String>('getPendingAction');
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Handles a "+" tap that happens while the app is already running. A cold
+  /// start has no live channel yet, so [consumeLaunchAction] covers that case.
+  void listenForAddTask(void Function()? onAddTask) {
+    _channel.setMethodCallHandler((MethodCall call) async {
+      if (call.method == 'addTask') {
+        onAddTask?.call();
+      }
+      return null;
+    });
+  }
+}
