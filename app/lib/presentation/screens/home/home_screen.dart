@@ -661,6 +661,22 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Tooltip(
+          message: 'Priority matrix',
+          child: Semantics(
+            button: true,
+            label: 'Open priority matrix',
+            child: IconButton(
+              tooltip: 'Priority matrix',
+              onPressed: () => context.push(AppRoutes.matrix),
+              icon: Icon(
+                Symbols.grid_view,
+                color: palette.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Tooltip(
           message: 'Search tasks',
           child: Semantics(
             button: true,
