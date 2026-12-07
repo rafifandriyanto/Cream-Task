@@ -165,14 +165,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ref.invalidate(tasksForSelectedDayProvider);
             ref.invalidate(allTasksProvider);
           },
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageMargin,
-              AppSpacing.md,
-              AppSpacing.pageMargin,
-              AppSpacing.section,
-            ),
-            children: [
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageMargin,
+                  AppSpacing.md,
+                  AppSpacing.pageMargin,
+                  AppSpacing.section,
+                ),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
               _Header(
                 name: _firstName(user, localName),
                 pendingCount: pendingCount,
@@ -199,16 +202,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
-                  Icon(
-                    Symbols.calendar_today,
-                    size: 16,
-                    color: palette.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    formatMonthYear(selected),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: palette.onSurface,
+                  Tooltip(
+                    message: 'Open calendar',
+                    child: Semantics(
+                      button: true,
+                      label: 'Open calendar, ${formatMonthYear(selected)}',
+                      child: InkWell(
+                        borderRadius: AppRadii.mdAll,
+                        onTap: () => context.push(AppRoutes.calendar),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Symbols.calendar_today,
+                                size: 16,
+                                color: palette.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                formatMonthYear(selected),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: palette.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   const Spacer(),
@@ -346,14 +368,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _MilestoneList(milestones: milestones),
-              ],
-            ],
+               ],
+             ]),
+            ),
           ),
-        ),
+        ],
       ),
-    );
+    ),
+   ),
+  );
   }
-
   static String _firstName(AppUser? user, String localDisplayName) {
     final String? signedInName = user?.displayName?.trim();
     final String candidate = (signedInName != null && signedInName.isNotEmpty)
