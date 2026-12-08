@@ -321,7 +321,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               authControllerProvider.notifier,
                                             )
                                             .signInWithGoogle(),
-                                  icon: const Icon(Symbols.login, size: 20),
+                                  icon: Image.asset(
+                                    'assets/images/google_g.png',
+                                    width: 20,
+                                    height: 20,
+                                    filterQuality: FilterQuality.high,
+                                  ),
                                   label: Text(
                                     context.tr(
                                       'Continue with Google',

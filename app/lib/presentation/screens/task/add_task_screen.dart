@@ -544,6 +544,9 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: AppSpacing.sm,
+                            // Five pills wrap to a second row on phones; without
+                            // runSpacing "Bulanan"/"Monthly" touches the row above.
+                            runSpacing: AppSpacing.sm,
                             children: RecurrenceRule.values.map((
                               RecurrenceRule value,
                             ) {

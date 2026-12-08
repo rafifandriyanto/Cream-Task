@@ -21,6 +21,11 @@ class FocusTimerState {
   bool get isDefault =>
       remainingSeconds == totalSeconds && !running && activeTaskId == null;
 
+  /// Elapsed part of a session that is still open (running or paused). The
+  /// focus widget adds this so its minute counter moves during a Pomodoro.
+  int get inProgressSeconds =>
+      activeTaskId == null ? 0 : totalSeconds - remainingSeconds;
+
   String get formatted {
     final int minutes = remainingSeconds ~/ 60;
     final int seconds = remainingSeconds % 60;
@@ -85,9 +90,7 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
       return;
     }
     if (state.remainingSeconds == 0) {
-      state = state.copyWith(
-        remainingSeconds: FocusTimerState.totalSeconds,
-      );
+      state = state.copyWith(remainingSeconds: FocusTimerState.totalSeconds);
       if (_activeTaskId != null) {
         _sessionStartedAt = DateTime.now();
       }
@@ -107,18 +110,14 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
           endedAt: DateTime.now(),
           durationSeconds: FocusTimerState.totalSeconds,
         );
-        state = FocusTimerState(
-          remainingSeconds: 0,
-          running: false,
-        );
+        state = FocusTimerState(remainingSeconds: 0, running: false);
       }
     });
     state = state.copyWith(running: true);
   }
 
   void reset() {
-    final int elapsed =
-        FocusTimerState.totalSeconds - state.remainingSeconds;
+    final int elapsed = FocusTimerState.totalSeconds - state.remainingSeconds;
     if (_activeTaskId != null && elapsed > 0) {
       _finishActiveSession(
         completed: state.remainingSeconds == 0,
@@ -146,7 +145,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
     if (taskId == null || startedAt == null) {
       return;
     }
-    final int duration = durationSeconds ??
+    final int duration =
+        durationSeconds ??
         (FocusTimerState.totalSeconds - state.remainingSeconds);
     if (duration <= 0) {
       _activeTaskId = null;
@@ -170,7 +170,7 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
   }
 }
 
-final NotifierProvider<FocusTimerNotifier, FocusTimerState>
-    focusTimerProvider = NotifierProvider<FocusTimerNotifier, FocusTimerState>(
-  FocusTimerNotifier.new,
-);
+final NotifierProvider<FocusTimerNotifier, FocusTimerState> focusTimerProvider =
+    NotifierProvider<FocusTimerNotifier, FocusTimerState>(
+      FocusTimerNotifier.new,
+    );

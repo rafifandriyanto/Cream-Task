@@ -21,6 +21,21 @@ class _SignedOutAuth extends AuthController {
   AuthState build() => const AuthState();
 }
 
+class _SignedInAuth extends AuthController {
+  int signOutCalls = 0;
+
+  @override
+  AuthState build() => const AuthState(
+    user: AppUser(uid: 'u1', email: 'user@example.com', displayName: 'Mie'),
+  );
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+    state = const AuthState();
+  }
+}
+
 class _DeniedNotifications extends NotificationService {
   int requests = 0;
 
@@ -137,6 +152,48 @@ void main() {
     await tester.pump();
 
     expect(container.read(appSettingsProvider).themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('SettingsScreen logout card confirms and signs out', (
+    WidgetTester tester,
+  ) async {
+    final _SignedInAuth auth = _SignedInAuth();
+    final ProviderContainer container = ProviderContainer(
+      overrides: [authControllerProvider.overrideWith(() => auth)],
+    );
+    addTearDown(container.dispose);
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('en'),
+          home: const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.text('Log Out'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log Out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log out?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Log Out'));
+    await tester.pumpAndSettle();
+
+    expect(auth.signOutCalls, 1);
+    expect(find.text('Log out?'), findsNothing);
   });
 
   testWidgets(

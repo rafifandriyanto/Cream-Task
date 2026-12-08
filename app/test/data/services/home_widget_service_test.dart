@@ -183,6 +183,26 @@ void main() {
     expect(json['updatedAt'], now.millisecondsSinceEpoch);
   });
 
+  test('focus snapshot includes the open session elapsed time', () {
+    final DateTime now = DateTime(2026, 12, 9, 12);
+    final Map<String, dynamic> json = jsonDecode(
+      HomeWidgetService.encodeFocusStats(
+        <FocusSession>[
+          buildFocus(
+            id: 'today',
+            startedAt: DateTime(2026, 12, 9, 9),
+            durationSeconds: 25 * 60,
+          ),
+        ],
+        now: now,
+        activeSeconds: 5 * 60,
+      ),
+    ) as Map<String, dynamic>;
+
+    expect(json['todayMinutes'], 30);
+    expect(json['weekMinutes'], 30);
+  });
+
   test('focus sync stores the snapshot and refreshes widgets', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final List<MethodCall> calls = <MethodCall>[];

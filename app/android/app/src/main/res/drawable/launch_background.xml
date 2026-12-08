@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Solid launch background only: the old centred logo looked cropped on some
+     aspect ratios. The app now draws its first frame immediately. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/ic_launcher_background" />
-    <item android:gravity="center">
-        <bitmap android:src="@drawable/ic_launcher_foreground" android:gravity="center" />
-    </item>
-</layer-list>
+</layer-list>

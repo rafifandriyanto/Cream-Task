@@ -21,7 +21,7 @@ import 'data/services/home_widget_service.dart';
 import 'data/services/notification_actions.dart';
 import 'data/services/notification_service.dart';
 import 'presentation/providers/app_providers.dart';
-import 'presentation/widgets/cream_task_splash_screen.dart';
+import 'presentation/providers/focus_timer_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,9 +33,7 @@ Future<void> main() async {
   final AppSettings initialSettings = await initialSettingsFuture;
 
   final ProviderContainer container = ProviderContainer(
-    overrides: [
-      initialAppSettingsProvider.overrideWithValue(initialSettings),
-    ],
+    overrides: [initialAppSettingsProvider.overrideWithValue(initialSettings)],
   );
   final NotificationService notifications = container.read(
     notificationServiceProvider,
@@ -170,10 +168,13 @@ class CreamTaskApp extends ConsumerStatefulWidget {
 
 class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     with WidgetsBindingObserver {
-  bool _splashDone = false;
   Timer? _refreshTimer;
   ProviderSubscription<AsyncValue<List<Task>>>? _tasksSubscription;
   ProviderSubscription<AsyncValue<List<FocusSession>>>? _focusSubscription;
+  ProviderSubscription<FocusTimerState>? _focusTimerSubscription;
+  List<FocusSession> _focusSessions = const <FocusSession>[];
+  bool _focusSessionsLoaded = false;
+  String? _lastFocusKey;
 
   @override
   void initState() {
@@ -191,27 +192,39 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     );
     _focusSubscription = ref.listenManual<AsyncValue<List<FocusSession>>>(
       focusSessionsProvider,
-      (AsyncValue<List<FocusSession>>? previous, AsyncValue<List<FocusSession>> next) {
+      (
+        AsyncValue<List<FocusSession>>? previous,
+        AsyncValue<List<FocusSession>> next,
+      ) {
         final List<FocusSession>? sessions = next.value;
         if (sessions != null) {
-          ref.read(homeWidgetServiceProvider).syncFocusStats(sessions);
+          _focusSessions = sessions;
+          _focusSessionsLoaded = true;
+          _syncFocusWidget(force: true);
         }
       },
       fireImmediately: true,
     );
-    ref
-        .read(homeWidgetServiceProvider)
-        .listenForAddTask(() {
-          if (mounted) {
-            ref.read(appRouterProvider).push(AppRoutes.taskNew);
-          }
-        });
+    // Tick the widget while a Pomodoro runs. Writing every second would be
+    // wasteful, so _syncFocusWidget compares the displayed minute totals.
+    _focusTimerSubscription = ref.listenManual<FocusTimerState>(
+      focusTimerProvider,
+      (FocusTimerState? previous, FocusTimerState next) {
+        _syncFocusWidget();
+      },
+    );
+    ref.read(homeWidgetServiceProvider).listenForAddTask(() {
+      if (mounted) {
+        ref.read(appRouterProvider).push(AppRoutes.taskNew);
+      }
+    });
   }
 
   @override
   void dispose() {
     _tasksSubscription?.close();
     _focusSubscription?.close();
+    _focusTimerSubscription?.close();
     _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -222,7 +235,30 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     if (state == AppLifecycleState.resumed) {
       _refreshDatabaseViews();
       _handleWidgetLaunchAction();
+      // Countdown/focus labels age while the app is in the background.
+      _syncFocusWidget(force: true);
     }
+  }
+
+  /// Publishes focus totals, including the elapsed part of a running session.
+  /// Only writes when the displayed minute values change (or when forced), so
+  /// a 1-second Pomodoro timer does not hammer SharedPreferences.
+  void _syncFocusWidget({bool force = false}) {
+    if (!_focusSessionsLoaded) {
+      return;
+    }
+    final FocusTimerState timer = ref.read(focusTimerProvider);
+    final String key = HomeWidgetService.focusMinuteKey(
+      _focusSessions,
+      activeSeconds: timer.inProgressSeconds,
+    );
+    if (!force && key == _lastFocusKey) {
+      return;
+    }
+    _lastFocusKey = key;
+    ref
+        .read(homeWidgetServiceProvider)
+        .syncFocusStats(_focusSessions, activeSeconds: timer.inProgressSeconds);
   }
 
   /// The launcher "+" button may arrive while the app is paused, so consume it
@@ -244,10 +280,7 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
   void _refreshDatabaseViews() {
     _invalidateDataProviders();
     _refreshTimer?.cancel();
-    _refreshTimer = Timer(
-      const Duration(seconds: 2),
-      _invalidateDataProviders,
-    );
+    _refreshTimer = Timer(const Duration(seconds: 2), _invalidateDataProviders);
   }
 
   void _invalidateDataProviders() {
@@ -295,26 +328,15 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
             MediaQuery.platformBrightnessOf(context) == Brightness.dark,
         };
         final AppPalette palette = isDark ? AppPalette.dark : AppPalette.light;
-        return Stack(
-          children: <Widget>[
-            ColoredBox(
-              color: palette.surface,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 640),
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              ),
+        // No in-app splash overlay: go straight to the router's first screen.
+        return ColoredBox(
+          color: palette.surface,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: child ?? const SizedBox.shrink(),
             ),
-            if (!_splashDone)
-              CreamTaskSplashScreen(
-                onAnimationComplete: () {
-                  if (mounted) {
-                    setState(() => _splashDone = true);
-                  }
-                },
-              ),
-          ],
+          ),
         );
       },
     );

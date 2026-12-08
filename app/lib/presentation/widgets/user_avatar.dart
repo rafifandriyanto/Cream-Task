@@ -106,25 +106,22 @@ Future<void> showLogoutConfirmDialog(
           ),
         ),
         actions: [
-          // Keep the two actions on a single horizontal row so they never
-          // stack vertically (which read as an awkward, top-heavy layout).
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(context.tr('Cancel', 'Batal')),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: palette.danger,
-                  foregroundColor: palette.onDanger,
-                ),
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(context.tr('Log Out', 'Keluar')),
-              ),
-            ],
+          // Buttons get an explicit finite minimum width: the global button
+          // theme uses Size.fromHeight (infinite width), which is invalid
+          // inside a Row/OverflowBar and made this dialog fail to lay out.
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.tr('Cancel', 'Batal')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(64, 48),
+              backgroundColor: palette.danger,
+              foregroundColor: palette.onDanger,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.tr('Log Out', 'Keluar')),
           ),
         ],
       );

@@ -68,6 +68,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo.jpg
+    - assets/images/google_g.png
   fonts:
     - family: RedHatDisplay
       fonts:

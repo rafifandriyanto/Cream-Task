@@ -70,7 +70,7 @@
         <receiver
             android:name=".TaskWidgetProvider"
             android:exported="false"
-            android:label="CreamTask">
+            android:label="@string/widget_label_tasks">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
@@ -82,7 +82,7 @@
         <receiver
             android:name=".FocusWidgetProvider"
             android:exported="false"
-            android:label="CreamTask">
+            android:label="@string/widget_label_focus">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
@@ -94,7 +94,7 @@
         <receiver
             android:name=".CountdownWidgetProvider"
             android:exported="false"
-            android:label="CreamTask">
+            android:label="@string/widget_label_countdown">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>

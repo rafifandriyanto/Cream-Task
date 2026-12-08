@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_title">Today</string>
+    <string name="widget_title">Today\'s tasks</string>
     <string name="widget_empty">No tasks today</string>
     <string name="widget_add">Add task</string>
     <string name="widget_more">+%1$d more</string>
     <string name="widget_description">Today tasks and quick add</string>
+    <string name="widget_label_tasks">CreamTask · Tasks</string>
+    <string name="widget_label_focus">CreamTask · Focus</string>
+    <string name="widget_label_countdown">CreamTask · Countdown</string>
     <string name="focus_widget_title">Focus</string>
     <string name="focus_widget_today">Today</string>
     <string name="focus_widget_week">This week</string>
     <string name="focus_widget_minutes">%1$d min</string>
     <string name="focus_widget_empty">No focus sessions yet</string>
     <string name="focus_widget_description">Today and this week focus time</string>
-    <string name="countdown_widget_title">Deadline</string>
+    <string name="countdown_widget_title">Countdown</string>
     <string name="countdown_widget_empty">No upcoming deadline</string>
     <string name="countdown_widget_due_now">Due now</string>
     <string name="countdown_widget_minutes">%1$dm</string>

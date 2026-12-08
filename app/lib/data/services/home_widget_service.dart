@@ -42,13 +42,14 @@ class HomeWidgetService {
       reference.day,
     );
     final DateTime end = start.add(const Duration(days: snapshotWindowDays));
-    final List<Task> ordered = tasks
-        .where(
-          (Task task) =>
-              !task.dueDate.isBefore(start) && task.dueDate.isBefore(end),
-        )
-        .toList()
-      ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
+    final List<Task> ordered =
+        tasks
+            .where(
+              (Task task) =>
+                  !task.dueDate.isBefore(start) && task.dueDate.isBefore(end),
+            )
+            .toList()
+          ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
     final List<Map<String, Object?>> payload = ordered
         .take(maxTasks)
         .map(
@@ -73,10 +74,13 @@ class HomeWidgetService {
     }
   }
 
-  /// Compact focus totals for the native focus-stats widget.
-  static String encodeFocusStats(
+  /// Minutes shown by the focus widget. [activeSeconds] is the elapsed part of
+  /// a session that is still open, so the widget ticks during a Pomodoro
+  /// instead of jumping only when the session is saved.
+  static (int today, int week) focusMinutes(
     List<FocusSession> sessions, {
     DateTime? now,
+    int activeSeconds = 0,
   }) {
     final DateTime reference = now ?? DateTime.now();
     final DateTime today = DateTime(
@@ -87,8 +91,8 @@ class HomeWidgetService {
     final DateTime weekStart = today.subtract(
       Duration(days: today.weekday - DateTime.monday),
     );
-    int todaySeconds = 0;
-    int weekSeconds = 0;
+    int todaySeconds = activeSeconds;
+    int weekSeconds = activeSeconds;
     for (final FocusSession session in sessions) {
       if (session.startedAt.isBefore(weekStart)) {
         continue;
@@ -98,9 +102,38 @@ class HomeWidgetService {
         todaySeconds += session.durationSeconds;
       }
     }
+    return (todaySeconds ~/ 60, weekSeconds ~/ 60);
+  }
+
+  /// Stable key used to avoid rewriting prefs on every timer tick.
+  static String focusMinuteKey(
+    List<FocusSession> sessions, {
+    DateTime? now,
+    int activeSeconds = 0,
+  }) {
+    final (int today, int week) = focusMinutes(
+      sessions,
+      now: now,
+      activeSeconds: activeSeconds,
+    );
+    return '$today:$week';
+  }
+
+  /// Compact focus totals for the native focus-stats widget.
+  static String encodeFocusStats(
+    List<FocusSession> sessions, {
+    DateTime? now,
+    int activeSeconds = 0,
+  }) {
+    final DateTime reference = now ?? DateTime.now();
+    final (int today, int week) = focusMinutes(
+      sessions,
+      now: reference,
+      activeSeconds: activeSeconds,
+    );
     return jsonEncode(<String, Object?>{
-      'todayMinutes': todaySeconds ~/ 60,
-      'weekMinutes': weekSeconds ~/ 60,
+      'todayMinutes': today,
+      'weekMinutes': week,
       'updatedAt': reference.millisecondsSinceEpoch,
     });
   }
@@ -148,10 +181,16 @@ class HomeWidgetService {
     return AppLanguage.tr('${days}d ${hours}h', '${days}h ${hours}j');
   }
 
-  Future<void> syncFocusStats(List<FocusSession> sessions) async {
+  Future<void> syncFocusStats(
+    List<FocusSession> sessions, {
+    int activeSeconds = 0,
+  }) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setString(focusPrefsKey, encodeFocusStats(sessions));
+      await prefs.setString(
+        focusPrefsKey,
+        encodeFocusStats(sessions, activeSeconds: activeSeconds),
+      );
       await _channel.invokeMethod<void>('update');
     } on Object {
       // Optional surface: no widget, no plugin, or a test binding.

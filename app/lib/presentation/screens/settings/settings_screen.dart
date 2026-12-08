@@ -237,7 +237,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             AppSpacing.pageMargin,
             AppSpacing.xl,
             AppSpacing.pageMargin,
-            AppSpacing.section,
+            // Leave room below the last card so Log Out can scroll clear of
+            // the bottom bar / gesture area.
+            AppSpacing.section + AppSpacing.md,
           ),
           children: [
             Text(
@@ -416,6 +418,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             else if (firebaseConfigured)
               _ActionCardButton(
                 icon: Symbols.login,
+                leading: Image.asset(
+                  'assets/images/google_g.png',
+                  width: 20,
+                  height: 20,
+                  filterQuality: FilterQuality.high,
+                ),
                 label: context.tr('Sign in with Google', 'Masuk dengan Google'),
                 color: palette.onPrimarySoft,
                 onTap: () => context.push(AppRoutes.login),
@@ -680,9 +688,11 @@ class _ActionCardButton extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.leading,
   });
 
   final IconData icon;
+  final Widget? leading;
   final String label;
   final Color color;
   final VoidCallback onTap;
@@ -692,29 +702,23 @@ class _ActionCardButton extends StatelessWidget {
     final AppPalette palette = context.palette;
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: palette.surfaceCard,
-      borderRadius: AppRadii.lgAll,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.lgAll,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md + 2,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: AppRadii.lgAll,
-            border: Border.all(color: palette.outlineCard),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: color),
-              const SizedBox(width: AppSpacing.sm),
-              Text(label, style: textTheme.titleMedium?.copyWith(color: color)),
-            ],
-          ),
+    // A standard button instead of a bare InkWell card: it keeps a guaranteed
+    // 48dp+ hit target and works with screen readers and gesture navigation.
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        icon: leading ?? Icon(icon, size: 20),
+        label: Text(
+          label,
+          style: textTheme.titleMedium?.copyWith(color: color),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          backgroundColor: palette.surfaceCard,
+          minimumSize: const Size(64, 52),
+          side: BorderSide(color: palette.outlineCard),
+          shape: RoundedRectangleBorder(borderRadius: AppRadii.lgAll),
         ),
       ),
     );

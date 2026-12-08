@@ -25,14 +25,14 @@ Terakhir diverifikasi: **2026-12-08**
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
-- `flutter test -j 1` → `144 tests passed`
+- `flutter test -j 1` → `146 tests passed`
 - `flutter build apk --debug` → **berhasil** (2026-12-08) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (debug memang besar karena `kernel_blob.bin` + 3 ABI).
 - `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **25,2 MB**, armeabi-v7a **23,4 MB**, x86_64 **26,5 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
 - Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki. **Send Test Notification** juga diverifikasi ulang di HP: notifikasi muncul dan `dumpsys notification` membaca sound custom `content://media/...`.
 - Uji UI/UX: pill shrink-wrap, ripple konsisten (`TapRipple`), bottom nav label teks Material 3, cap lebar konten 640dp, Reduce Motion (`AppDurations.resolve`), DateStrip menyesuaikan text scaler (clamp 1–1.8), TaskCard tanpa `IntrinsicHeight`.
 - Bilingual Indonesia/Inggris (default Indonesia, toggle di Settings) untuk seluruh layar, error auth, toast, notifikasi, dan pratinjau heads-up; widget Android memakai `values-in` (mengikuti locale sistem, bukan toggle in-app).
-- Splash animasi CreamTask (logo C/checkmark/dot, ±1,4 s, Reduce Motion aware), login editorial warm, entrance Home, press-scale quick add, dan fade ikon empty state.
+- Startup langsung ke Home tanpa animasi splash overlay (hanya launch screen native solid), login editorial warm, entrance Home, press-scale quick add, dan fade ikon empty state.
 - Kontras token semua pasangan ≥4.5:1; profile cold start 1751–2142 ms; hot start 118 ms (build release sebelumnya; build 2026-12-08 belum diukur ulang karena perangkat tidak tersambung).
 - Screenshot runtime tersimpan di `docs/screenshots/*_real.png` (mode gelap).
 
@@ -85,7 +85,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] `TaskRepository`: CRUD, complete/undo, pencatatan completion sekali per task, clone recurrence, subtask
 - [x] `StatsRepository`: total completion + streak (tanpa XP/level)
 - [x] `LocalAiParser` offline (Indonesia + Inggris): tanggal, jam, prioritas, kategori, recurrence, reminder
-- [x] 144 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak, recurring advanced (`weeklyDays`/`monthly`), widget countdown/focus snapshot, dan bilingual login
+- [x] 146 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak, recurring advanced (`weeklyDays`/`monthly`), widget countdown/focus snapshot (termasuk sesi fokus berjalan), logout dialog, dan bilingual login
 
 ### Layar Inti (Fase 3)
 - [x] Provider Riverpod: database, repository, tanggal terpilih, tasks, stats, kategori, subtask

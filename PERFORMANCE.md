@@ -201,9 +201,9 @@ ritme yang sama, bukan animasi acak per widget.
 - **Empty state**: ikon fade + scale 0.92 → 1 (240 ms), statis saat Reduce Motion.
 
 ### Momen masuk layar
-- **Splash**: overlay `CreamTaskSplashScreen` ±1,4 s — arc C, checkmark, dot,
-  wordmark; menutup ke app tanpa menambah startup blocking. Reduce Motion:
-  statis 500 ms.
+- **Startup**: tidak ada overlay splash Flutter. Setelah frame pertama, app
+  langsung menampilkan rute awal (Home) sehingga tidak ada ±1,4 s tambahan
+  sebelum konten. Launch screen native hanya warna cream solid.
 - **Login**: tiga blok masuk berurutan (0/80/160 ms) dengan fade + slide 12 px,
   total ≤420 ms.
 - **Home**: stagger fade/translate untuk maksimal 6 kartu pertama; kartu
@@ -312,11 +312,11 @@ PUB_CACHE=D:\pub-cache; jalankan dari folder app/.
 | Item | Status |
 |---|---|
 | `flutter analyze` | bersih |
-| `flutter test -j 1` | 144 passed |
+| `flutter test -j 1` | 146 passed |
 | Build debug | berhasil (2026-12-08) |
 | Build release split | berhasil: arm64 **25,2 MB**, armv7 **23,4 MB**, x86_64 **26,5 MB** |
 | Cold start release terbaru | 497–840 ms cold, 77–109 ms hot (arm64 release sebelumnya; build 2026-12-08 belum diukur ulang) |
-| Animasi baru di HP | entrance review, bottom nav, check task terverifikasi; splash/login/Home stagger/quick add/empty state belum dicek di HP pada sesi 2026-12-08 |
+| Animasi baru di HP | entrance review, bottom nav, check task terverifikasi; login/Home stagger/quick add/empty state belum dicek di HP pada sesi 2026-12-08 |
 | Release startup icon | diperbaiki: `@drawable/ic_notification` dipertahankan via `res/raw/keep.xml`; `main.dart` tidak lagi crash jika init gagal |
 
 Jangan menganggap item di atas selesai hanya karena dokumen ini ada.

@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_title">Hari ini</string>
+    <string name="widget_title">Tugas hari ini</string>
     <string name="widget_empty">Belum ada tugas hari ini</string>
     <string name="widget_add">Tambah tugas</string>
     <string name="widget_more">+%1$d lagi</string>
     <string name="widget_description">Tugas hari ini dan tambah cepat</string>
+    <string name="widget_label_tasks">CreamTask · Tugas</string>
+    <string name="widget_label_focus">CreamTask · Fokus</string>
+    <string name="widget_label_countdown">CreamTask · Hitung mundur</string>
     <string name="focus_widget_title">Fokus</string>
     <string name="focus_widget_today">Hari ini</string>
     <string name="focus_widget_week">Minggu ini</string>
     <string name="focus_widget_minutes">%1$d mnt</string>
     <string name="focus_widget_empty">Belum ada sesi fokus</string>
     <string name="focus_widget_description">Waktu fokus hari ini dan minggu ini</string>
-    <string name="countdown_widget_title">Deadline</string>
+    <string name="countdown_widget_title">Hitung mundur</string>
     <string name="countdown_widget_empty">Tidak ada deadline</string>
     <string name="countdown_widget_due_now">Jatuh tempo</string>
     <string name="countdown_widget_minutes">%1$dm</string>
