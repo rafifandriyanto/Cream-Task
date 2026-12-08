@@ -9,10 +9,7 @@ import 'package:app/presentation/providers/app_providers.dart';
 import 'package:app/presentation/providers/auth_provider.dart';
 import 'package:app/presentation/screens/home/home_screen.dart';
 
-const StatsSnapshot emptyStats = StatsSnapshot(
-  totalCompleted: 0,
-  streak: 0,
-);
+const StatsSnapshot emptyStats = StatsSnapshot(totalCompleted: 0, streak: 0);
 
 const Category study = Category(
   id: 'cat-study',
@@ -36,6 +33,8 @@ Task buildTask({
     isCompleted: false,
     xpAwarded: false,
     recurrenceRule: 0,
+    recurrenceDays: 0,
+    recurrenceMonthDay: 0,
     createdAt: DateTime.now(),
     sortIndex: 0,
   );
@@ -72,12 +71,11 @@ Widget buildHome({
       ),
       authControllerProvider.overrideWith(_SignedOutAuthController.new),
       if (selectedDate != null)
-        selectedDateProvider.overrideWith(() => _FixedSelectedDate(selectedDate)),
+        selectedDateProvider.overrideWith(
+          () => _FixedSelectedDate(selectedDate),
+        ),
     ],
-    child: MaterialApp(
-      theme: AppTheme.light,
-      home: const HomeScreen(),
-    ),
+    child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
   );
 }
 
@@ -160,7 +158,9 @@ void main() {
     final Finder tooltips = find.byTooltip('Open weekly review');
     expect(tooltips, findsAtLeastNWidgets(1));
     for (final Element element in tooltips.evaluate()) {
-      final Size size = tester.getSize(find.byElementPredicate((Element e) => e == element));
+      final Size size = tester.getSize(
+        find.byElementPredicate((Element e) => e == element),
+      );
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));
     }
@@ -186,16 +186,16 @@ void main() {
             (Ref ref) => Stream<StatsSnapshot>.value(emptyStats),
           ),
           subtasksProvider.overrideWith(
-            (Ref ref, String id) => Stream<List<Subtask>>.value(const <Subtask>[]),
+            (Ref ref, String id) =>
+                Stream<List<Subtask>>.value(const <Subtask>[]),
           ),
           authControllerProvider.overrideWith(_SignedOutAuthController.new),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
           builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: const TextScaler.linear(1.3),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
           home: const HomeScreen(),

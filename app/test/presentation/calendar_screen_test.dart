@@ -29,6 +29,8 @@ Task buildTask({
     isCompleted: isCompleted,
     xpAwarded: false,
     recurrenceRule: 0,
+    recurrenceDays: 0,
+    recurrenceMonthDay: 0,
     createdAt: DateTime(2026, 12, 1),
     sortIndex: 0,
   );
@@ -54,12 +56,11 @@ Widget buildCalendar({
         (Ref ref, String id) => Stream<List<Subtask>>.value(const <Subtask>[]),
       ),
       if (selectedDate != null)
-        selectedDateProvider.overrideWith(() => _FixedSelectedDate(selectedDate)),
+        selectedDateProvider.overrideWith(
+          () => _FixedSelectedDate(selectedDate),
+        ),
     ],
-    child: MaterialApp(
-      theme: AppTheme.light,
-      home: const CalendarScreen(),
-    ),
+    child: MaterialApp(theme: AppTheme.light, home: const CalendarScreen()),
   );
 }
 
@@ -140,9 +141,7 @@ void main() {
     WidgetTester tester,
   ) async {
     usePhoneViewport(tester);
-    await tester.pumpWidget(
-      buildCalendar(selectedDate: DateTime(2026, 12, 7)),
-    );
+    await tester.pumpWidget(buildCalendar(selectedDate: DateTime(2026, 12, 7)));
     await tester.pump();
 
     expect(find.text('Nothing scheduled'), findsOneWidget);
@@ -153,13 +152,13 @@ void main() {
     WidgetTester tester,
   ) async {
     usePhoneViewport(tester);
-    await tester.pumpWidget(
-      buildCalendar(selectedDate: DateTime(2026, 12, 7)),
-    );
+    await tester.pumpWidget(buildCalendar(selectedDate: DateTime(2026, 12, 7)));
     await tester.pump();
 
-    expect(tester.getSize(find.byTooltip('Next month')).width,
-        greaterThanOrEqualTo(48));
+    expect(
+      tester.getSize(find.byTooltip('Next month')).width,
+      greaterThanOrEqualTo(48),
+    );
     await tester.tap(find.byTooltip('Next month'));
     await tester.pump();
 
@@ -200,9 +199,8 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: const TextScaler.linear(1.3),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
           home: const CalendarScreen(),

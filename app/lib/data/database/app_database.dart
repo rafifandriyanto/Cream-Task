@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
@@ -49,6 +49,10 @@ class AppDatabase extends _$AppDatabase {
         if (from < 4) {
           await migrator.createTable(habits);
           await migrator.createTable(habitEntries);
+        }
+        if (from < 5) {
+          await migrator.addColumn(tasks, tasks.recurrenceDays);
+          await migrator.addColumn(tasks, tasks.recurrenceMonthDay);
         }
       },
     );

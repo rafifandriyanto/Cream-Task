@@ -666,6 +666,8 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
       RecurrenceRule.none => AppLanguage.tr('Never', 'Tidak pernah'),
       RecurrenceRule.daily => AppLanguage.tr('Daily', 'Harian'),
       RecurrenceRule.weekly => AppLanguage.tr('Weekly', 'Mingguan'),
+      RecurrenceRule.weeklyDays => AppLanguage.tr('Custom days', 'Hari tertentu'),
+      RecurrenceRule.monthly => AppLanguage.tr('Monthly', 'Bulanan'),
     };
   }
 }

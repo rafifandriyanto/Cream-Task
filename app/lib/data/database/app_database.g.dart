@@ -385,6 +385,29 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _recurrenceDaysMeta = const VerificationMeta(
+    'recurrenceDays',
+  );
+  @override
+  late final GeneratedColumn<int> recurrenceDays = GeneratedColumn<int>(
+    'recurrence_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _recurrenceMonthDayMeta =
+      const VerificationMeta('recurrenceMonthDay');
+  @override
+  late final GeneratedColumn<int> recurrenceMonthDay = GeneratedColumn<int>(
+    'recurrence_month_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _reminderOffsetMinutesMeta =
       const VerificationMeta('reminderOffsetMinutes');
   @override
@@ -450,6 +473,8 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     isCompleted,
     xpAwarded,
     recurrenceRule,
+    recurrenceDays,
+    recurrenceMonthDay,
     reminderOffsetMinutes,
     createdAt,
     completedAt,
@@ -540,6 +565,24 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('recurrence_days')) {
+      context.handle(
+        _recurrenceDaysMeta,
+        recurrenceDays.isAcceptableOrUnknown(
+          data['recurrence_days']!,
+          _recurrenceDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recurrence_month_day')) {
+      context.handle(
+        _recurrenceMonthDayMeta,
+        recurrenceMonthDay.isAcceptableOrUnknown(
+          data['recurrence_month_day']!,
+          _recurrenceMonthDayMeta,
+        ),
+      );
+    }
     if (data.containsKey('reminder_offset_minutes')) {
       context.handle(
         _reminderOffsetMinutesMeta,
@@ -627,6 +670,14 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.int,
         data['${effectivePrefix}recurrence_rule'],
       )!,
+      recurrenceDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recurrence_days'],
+      )!,
+      recurrenceMonthDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recurrence_month_day'],
+      )!,
       reminderOffsetMinutes: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}reminder_offset_minutes'],
@@ -667,6 +718,12 @@ class Task extends DataClass implements Insertable<Task> {
   final bool isCompleted;
   final bool xpAwarded;
   final int recurrenceRule;
+
+  /// Monday-first bitmask: Mon = 1, Tue = 2, ... Sun = 64.
+  final int recurrenceDays;
+
+  /// Day of month for monthly recurrence; 0 means unused.
+  final int recurrenceMonthDay;
   final int? reminderOffsetMinutes;
   final DateTime createdAt;
   final DateTime? completedAt;
@@ -683,6 +740,8 @@ class Task extends DataClass implements Insertable<Task> {
     required this.isCompleted,
     required this.xpAwarded,
     required this.recurrenceRule,
+    required this.recurrenceDays,
+    required this.recurrenceMonthDay,
     this.reminderOffsetMinutes,
     required this.createdAt,
     this.completedAt,
@@ -706,6 +765,8 @@ class Task extends DataClass implements Insertable<Task> {
     map['is_completed'] = Variable<bool>(isCompleted);
     map['xp_awarded'] = Variable<bool>(xpAwarded);
     map['recurrence_rule'] = Variable<int>(recurrenceRule);
+    map['recurrence_days'] = Variable<int>(recurrenceDays);
+    map['recurrence_month_day'] = Variable<int>(recurrenceMonthDay);
     if (!nullToAbsent || reminderOffsetMinutes != null) {
       map['reminder_offset_minutes'] = Variable<int>(reminderOffsetMinutes);
     }
@@ -736,6 +797,8 @@ class Task extends DataClass implements Insertable<Task> {
       isCompleted: Value(isCompleted),
       xpAwarded: Value(xpAwarded),
       recurrenceRule: Value(recurrenceRule),
+      recurrenceDays: Value(recurrenceDays),
+      recurrenceMonthDay: Value(recurrenceMonthDay),
       reminderOffsetMinutes: reminderOffsetMinutes == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderOffsetMinutes),
@@ -766,6 +829,8 @@ class Task extends DataClass implements Insertable<Task> {
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       xpAwarded: serializer.fromJson<bool>(json['xpAwarded']),
       recurrenceRule: serializer.fromJson<int>(json['recurrenceRule']),
+      recurrenceDays: serializer.fromJson<int>(json['recurrenceDays']),
+      recurrenceMonthDay: serializer.fromJson<int>(json['recurrenceMonthDay']),
       reminderOffsetMinutes: serializer.fromJson<int?>(
         json['reminderOffsetMinutes'],
       ),
@@ -789,6 +854,8 @@ class Task extends DataClass implements Insertable<Task> {
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'xpAwarded': serializer.toJson<bool>(xpAwarded),
       'recurrenceRule': serializer.toJson<int>(recurrenceRule),
+      'recurrenceDays': serializer.toJson<int>(recurrenceDays),
+      'recurrenceMonthDay': serializer.toJson<int>(recurrenceMonthDay),
       'reminderOffsetMinutes': serializer.toJson<int?>(reminderOffsetMinutes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
@@ -808,6 +875,8 @@ class Task extends DataClass implements Insertable<Task> {
     bool? isCompleted,
     bool? xpAwarded,
     int? recurrenceRule,
+    int? recurrenceDays,
+    int? recurrenceMonthDay,
     Value<int?> reminderOffsetMinutes = const Value.absent(),
     DateTime? createdAt,
     Value<DateTime?> completedAt = const Value.absent(),
@@ -824,6 +893,8 @@ class Task extends DataClass implements Insertable<Task> {
     isCompleted: isCompleted ?? this.isCompleted,
     xpAwarded: xpAwarded ?? this.xpAwarded,
     recurrenceRule: recurrenceRule ?? this.recurrenceRule,
+    recurrenceDays: recurrenceDays ?? this.recurrenceDays,
+    recurrenceMonthDay: recurrenceMonthDay ?? this.recurrenceMonthDay,
     reminderOffsetMinutes: reminderOffsetMinutes.present
         ? reminderOffsetMinutes.value
         : this.reminderOffsetMinutes,
@@ -852,6 +923,12 @@ class Task extends DataClass implements Insertable<Task> {
       recurrenceRule: data.recurrenceRule.present
           ? data.recurrenceRule.value
           : this.recurrenceRule,
+      recurrenceDays: data.recurrenceDays.present
+          ? data.recurrenceDays.value
+          : this.recurrenceDays,
+      recurrenceMonthDay: data.recurrenceMonthDay.present
+          ? data.recurrenceMonthDay.value
+          : this.recurrenceMonthDay,
       reminderOffsetMinutes: data.reminderOffsetMinutes.present
           ? data.reminderOffsetMinutes.value
           : this.reminderOffsetMinutes,
@@ -877,6 +954,8 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('isCompleted: $isCompleted, ')
           ..write('xpAwarded: $xpAwarded, ')
           ..write('recurrenceRule: $recurrenceRule, ')
+          ..write('recurrenceDays: $recurrenceDays, ')
+          ..write('recurrenceMonthDay: $recurrenceMonthDay, ')
           ..write('reminderOffsetMinutes: $reminderOffsetMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('completedAt: $completedAt, ')
@@ -898,6 +977,8 @@ class Task extends DataClass implements Insertable<Task> {
     isCompleted,
     xpAwarded,
     recurrenceRule,
+    recurrenceDays,
+    recurrenceMonthDay,
     reminderOffsetMinutes,
     createdAt,
     completedAt,
@@ -918,6 +999,8 @@ class Task extends DataClass implements Insertable<Task> {
           other.isCompleted == this.isCompleted &&
           other.xpAwarded == this.xpAwarded &&
           other.recurrenceRule == this.recurrenceRule &&
+          other.recurrenceDays == this.recurrenceDays &&
+          other.recurrenceMonthDay == this.recurrenceMonthDay &&
           other.reminderOffsetMinutes == this.reminderOffsetMinutes &&
           other.createdAt == this.createdAt &&
           other.completedAt == this.completedAt &&
@@ -936,6 +1019,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<bool> isCompleted;
   final Value<bool> xpAwarded;
   final Value<int> recurrenceRule;
+  final Value<int> recurrenceDays;
+  final Value<int> recurrenceMonthDay;
   final Value<int?> reminderOffsetMinutes;
   final Value<DateTime> createdAt;
   final Value<DateTime?> completedAt;
@@ -953,6 +1038,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.isCompleted = const Value.absent(),
     this.xpAwarded = const Value.absent(),
     this.recurrenceRule = const Value.absent(),
+    this.recurrenceDays = const Value.absent(),
+    this.recurrenceMonthDay = const Value.absent(),
     this.reminderOffsetMinutes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.completedAt = const Value.absent(),
@@ -971,6 +1058,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.isCompleted = const Value.absent(),
     this.xpAwarded = const Value.absent(),
     this.recurrenceRule = const Value.absent(),
+    this.recurrenceDays = const Value.absent(),
+    this.recurrenceMonthDay = const Value.absent(),
     this.reminderOffsetMinutes = const Value.absent(),
     required DateTime createdAt,
     this.completedAt = const Value.absent(),
@@ -992,6 +1081,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<bool>? isCompleted,
     Expression<bool>? xpAwarded,
     Expression<int>? recurrenceRule,
+    Expression<int>? recurrenceDays,
+    Expression<int>? recurrenceMonthDay,
     Expression<int>? reminderOffsetMinutes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? completedAt,
@@ -1010,6 +1101,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (isCompleted != null) 'is_completed': isCompleted,
       if (xpAwarded != null) 'xp_awarded': xpAwarded,
       if (recurrenceRule != null) 'recurrence_rule': recurrenceRule,
+      if (recurrenceDays != null) 'recurrence_days': recurrenceDays,
+      if (recurrenceMonthDay != null)
+        'recurrence_month_day': recurrenceMonthDay,
       if (reminderOffsetMinutes != null)
         'reminder_offset_minutes': reminderOffsetMinutes,
       if (createdAt != null) 'created_at': createdAt,
@@ -1031,6 +1125,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<bool>? isCompleted,
     Value<bool>? xpAwarded,
     Value<int>? recurrenceRule,
+    Value<int>? recurrenceDays,
+    Value<int>? recurrenceMonthDay,
     Value<int?>? reminderOffsetMinutes,
     Value<DateTime>? createdAt,
     Value<DateTime?>? completedAt,
@@ -1049,6 +1145,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       isCompleted: isCompleted ?? this.isCompleted,
       xpAwarded: xpAwarded ?? this.xpAwarded,
       recurrenceRule: recurrenceRule ?? this.recurrenceRule,
+      recurrenceDays: recurrenceDays ?? this.recurrenceDays,
+      recurrenceMonthDay: recurrenceMonthDay ?? this.recurrenceMonthDay,
       reminderOffsetMinutes:
           reminderOffsetMinutes ?? this.reminderOffsetMinutes,
       createdAt: createdAt ?? this.createdAt,
@@ -1092,6 +1190,12 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (recurrenceRule.present) {
       map['recurrence_rule'] = Variable<int>(recurrenceRule.value);
     }
+    if (recurrenceDays.present) {
+      map['recurrence_days'] = Variable<int>(recurrenceDays.value);
+    }
+    if (recurrenceMonthDay.present) {
+      map['recurrence_month_day'] = Variable<int>(recurrenceMonthDay.value);
+    }
     if (reminderOffsetMinutes.present) {
       map['reminder_offset_minutes'] = Variable<int>(
         reminderOffsetMinutes.value,
@@ -1128,6 +1232,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('isCompleted: $isCompleted, ')
           ..write('xpAwarded: $xpAwarded, ')
           ..write('recurrenceRule: $recurrenceRule, ')
+          ..write('recurrenceDays: $recurrenceDays, ')
+          ..write('recurrenceMonthDay: $recurrenceMonthDay, ')
           ..write('reminderOffsetMinutes: $reminderOffsetMinutes, ')
           ..write('createdAt: $createdAt, ')
           ..write('completedAt: $completedAt, ')
@@ -3534,6 +3640,8 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<bool> isCompleted,
   Value<bool> xpAwarded,
   Value<int> recurrenceRule,
+  Value<int> recurrenceDays,
+  Value<int> recurrenceMonthDay,
   Value<int?> reminderOffsetMinutes,
   required DateTime createdAt,
   Value<DateTime?> completedAt,
@@ -3552,6 +3660,8 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<bool> isCompleted,
   Value<bool> xpAwarded,
   Value<int> recurrenceRule,
+  Value<int> recurrenceDays,
+  Value<int> recurrenceMonthDay,
   Value<int?> reminderOffsetMinutes,
   Value<DateTime> createdAt,
   Value<DateTime?> completedAt,
@@ -3669,6 +3779,16 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<int> get recurrenceRule => $composableBuilder(
     column: $table.recurrenceRule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recurrenceDays => $composableBuilder(
+    column: $table.recurrenceDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recurrenceMonthDay => $composableBuilder(
+    column: $table.recurrenceMonthDay,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3825,6 +3945,16 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get recurrenceDays => $composableBuilder(
+    column: $table.recurrenceDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recurrenceMonthDay => $composableBuilder(
+    column: $table.recurrenceMonthDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get reminderOffsetMinutes => $composableBuilder(
     column: $table.reminderOffsetMinutes,
     builder: (column) => ColumnOrderings(column),
@@ -3913,6 +4043,16 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<int> get recurrenceRule => $composableBuilder(
     column: $table.recurrenceRule,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recurrenceDays => $composableBuilder(
+    column: $table.recurrenceDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recurrenceMonthDay => $composableBuilder(
+    column: $table.recurrenceMonthDay,
     builder: (column) => column,
   );
 
@@ -4051,6 +4191,8 @@ class $$TasksTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<bool> xpAwarded = const Value.absent(),
                 Value<int> recurrenceRule = const Value.absent(),
+                Value<int> recurrenceDays = const Value.absent(),
+                Value<int> recurrenceMonthDay = const Value.absent(),
                 Value<int?> reminderOffsetMinutes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
@@ -4068,6 +4210,8 @@ class $$TasksTableTableManager
                 isCompleted: isCompleted,
                 xpAwarded: xpAwarded,
                 recurrenceRule: recurrenceRule,
+                recurrenceDays: recurrenceDays,
+                recurrenceMonthDay: recurrenceMonthDay,
                 reminderOffsetMinutes: reminderOffsetMinutes,
                 createdAt: createdAt,
                 completedAt: completedAt,
@@ -4087,6 +4231,8 @@ class $$TasksTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<bool> xpAwarded = const Value.absent(),
                 Value<int> recurrenceRule = const Value.absent(),
+                Value<int> recurrenceDays = const Value.absent(),
+                Value<int> recurrenceMonthDay = const Value.absent(),
                 Value<int?> reminderOffsetMinutes = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime?> completedAt = const Value.absent(),
@@ -4104,6 +4250,8 @@ class $$TasksTableTableManager
                 isCompleted: isCompleted,
                 xpAwarded: xpAwarded,
                 recurrenceRule: recurrenceRule,
+                recurrenceDays: recurrenceDays,
+                recurrenceMonthDay: recurrenceMonthDay,
                 reminderOffsetMinutes: reminderOffsetMinutes,
                 createdAt: createdAt,
                 completedAt: completedAt,

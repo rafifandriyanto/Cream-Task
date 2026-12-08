@@ -138,20 +138,57 @@ void main() {
     expect(clone.dueDate, DateTime(2026, 12, 3, 9));
   });
 
-  test('undoing and re-completing a daily task does not duplicate next occurrence', () async {
+  test('cloning preserves selected weekdays', () async {
     final Task task = await repository.createTask(
-      title: 'Daily standup',
+      title: 'Gym',
       dueDate: DateTime(2026, 12, 2, 9),
-      recurrence: RecurrenceRule.daily,
+      recurrence: RecurrenceRule.weeklyDays,
+      recurrenceDays: 2 | 8,
     );
 
     await repository.setTaskCompleted(task.id, completed: true);
-    await repository.setTaskCompleted(task.id, completed: false);
+
+    final List<Task> all = await repository.watchAllTasks().first;
+    final Task clone = all.firstWhere((Task t) => t.id != task.id);
+    expect(clone.dueDate, DateTime(2026, 12, 3, 9));
+    expect(clone.recurrenceRule, RecurrenceRule.weeklyDays.value);
+    expect(clone.recurrenceDays, 2 | 8);
+  });
+
+  test('cloning preserves the monthly day', () async {
+    final Task task = await repository.createTask(
+      title: 'Pay rent',
+      dueDate: DateTime(2026, 12, 2, 9),
+      recurrence: RecurrenceRule.monthly,
+      recurrenceMonthDay: 5,
+    );
+
     await repository.setTaskCompleted(task.id, completed: true);
 
     final List<Task> all = await repository.watchAllTasks().first;
-    expect(all.length, 2);
+    final Task clone = all.firstWhere((Task t) => t.id != task.id);
+    expect(clone.dueDate, DateTime(2027, 1, 5, 9));
+    expect(clone.recurrenceRule, RecurrenceRule.monthly.value);
+    expect(clone.recurrenceMonthDay, 5);
   });
+
+  test(
+    'undoing and re-completing a daily task does not duplicate next occurrence',
+    () async {
+      final Task task = await repository.createTask(
+        title: 'Daily standup',
+        dueDate: DateTime(2026, 12, 2, 9),
+        recurrence: RecurrenceRule.daily,
+      );
+
+      await repository.setTaskCompleted(task.id, completed: true);
+      await repository.setTaskCompleted(task.id, completed: false);
+      await repository.setTaskCompleted(task.id, completed: true);
+
+      final List<Task> all = await repository.watchAllTasks().first;
+      expect(all.length, 2);
+    },
+  );
 
   test('subtasks can be added, checked and cascade with the task', () async {
     final Task task = await repository.createTask(
@@ -176,45 +213,48 @@ void main() {
     expect(await db.taskDao.subtasksFor(task.id), isEmpty);
   });
 
-  test('rescheduleOverdue moves open overdue tasks and preserves metadata', () async {
-    final Task overdue = await repository.createTask(
-      title: 'Overdue task',
-      dueDate: DateTime(2026, 11, 30, 9, 30),
-      priority: TaskPriority.high,
-      categoryId: (await repository.allCategories()).first.id,
-      recurrence: RecurrenceRule.weekly,
-      reminderOffsetMinutes: 15,
-    );
-    await repository.createTask(
-      title: 'Future task',
-      dueDate: DateTime(2026, 12, 5, 9),
-    );
-    await repository.createTask(
-      title: 'Done task',
-      dueDate: DateTime(2026, 11, 29, 9),
-    ).then(
-      (Task task) => repository.setTaskCompleted(task.id, completed: true),
-    );
+  test(
+    'rescheduleOverdue moves open overdue tasks and preserves metadata',
+    () async {
+      final Task overdue = await repository.createTask(
+        title: 'Overdue task',
+        dueDate: DateTime(2026, 11, 30, 9, 30),
+        priority: TaskPriority.high,
+        categoryId: (await repository.allCategories()).first.id,
+        recurrence: RecurrenceRule.weekly,
+        reminderOffsetMinutes: 15,
+      );
+      await repository.createTask(
+        title: 'Future task',
+        dueDate: DateTime(2026, 12, 5, 9),
+      );
+      await repository
+          .createTask(title: 'Done task', dueDate: DateTime(2026, 11, 29, 9))
+          .then(
+            (Task task) =>
+                repository.setTaskCompleted(task.id, completed: true),
+          );
 
-    final int moved = await repository.rescheduleOverdue(
-      targetDay: DateTime(2026, 12, 2),
-    );
+      final int moved = await repository.rescheduleOverdue(
+        targetDay: DateTime(2026, 12, 2),
+      );
 
-    expect(moved, 1);
-    final Task updated = (await repository.findTask(overdue.id))!;
-    expect(updated.dueDate, DateTime(2026, 12, 2, 9, 30));
-    expect(updated.priority, TaskPriority.high.value);
-    expect(updated.categoryId, overdue.categoryId);
-    expect(updated.recurrenceRule, RecurrenceRule.weekly.value);
-    expect(updated.reminderOffsetMinutes, 15);
-    expect(updated.isCompleted, isFalse);
+      expect(moved, 1);
+      final Task updated = (await repository.findTask(overdue.id))!;
+      expect(updated.dueDate, DateTime(2026, 12, 2, 9, 30));
+      expect(updated.priority, TaskPriority.high.value);
+      expect(updated.categoryId, overdue.categoryId);
+      expect(updated.recurrenceRule, RecurrenceRule.weekly.value);
+      expect(updated.reminderOffsetMinutes, 15);
+      expect(updated.isCompleted, isFalse);
 
-    final List<Task> all = await repository.watchAllTasks().first;
-    expect(
-      all.where((Task task) => task.title == 'Future task').single.dueDate,
-      DateTime(2026, 12, 5, 9),
-    );
-  });
+      final List<Task> all = await repository.watchAllTasks().first;
+      expect(
+        all.where((Task task) => task.title == 'Future task').single.dueDate,
+        DateTime(2026, 12, 5, 9),
+      );
+    },
+  );
 
   test('persists labels on create and edit', () async {
     final Task task = await repository.createTask(
@@ -239,7 +279,13 @@ void main() {
     final List<Category> categories = await repository.allCategories();
     expect(
       categories.map((Category c) => c.name),
-      containsAll(<String>['Design', 'Meeting', 'Errands', 'Personal', 'Development']),
+      containsAll(<String>[
+        'Design',
+        'Meeting',
+        'Errands',
+        'Personal',
+        'Development',
+      ]),
     );
   });
 }

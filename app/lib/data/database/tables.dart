@@ -15,6 +15,11 @@ class Tasks extends Table {
       boolean().withDefault(const Constant(false))();
   BoolColumn get xpAwarded => boolean().withDefault(const Constant(false))();
   IntColumn get recurrenceRule => integer().withDefault(const Constant(0))();
+  /// Monday-first bitmask: Mon = 1, Tue = 2, ... Sun = 64.
+  IntColumn get recurrenceDays => integer().withDefault(const Constant(0))();
+  /// Day of month for monthly recurrence; 0 means unused.
+  IntColumn get recurrenceMonthDay =>
+      integer().withDefault(const Constant(0))();
   IntColumn get reminderOffsetMinutes => integer().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get completedAt => dateTime().nullable()();

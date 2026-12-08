@@ -22,6 +22,8 @@ Task buildTask({
     isCompleted: done,
     xpAwarded: done,
     recurrenceRule: 0,
+    recurrenceDays: 0,
+    recurrenceMonthDay: 0,
     createdAt: DateTime(2026, 1, 1),
     sortIndex: 0,
   );
@@ -62,22 +64,14 @@ void main() {
       ),
     ];
 
-    final List<dynamic> json =
-        jsonDecode(
-              HomeWidgetService.encodeSnapshot(
-                tasks,
-                now: DateTime(2026, 12, 7, 12),
-              ),
-            )
-            as List<dynamic>;
+    final List<dynamic> json = jsonDecode(
+      HomeWidgetService.encodeSnapshot(tasks, now: DateTime(2026, 12, 7, 12)),
+    ) as List<dynamic>;
 
     expect(json, hasLength(2));
     expect(json.first['id'], 'a');
     expect(json.first['title'], 'Alpha');
-    expect(
-      json.first['due'],
-      DateTime(2026, 12, 7, 9).millisecondsSinceEpoch,
-    );
+    expect(json.first['due'], DateTime(2026, 12, 7, 9).millisecondsSinceEpoch);
     expect(json.first['done'], isFalse);
     expect(json.last['done'], isTrue);
   });
@@ -89,11 +83,7 @@ void main() {
         title: 'Too old',
         dueDate: DateTime(2026, 12, 6, 9),
       ),
-      buildTask(
-        id: 'today',
-        title: 'Today',
-        dueDate: DateTime(2026, 12, 7, 9),
-      ),
+      buildTask(id: 'today', title: 'Today', dueDate: DateTime(2026, 12, 7, 9)),
       buildTask(
         id: 'later',
         title: 'Too far',
@@ -101,14 +91,9 @@ void main() {
       ),
     ];
 
-    final List<dynamic> json =
-        jsonDecode(
-              HomeWidgetService.encodeSnapshot(
-                tasks,
-                now: DateTime(2026, 12, 7, 12),
-              ),
-            )
-            as List<dynamic>;
+    final List<dynamic> json = jsonDecode(
+      HomeWidgetService.encodeSnapshot(tasks, now: DateTime(2026, 12, 7, 12)),
+    ) as List<dynamic>;
 
     expect(json, hasLength(1));
     expect(json.single['id'], 'today');
@@ -123,78 +108,75 @@ void main() {
       );
     });
 
-    final List<dynamic> json =
-        jsonDecode(
-              HomeWidgetService.encodeSnapshot(
-                tasks,
-                now: DateTime(2026, 12, 7),
-              ),
-            )
-            as List<dynamic>;
+    final List<dynamic> json = jsonDecode(
+      HomeWidgetService.encodeSnapshot(tasks, now: DateTime(2026, 12, 7)),
+    ) as List<dynamic>;
 
     expect(json, hasLength(100));
     expect(json.first['id'], '0');
     expect(json[99]['id'], '99');
   });
 
-  test('sync stores the snapshot and asks the native widget to refresh', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final List<MethodCall> calls = <MethodCall>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async {
-          calls.add(call);
-          return null;
-        });
+  test(
+    'sync stores the snapshot and asks the native widget to refresh',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final List<MethodCall> calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            calls.add(call);
+            return null;
+          });
 
-    await HomeWidgetService().sync(<Task>[
-      buildTask(id: 'a', title: 'Alpha', dueDate: DateTime.now()),
-    ]);
+      await HomeWidgetService().sync(<Task>[
+        buildTask(id: 'a', title: 'Alpha', dueDate: DateTime.now()),
+      ]);
 
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? stored = prefs.getString(HomeWidgetService.prefsKey);
-    expect(stored, isNotNull);
-    expect(jsonDecode(stored!), hasLength(1));
-    expect(calls.single.method, 'update');
-  });
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? stored = prefs.getString(HomeWidgetService.prefsKey);
+      expect(stored, isNotNull);
+      expect(jsonDecode(stored!), hasLength(1));
+      expect(calls.single.method, 'update');
+    },
+  );
 
-  test('sync never breaks the app when the widget platform is missing', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async {
-          throw PlatformException(code: 'UNAVAILABLE');
-        });
+  test(
+    'sync never breaks the app when the widget platform is missing',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            throw PlatformException(code: 'UNAVAILABLE');
+          });
 
-    await expectLater(
-      HomeWidgetService().sync(<Task>[
-        buildTask(dueDate: DateTime.now()),
-      ]),
-      completes,
-    );
-  });
+      await expectLater(
+        HomeWidgetService().sync(<Task>[buildTask(dueDate: DateTime.now())]),
+        completes,
+      );
+    },
+  );
 
   test('focus snapshot counts today and the Monday-based week', () {
     final DateTime now = DateTime(2026, 12, 9, 12);
-    final Map<String, dynamic> json =
-        jsonDecode(
-              HomeWidgetService.encodeFocusStats(<FocusSession>[
-                buildFocus(
-                  id: 'today',
-                  startedAt: DateTime(2026, 12, 9, 9),
-                  durationSeconds: 25 * 60,
-                ),
-                buildFocus(
-                  id: 'monday',
-                  startedAt: DateTime(2026, 12, 7, 0, 5),
-                  durationSeconds: 20 * 60,
-                ),
-                buildFocus(
-                  id: 'last-week',
-                  startedAt: DateTime(2026, 12, 6, 23),
-                  durationSeconds: 10 * 60,
-                ),
-              ], now: now),
-            )
-            as Map<String, dynamic>;
+    final Map<String, dynamic> json = jsonDecode(
+      HomeWidgetService.encodeFocusStats(<FocusSession>[
+        buildFocus(
+          id: 'today',
+          startedAt: DateTime(2026, 12, 9, 9),
+          durationSeconds: 25 * 60,
+        ),
+        buildFocus(
+          id: 'monday',
+          startedAt: DateTime(2026, 12, 7, 0, 5),
+          durationSeconds: 20 * 60,
+        ),
+        buildFocus(
+          id: 'last-week',
+          startedAt: DateTime(2026, 12, 6, 23),
+          durationSeconds: 10 * 60,
+        ),
+      ], now: now),
+    ) as Map<String, dynamic>;
 
     expect(json['todayMinutes'], 25);
     expect(json['weekMinutes'], 45);
@@ -222,37 +204,32 @@ void main() {
   });
 
   test('nextDeadline returns the nearest open future task', () {
-    final Task? next = HomeWidgetService.nextDeadline(
-      <Task>[
-        buildTask(id: 'done', dueDate: DateTime(2026, 12, 9, 9), done: true),
-        buildTask(id: 'past', dueDate: DateTime(2026, 12, 8, 9)),
-        buildTask(id: 'far', dueDate: DateTime(2026, 12, 20, 9)),
-        buildTask(id: 'near', dueDate: DateTime(2026, 12, 10, 9)),
-      ],
-      now: DateTime(2026, 12, 9, 12),
-    );
+    final Task? next = HomeWidgetService.nextDeadline(<Task>[
+      buildTask(id: 'done', dueDate: DateTime(2026, 12, 9, 9), done: true),
+      buildTask(id: 'past', dueDate: DateTime(2026, 12, 8, 9)),
+      buildTask(id: 'far', dueDate: DateTime(2026, 12, 20, 9)),
+      buildTask(id: 'near', dueDate: DateTime(2026, 12, 10, 9)),
+    ], now: DateTime(2026, 12, 9, 12));
 
     expect(next?.id, 'near');
   });
 
   test('nextDeadline ignores tasks outside the snapshot window', () {
     expect(
-      HomeWidgetService.nextDeadline(
-        <Task>[
-          buildTask(id: 'far', dueDate: DateTime(2027, 2, 9, 9)),
-        ],
-        now: DateTime(2026, 12, 9, 12),
-      ),
+      HomeWidgetService.nextDeadline(<Task>[
+        buildTask(id: 'far', dueDate: DateTime(2027, 2, 9, 9)),
+      ], now: DateTime(2026, 12, 9, 12)),
       isNull,
     );
   });
 
   test('countdownLabel compacts minutes, hours and days', () {
-    expect(HomeWidgetService.countdownLabel(const Duration(minutes: 45)), '45m');
     expect(
-      HomeWidgetService.countdownLabel(
-        const Duration(hours: 2, minutes: 5),
-      ),
+      HomeWidgetService.countdownLabel(const Duration(minutes: 45)),
+      '45m',
+    );
+    expect(
+      HomeWidgetService.countdownLabel(const Duration(hours: 2, minutes: 5)),
       '2h 5m',
     );
     expect(
@@ -262,40 +239,49 @@ void main() {
     expect(HomeWidgetService.countdownLabel(Duration.zero), 'Due now');
   });
 
-  test('consumeLaunchAction returns the pending add-task action once', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async {
-          if (call.method == 'getPendingAction') {
-            return 'add_task';
-          }
-          return null;
-        });
+  test(
+    'consumeLaunchAction returns the pending add-task action once',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            if (call.method == 'getPendingAction') {
+              return 'add_task';
+            }
+            return null;
+          });
 
-    final HomeWidgetService service = HomeWidgetService();
-    expect(await service.consumeLaunchAction(), 'add_task');
-  });
+      final HomeWidgetService service = HomeWidgetService();
+      expect(await service.consumeLaunchAction(), 'add_task');
+    },
+  );
 
-  test('consumeLaunchAction returns null when the platform is unavailable', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall call) async {
-          throw PlatformException(code: 'UNAVAILABLE');
-        });
+  test(
+    'consumeLaunchAction returns null when the platform is unavailable',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall call) async {
+            throw PlatformException(code: 'UNAVAILABLE');
+          });
 
-    expect(await HomeWidgetService().consumeLaunchAction(), isNull);
-  });
+      expect(await HomeWidgetService().consumeLaunchAction(), isNull);
+    },
+  );
 
-  test('listenForAddTask fires when the widget taps + while the app runs', () async {
-    int calls = 0;
-    HomeWidgetService().listenForAddTask(() => calls++);
+  test(
+    'listenForAddTask fires when the widget taps + while the app runs',
+    () async {
+      int calls = 0;
+      HomeWidgetService().listenForAddTask(() => calls++);
 
-    const StandardMethodCodec codec = StandardMethodCodec();
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          'creamtask/widget',
-          codec.encodeMethodCall(const MethodCall('addTask')),
-          (ByteData? _) {},
-        );
+      const StandardMethodCodec codec = StandardMethodCodec();
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            'creamtask/widget',
+            codec.encodeMethodCall(const MethodCall('addTask')),
+            (ByteData? _) {},
+          );
 
-    expect(calls, 1);
-  });
+      expect(calls, 1);
+    },
+  );
 }

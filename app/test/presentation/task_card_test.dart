@@ -28,6 +28,8 @@ Task buildTask({
     isCompleted: isCompleted,
     xpAwarded: false,
     recurrenceRule: 0,
+    recurrenceDays: 0,
+    recurrenceMonthDay: 0,
     createdAt: DateTime(2026, 12, 1),
     sortIndex: 0,
   );
@@ -58,10 +60,7 @@ Widget wrap(
     child: MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(
-        body: Padding(
-          padding: const EdgeInsets.all(16),
-          child: child,
-        ),
+        body: Padding(padding: const EdgeInsets.all(16), child: child),
       ),
     ),
   );
@@ -93,14 +92,10 @@ void main() {
   testWidgets('task card strikes through a completed task', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      wrap(TaskCard(task: buildTask(isCompleted: true))),
-    );
+    await tester.pumpWidget(wrap(TaskCard(task: buildTask(isCompleted: true))));
     await tester.pump();
 
-    final Text title = tester.widget<Text>(
-      find.text('Finish the report'),
-    );
+    final Text title = tester.widget<Text>(find.text('Finish the report'));
     expect(title.style?.decoration, TextDecoration.lineThrough);
   });
 

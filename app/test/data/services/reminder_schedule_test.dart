@@ -18,6 +18,8 @@ Task buildTask({
     isCompleted: isCompleted,
     xpAwarded: false,
     recurrenceRule: 0,
+    recurrenceDays: 0,
+    recurrenceMonthDay: 0,
     reminderOffsetMinutes: reminderOffsetMinutes,
     createdAt: DateTime(2026, 12, 1),
     sortIndex: 0,

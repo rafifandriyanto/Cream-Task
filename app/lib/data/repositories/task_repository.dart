@@ -57,6 +57,8 @@ class TaskRepository {
     TaskPriority priority = TaskPriority.medium,
     String? categoryId,
     RecurrenceRule recurrence = RecurrenceRule.none,
+    int recurrenceDays = 0,
+    int recurrenceMonthDay = 0,
     int? reminderOffsetMinutes,
     String? labels,
     String userId = StatsRepository.localUserId,
@@ -73,6 +75,8 @@ class TaskRepository {
         priority: Value(priority.value),
         categoryId: Value(categoryId),
         recurrenceRule: Value(recurrence.value),
+        recurrenceDays: Value(recurrenceDays),
+        recurrenceMonthDay: Value(recurrenceMonthDay),
         reminderOffsetMinutes: Value(reminderOffsetMinutes),
         labels: Value(_emptyToNull(labels)),
         createdAt: _clock(),
@@ -96,6 +100,8 @@ class TaskRepository {
     TaskPriority priority = TaskPriority.medium,
     String? categoryId,
     RecurrenceRule recurrence = RecurrenceRule.none,
+    int recurrenceDays = 0,
+    int recurrenceMonthDay = 0,
     int? reminderOffsetMinutes,
     String? labels,
   }) async {
@@ -110,6 +116,8 @@ class TaskRepository {
       priority: priority.value,
       categoryId: Value(categoryId),
       recurrenceRule: recurrence.value,
+      recurrenceDays: recurrenceDays,
+      recurrenceMonthDay: recurrenceMonthDay,
       reminderOffsetMinutes: Value(reminderOffsetMinutes),
       labels: Value(_emptyToNull(labels)),
     );
@@ -270,7 +278,12 @@ class TaskRepository {
     RecurrenceRule rule,
     DateTime now,
   ) async {
-    final DateTime nextDue = rule.nextAfterReference(task.dueDate, now);
+    final DateTime nextDue = rule.nextAfterReference(
+      task.dueDate,
+      now,
+      recurrenceDays: task.recurrenceDays,
+      recurrenceMonthDay: task.recurrenceMonthDay,
+    );
     final List<Task> existingOnDay = await _db.taskDao.tasksDueOn(nextDue);
     final bool alreadyCloned = existingOnDay.any(
       (Task candidate) =>
@@ -294,6 +307,8 @@ class TaskRepository {
         priority: Value(task.priority),
         categoryId: Value(task.categoryId),
         recurrenceRule: Value(task.recurrenceRule),
+        recurrenceDays: Value(task.recurrenceDays),
+        recurrenceMonthDay: Value(task.recurrenceMonthDay),
         reminderOffsetMinutes: Value(task.reminderOffsetMinutes),
         labels: Value(task.labels),
         createdAt: now,

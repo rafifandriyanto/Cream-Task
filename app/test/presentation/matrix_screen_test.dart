@@ -24,6 +24,8 @@ Task buildTask({
     isCompleted: isCompleted,
     xpAwarded: false,
     recurrenceRule: 0,
+    recurrenceDays: 0,
+    recurrenceMonthDay: 0,
     createdAt: DateTime(2026, 12, 1),
     sortIndex: 0,
   );
@@ -52,14 +54,24 @@ void main() {
   test('classifies tasks by importance and urgency', () {
     expect(
       quadrantFor(
-        buildTask(id: '1', title: 'Done today', dueDate: DateTime(2026, 12, 7, 9), priority: 2),
+        buildTask(
+          id: '1',
+          title: 'Done today',
+          dueDate: DateTime(2026, 12, 7, 9),
+          priority: 2,
+        ),
         now: now,
       ),
       EisenhowerQuadrant.doFirst,
     );
     expect(
       quadrantFor(
-        buildTask(id: '2', title: 'Next week', dueDate: DateTime(2026, 12, 20, 9), priority: 2),
+        buildTask(
+          id: '2',
+          title: 'Next week',
+          dueDate: DateTime(2026, 12, 20, 9),
+          priority: 2,
+        ),
         now: now,
       ),
       EisenhowerQuadrant.schedule,
@@ -80,31 +92,44 @@ void main() {
     );
   });
 
-  test('grouping skips completed tasks and sorts each quadrant by due date', () {
-    final Map<EisenhowerQuadrant, List<Task>> grouped = groupByQuadrant(
-      <Task>[
-        buildTask(id: 'a', title: 'Later', dueDate: DateTime(2026, 12, 7, 18), priority: 2),
-        buildTask(id: 'b', title: 'Now', dueDate: DateTime(2026, 12, 7, 8), priority: 2),
-        buildTask(
-          id: 'c',
-          title: 'Already done',
-          dueDate: DateTime(2026, 12, 7, 8),
-          priority: 2,
-          isCompleted: true,
-        ),
-      ],
-      now: now,
-    );
+  test(
+    'grouping skips completed tasks and sorts each quadrant by due date',
+    () {
+      final Map<EisenhowerQuadrant, List<Task>> grouped = groupByQuadrant(
+        <Task>[
+          buildTask(
+            id: 'a',
+            title: 'Later',
+            dueDate: DateTime(2026, 12, 7, 18),
+            priority: 2,
+          ),
+          buildTask(
+            id: 'b',
+            title: 'Now',
+            dueDate: DateTime(2026, 12, 7, 8),
+            priority: 2,
+          ),
+          buildTask(
+            id: 'c',
+            title: 'Already done',
+            dueDate: DateTime(2026, 12, 7, 8),
+            priority: 2,
+            isCompleted: true,
+          ),
+        ],
+        now: now,
+      );
 
-    expect(
-      grouped[EisenhowerQuadrant.doFirst]!.map((Task t) => t.title),
-      <String>['Now', 'Later'],
-    );
-    expect(
-      grouped.values.fold<int>(0, (int sum, List<Task> t) => sum + t.length),
-      2,
-    );
-  });
+      expect(
+        grouped[EisenhowerQuadrant.doFirst]!.map((Task t) => t.title),
+        <String>['Now', 'Later'],
+      );
+      expect(
+        grouped.values.fold<int>(0, (int sum, List<Task> t) => sum + t.length),
+        2,
+      );
+    },
+  );
 
   testWidgets('matrix renders every quadrant and its open tasks', (
     WidgetTester tester,
@@ -112,7 +137,12 @@ void main() {
     usePhoneViewport(tester);
     await tester.pumpWidget(
       buildMatrix(<Task>[
-        buildTask(id: 'a', title: 'Submit report', dueDate: DateTime.now(), priority: 2),
+        buildTask(
+          id: 'a',
+          title: 'Submit report',
+          dueDate: DateTime.now(),
+          priority: 2,
+        ),
       ]),
     );
     await tester.pump();

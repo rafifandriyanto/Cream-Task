@@ -52,6 +52,8 @@ void main() {
       isCompleted: true,
       xpAwarded: true,
       recurrenceRule: 0,
+      recurrenceDays: 0,
+      recurrenceMonthDay: 0,
       createdAt: today,
       completedAt: today,
       sortIndex: 0,
@@ -65,6 +67,8 @@ void main() {
       isCompleted: false,
       xpAwarded: false,
       recurrenceRule: 0,
+      recurrenceDays: 0,
+      recurrenceMonthDay: 0,
       createdAt: today,
       sortIndex: 1,
     );
@@ -78,30 +82,20 @@ void main() {
             ),
           ),
           allTasksProvider.overrideWith(
-            (Ref ref) => Stream<List<Task>>.value(<Task>[
-              doneTask,
-              overdueTask,
-            ]),
+            (Ref ref) =>
+                Stream<List<Task>>.value(<Task>[doneTask, overdueTask]),
           ),
           categoriesProvider.overrideWith(
             (Ref ref) => Stream<List<Category>>.value(<Category>[
-              const Category(
-                id: 'design',
-                name: 'Design',
-                colorHex: '#FFE0B2',
-              ),
+              const Category(id: 'design', name: 'Design', colorHex: '#FFE0B2'),
             ]),
           ),
           focusSessionsProvider.overrideWith(
-            (Ref ref) => Stream<List<FocusSession>>.value(
-              const <FocusSession>[],
-            ),
+            (Ref ref) =>
+                Stream<List<FocusSession>>.value(const <FocusSession>[]),
           ),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const ReviewScreen(),
-        ),
+        child: MaterialApp(theme: AppTheme.light, home: const ReviewScreen()),
       ),
     );
     await tester.pump();
@@ -118,9 +112,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final ProviderContainer container = ProviderContainer(
-      overrides: [
-        authControllerProvider.overrideWith(_SignedOutAuth.new),
-      ],
+      overrides: [authControllerProvider.overrideWith(_SignedOutAuth.new)],
     );
     addTearDown(container.dispose);
 
@@ -144,47 +136,45 @@ void main() {
     await tester.tap(find.byType(Switch).first);
     await tester.pump();
 
-    expect(
-      container.read(appSettingsProvider).themeMode,
-      ThemeMode.dark,
-    );
+    expect(container.read(appSettingsProvider).themeMode, ThemeMode.dark);
   });
 
-  testWidgets('NotificationSettingsScreen surfaces denied permission and updates snooze', (
-    WidgetTester tester,
-  ) async {
-    final _DeniedNotifications notifications = _DeniedNotifications();
-    final ProviderContainer container = ProviderContainer(
-      overrides: [
-        notificationServiceProvider.overrideWithValue(notifications),
-      ],
-    );
-    addTearDown(container.dispose);
+  testWidgets(
+    'NotificationSettingsScreen surfaces denied permission and updates snooze',
+    (WidgetTester tester) async {
+      final _DeniedNotifications notifications = _DeniedNotifications();
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          notificationServiceProvider.overrideWithValue(notifications),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const NotificationSettingsScreen(),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const NotificationSettingsScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('Notifications are currently blocked by your device.'),
-      findsOneWidget,
-    );
-    expect(find.text('Allow'), findsOneWidget);
+      expect(
+        find.text('Notifications are currently blocked by your device.'),
+        findsOneWidget,
+      );
+      expect(find.text('Allow'), findsOneWidget);
 
-    await tester.tap(find.text('10 minutes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('15 minutes').last);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('10 minutes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15 minutes').last);
+      await tester.pumpAndSettle();
 
-    expect(container.read(appSettingsProvider).snoozeMinutes, 15);
-  });
+      expect(container.read(appSettingsProvider).snoozeMinutes, 15);
+    },
+  );
 
   testWidgets('HeadsUpPreviewScreen simulates Mark Done and Snooze actions', (
     WidgetTester tester,
@@ -237,15 +227,11 @@ void main() {
             (Ref ref) => Stream<List<Task>>.value(const <Task>[]),
           ),
           focusSessionsProvider.overrideWith(
-            (Ref ref) => Stream<List<FocusSession>>.value(
-              const <FocusSession>[],
-            ),
+            (Ref ref) =>
+                Stream<List<FocusSession>>.value(const <FocusSession>[]),
           ),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const ReviewScreen(),
-        ),
+        child: MaterialApp(theme: AppTheme.light, home: const ReviewScreen()),
       ),
     );
     await tester.pump();
@@ -285,19 +271,14 @@ void main() {
     WidgetTester tester,
   ) async {
     final ProviderContainer container = ProviderContainer(
-      overrides: [
-        authControllerProvider.overrideWith(_SignedOutAuth.new),
-      ],
+      overrides: [authControllerProvider.overrideWith(_SignedOutAuth.new)],
     );
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const SettingsScreen(),
-        ),
+        child: MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),
       ),
     );
     await tester.pump();
