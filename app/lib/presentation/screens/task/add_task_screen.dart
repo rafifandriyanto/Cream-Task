@@ -47,6 +47,8 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
   late DateTime _dueDate;
   late TaskPriority _priority;
   late RecurrenceRule _recurrence;
+  late int _recurrenceDays;
+  late int _recurrenceMonthDay;
   String? _categoryId;
   List<String> _labels = <String>[];
   int? _reminderMinutes;
@@ -81,6 +83,8 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
     _recurrence = editing != null
         ? RecurrenceRule.fromValue(editing.recurrenceRule)
         : (initial?.recurrence ?? RecurrenceRule.none);
+    _recurrenceDays = editing?.recurrenceDays ?? 0;
+    _recurrenceMonthDay = editing?.recurrenceMonthDay ?? 0;
     _reminderMinutes =
         editing?.reminderOffsetMinutes ?? initial?.reminderOffsetMinutes;
 
@@ -290,6 +294,12 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
           priority: _priority,
           categoryId: _categoryId,
           recurrence: _recurrence,
+          recurrenceDays: _recurrence == RecurrenceRule.weeklyDays
+              ? _recurrenceDays
+              : 0,
+          recurrenceMonthDay: _recurrence == RecurrenceRule.monthly
+              ? _recurrenceMonthDay
+              : 0,
           reminderOffsetMinutes: _reminderMinutes,
           labels: _labels.isEmpty ? null : _labels.join(','),
         );
@@ -301,6 +311,12 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
           priority: _priority,
           categoryId: _categoryId,
           recurrence: _recurrence,
+          recurrenceDays: _recurrence == RecurrenceRule.weeklyDays
+              ? _recurrenceDays
+              : 0,
+          recurrenceMonthDay: _recurrence == RecurrenceRule.monthly
+              ? _recurrenceMonthDay
+              : 0,
           reminderOffsetMinutes: _reminderMinutes,
           labels: _labels.isEmpty ? null : _labels.join(','),
         );
@@ -528,11 +544,78 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                               return _Pill(
                                 label: _recurrenceLabel(value),
                                 selected: _recurrence == value,
-                                onTap: () =>
-                                    setState(() => _recurrence = value),
+                                onTap: () => setState(() {
+                                  _recurrence = value;
+                                  if (value == RecurrenceRule.weeklyDays &&
+                                      _recurrenceDays == 0) {
+                                    _recurrenceDays =
+                                        1 << (_dueDate.weekday - 1);
+                                  }
+                                  if (value == RecurrenceRule.monthly &&
+                                      _recurrenceMonthDay == 0) {
+                                    _recurrenceMonthDay = _dueDate.day;
+                                  }
+                                }),
                               );
                             }).toList(),
                           ),
+                          if (_recurrence == RecurrenceRule.weeklyDays) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: List<Widget>.generate(7, (int index) {
+                                final int bit = 1 << index;
+                                return _Pill(
+                                  label: _weekdayLabel(index + 1),
+                                  selected: (_recurrenceDays & bit) != 0,
+                                  onTap: () => setState(() {
+                                    _recurrenceDays ^= bit;
+                                    if (_recurrenceDays == 0) {
+                                      _recurrenceDays =
+                                          1 << (_dueDate.weekday - 1);
+                                    }
+                                  }),
+                                );
+                              }),
+                            ),
+                          ],
+                          if (_recurrence == RecurrenceRule.monthly) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            _FieldLabel(context.tr('Day of month', 'Tanggal')),
+                            const SizedBox(height: AppSpacing.xs),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                              ),
+                              decoration: BoxDecoration(
+                                color: palette.surface,
+                                borderRadius: AppRadii.mdAll,
+                                border: Border.all(
+                                  color: palette.outlineSubtle,
+                                ),
+                              ),
+                              child: DropdownButton<int>(
+                                value: _recurrenceMonthDay.clamp(1, 31),
+                                isExpanded: true,
+                                underline: const SizedBox.shrink(),
+                                borderRadius: AppRadii.mdAll,
+                                items: List<DropdownMenuItem<int>>.generate(
+                                  31,
+                                  (int index) => DropdownMenuItem<int>(
+                                    value: index + 1,
+                                    child: Text('${index + 1}'),
+                                  ),
+                                ),
+                                onChanged: (int? value) {
+                                  if (value == null) {
+                                    return;
+                                  }
+                                  setState(() => _recurrenceMonthDay = value);
+                                },
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.lg),
                           _FieldLabel(context.tr('Reminder', 'Pengingat')),
                           const SizedBox(height: AppSpacing.sm),
@@ -666,8 +749,23 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
       RecurrenceRule.none => AppLanguage.tr('Never', 'Tidak pernah'),
       RecurrenceRule.daily => AppLanguage.tr('Daily', 'Harian'),
       RecurrenceRule.weekly => AppLanguage.tr('Weekly', 'Mingguan'),
-      RecurrenceRule.weeklyDays => AppLanguage.tr('Custom days', 'Hari tertentu'),
+      RecurrenceRule.weeklyDays => AppLanguage.tr(
+        'Custom days',
+        'Hari tertentu',
+      ),
       RecurrenceRule.monthly => AppLanguage.tr('Monthly', 'Bulanan'),
+    };
+  }
+
+  static String _weekdayLabel(int weekday) {
+    return switch (weekday) {
+      DateTime.monday => AppLanguage.tr('Mon', 'Sen'),
+      DateTime.tuesday => AppLanguage.tr('Tue', 'Sel'),
+      DateTime.wednesday => AppLanguage.tr('Wed', 'Rab'),
+      DateTime.thursday => AppLanguage.tr('Thu', 'Kam'),
+      DateTime.friday => AppLanguage.tr('Fri', 'Jum'),
+      DateTime.saturday => AppLanguage.tr('Sat', 'Sab'),
+      _ => AppLanguage.tr('Sun', 'Min'),
     };
   }
 }
