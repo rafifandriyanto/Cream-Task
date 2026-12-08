@@ -25,7 +25,7 @@ Terakhir diverifikasi: **2026-12-08**
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
-- `flutter test -j 1` → `128 tests passed`
+- `flutter test -j 1` → `144 tests passed`
 - `flutter build apk --debug` → **berhasil** (2026-12-08) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (debug memang besar karena `kernel_blob.bin` + 3 ABI).
 - `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **25,2 MB**, armeabi-v7a **23,4 MB**, x86_64 **26,5 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
@@ -85,7 +85,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] `TaskRepository`: CRUD, complete/undo, pencatatan completion sekali per task, clone recurrence, subtask
 - [x] `StatsRepository`: total completion + streak (tanpa XP/level)
 - [x] `LocalAiParser` offline (Indonesia + Inggris): tanggal, jam, prioritas, kategori, recurrence, reminder
-- [x] 128 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak, dan bilingual login
+- [x] 144 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak, recurring advanced (`weeklyDays`/`monthly`), widget countdown/focus snapshot, dan bilingual login
 
 ### Layar Inti (Fase 3)
 - [x] Provider Riverpod: database, repository, tanggal terpilih, tasks, stats, kategori, subtask
@@ -113,6 +113,8 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] Snapshot JSON ditulis `HomeWidgetService` ke `SharedPreferences` setiap `allTasksProvider` berubah: jendela hari ini s/d 30 hari, urut due date, maks. 100 task; widget tidak menyentuh Drift/network.
 - [x] Warna light/dark mengikuti `AppColors`, touch target 48dp, redraw tiap 30 menit + saat task berubah.
 - [x] Verifikasi visual widget home-screen di HP (2026-12-07): widget ditambahkan dari picker MIUI, menampilkan task hari ini, dan tombol `+` membuka Add Task saat app di background maupun cold start.
+- [x] `CountdownWidgetProvider`: hitung mundur ke deadline terdekat (task belum selesai dalam jendela snapshot 30 hari), label `Xd Yh`/`Yh Zm`/`Zm`, redraw tiap 30 menit dan saat task berubah.
+- [x] `FocusWidgetProvider`: total menit fokus hari ini dan minggu berjalan (Senin–Minggu) dari snapshot `{todayMinutes, weekMinutes, updatedAt}` yang ditulis `HomeWidgetService` setiap sesi fokus berubah.
 
 ### Roadmap fitur (selesai 2026-12-07)
 - [x] Smart reschedule overdue, search & filter (`/search`), focus session per task, quick add share-sheet
@@ -139,6 +141,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [ ] Verifikasi langsung di HP Android untuk Weekly review/Pomodoro dan Export JSON (tema gelap sudah terverifikasi di Home, `/calendar`, `/matrix`, `/habits`, dan widget)
 - [x] Verifikasi visual widget home-screen di HP (2026-12-07): widget ditambahkan dari picker MIUI, menampilkan task hari ini, dan tombol `+` membuka Add Task saat app di background maupun cold start.
 - [x] Verifikasi visual dark mode 2026-12-07: Home, `/calendar`, `/matrix`, `/habits`, dan widget tampil benar di `2cd6910d`.
+- [ ] Verifikasi visual widget countdown & focus di HP (perangkat belum tersambung saat implementasi 2026-12-08).
 - [ ] Firebase AI Logic belum di-onboard: Console terakhir masih di tombol **Get started**. Jika dilanjutkan, gunakan Gemini Developer API hanya jika setup tetap di Spark tanpa billing; jangan pilih Vertex AI/Agent Platform atau upgrade paket tanpa persetujuan pengguna.
 - [ ] Jika onboarding Firebase AI Logic diteruskan, configure App Check debug provider untuk local testing dan production attestation provider sebelum merilis. Jangan klaim Firebase AI bekerja sebelum diuji dari aplikasi.
 - [ ] `GoogleService-Info.plist` (iOS) belum diunduh/dipasang; iOS juga menunggu verifikasi di Mac/Xcode.
@@ -160,9 +163,9 @@ per task, quick add share-sheet, home-screen widget) sudah selesai. Berikutnya
 3. ✅ **Calendar view / timeline** — selesai 2026-12-07: layar `/calendar` dengan grid bulan + agenda per hari, dibuka dari label bulan di Home. Terverifikasi visual di HP.
 4. ✅ **Eisenhower Matrix** — selesai 2026-12-07: layar `/matrix`, kuadran Do first/Schedule/Delegate/Eliminate dari prioritas + urgensi. Terverifikasi visual di HP.
 5. ✅ **Habit tracker** — selesai 2026-12-07: layar `/habits`, strip 7 hari, streak, tabel Drift v4. Terverifikasi visual di HP.
-6. **Countdown widget** — hitung mundur ke deadline penting. Effort kecil–sedang.
-7. **Focus stats widget** — total fokus hari ini/minggu. Effort kecil.
-8. **Recurring advanced** — pola "setiap Selasa & Kamis", "setiap bulan tanggal 5". Effort sedang.
+6. ✅ **Countdown widget** — selesai 2026-12-08: `CountdownWidgetProvider` menghitung mundur ke deadline task belum selesai terdekat dalam jendela 30 hari; resolusi 30 menit (minimum `updatePeriodMillis`). Menunggu verifikasi visual di HP.
+7. ✅ **Focus stats widget** — selesai 2026-12-08: `FocusWidgetProvider` menampilkan total menit fokus hari ini + minggu berjalan (Senin–Minggu) dari snapshot sesi fokus. Menunggu verifikasi visual di HP.
+8. ✅ **Recurring advanced** — selesai 2026-12-08: pola "setiap Selasa & Kamis" (`weeklyDays` bitmask) dan "setiap bulan tanggal 5" (`monthly`, clamp ke hari terakhir bulan pendek), Drift schema v5. AI parser tetap hanya menghasilkan tiga pola lama; pola lanjutan dipilih manual di Add/Edit Task. Detail lanjutan tidak ikut Export JSON/snapshot widget (batasan terdokumentasi).
 
 Batasan tetap: offline-first, Spark/no-cost, tanpa XP/level, jangan mengubah
 Pomodoro global. Jangan mulai kolaborasi/cloud sync penuh tanpa keputusan baru.

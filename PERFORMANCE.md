@@ -312,7 +312,7 @@ PUB_CACHE=D:\pub-cache; jalankan dari folder app/.
 | Item | Status |
 |---|---|
 | `flutter analyze` | bersih |
-| `flutter test -j 1` | 128 passed |
+| `flutter test -j 1` | 144 passed |
 | Build debug | berhasil (2026-12-08) |
 | Build release split | berhasil: arm64 **25,2 MB**, armv7 **23,4 MB**, x86_64 **26,5 MB** |
 | Cold start release terbaru | 497–840 ms cold, 77–109 ms hot (arm64 release sebelumnya; build 2026-12-08 belum diukur ulang) |

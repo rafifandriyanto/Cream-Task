@@ -1,5 +1,13 @@
 # 📝 Development Progress Log (CreamTask)
 
+## 🧩 Roadmap #6–#8: Countdown widget, Focus stats widget, Recurring advanced — 2026-12-08
+- **#7 Focus stats widget:** native `FocusWidgetProvider` (RemoteViews) menampilkan total menit fokus hari ini + minggu berjalan (Senin–Minggu). `HomeWidgetService.encodeFocusStats/syncFocusStats` menulis snapshot `{todayMinutes, weekMinutes, updatedAt}` ke `SharedPreferences`; `main.dart` menyinkronkan setiap status sesi fokus berubah. Tanpa dependency baru dan tanpa menyentuh logika Pomodoro global.
+- **#6 Countdown widget:** native `CountdownWidgetProvider` menghitung mundur ke deadline task belum selesai terdekat di dalam jendela snapshot 30 hari (tanpa konfigurasi per-widget). `HomeWidgetService.nextDeadline/countdownLabel` membantu label `Xd Yh`/`Yh Zm`/`Zm`; `MainActivity` me-refresh widget task, focus, dan countdown saat update. Resolusi 30 menit karena batas minimum `updatePeriodMillis`.
+- **#8 Recurring advanced:** `RecurrenceRule.weeklyDays(bitmask)` (Sen=1 … Min=64) dan `monthly(day, clamp ke hari terakhir bulan pendek)` di domain, Drift schema **v5** (`recurrenceDays`, `recurrenceMonthDay`, default 0), repository create/edit/clone menyalin field baru. UI Add/Edit Task menampilkan pill `Custom days`/`Hari tertentu` + chip 7 hari dan pill `Monthly`/`Bulanan` + dropdown tanggal. AI parser tetap hanya menghasilkan tiga pola lama (pola lanjutan manual); Export JSON dan snapshot widget tidak berubah, jadi detail lanjutan tidak diekspor (batasan terdokumentasi).
+- **Test baru:** `recurrence_rule_test` (7), repository advanced (bagian dari 13), `add_task_recurrence_test` (2), snapshot countdown/focus widget. Full suite **144 passed**.
+- Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → **144 tests passed**; `flutter build apk --debug` → berhasil (`app/build/app/outputs/flutter-apk/app-debug.apk`).
+- Belum diverifikasi visual di HP: perangkat tidak tersambung dan MIUI memblokir injeksi tap/uiautomator. Perlu cek manual countdown/focus widget dan UI recurrence lanjutan.
+
 ## 🌐 Bilingual, splash animation, login & motion polish — 2026-12-08
 - **Bilingual ID/EN** memakai helper runtime bertipe `context.tr(en, id)` + `AppLanguage.tr` untuk kode non-widget (tanggal, notifikasi, pesan auth, profil). Tidak memakai ARB/codegen agar finder test bahasa Inggris tetap stabil. Bahasa default **Indonesia**; pilihan `English` di Settings disimpan sebagai `creamtask.language_code`.
 - Seluruh layar diterjemahkan: Home, Add Task, Task Detail, Calendar, Matrix, Habits, Search, Review, Settings, Notification Settings, Heads-up Preview, Login, Profile, widget bersama, toast/snackbar, dan error auth/Firebase. Tanggal memakai nama hari/bulan Indonesia (`Sen`, `Des`, `Hari ini`, `Besok`).
@@ -130,11 +138,11 @@ Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah
 - Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → 120 tests passed; `flutter build apk --debug` berhasil (155,2 s).
 
 ## 📍 Current Status
-- **Phase:** 5 (Weekly review, Settings, AI & Polish) + roadmap #1–#5 selesai; #6–#8 belum.
-- **Last Active File:** `app/lib/presentation/screens/habits/habits_screen.dart`
-- **Overall Progress:** 98%
-- **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar, #4 Eisenhower Matrix, #5 Habit tracker selesai; #6 countdown widget, #7 focus stats widget, #8 recurring advanced belum.
-- **Verifikasi HP:** selesai 2026-12-07 untuk widget, chip label Add Task, `/calendar`, `/matrix`, dan `/habits` (detail di bagian verifikasi paling atas).
+- **Phase:** 5 (Weekly review, Settings, AI & Polish) + roadmap #1–#8 selesai.
+- **Last Active File:** `app/lib/presentation/screens/task/add_task_screen.dart`
+- **Overall Progress:** 99%
+- **Roadmap lanjutan:** #1 widget, #2 NLP label, #3 calendar, #4 Eisenhower Matrix, #5 Habit tracker, #6 countdown widget, #7 focus stats widget, #8 recurring advanced selesai; verifikasi visual widget #6/#7 di HP masih tertunda.
+- **Verifikasi HP:** selesai 2026-12-07 untuk widget, chip label Add Task, `/calendar`, `/matrix`, dan `/habits` (detail di bagian verifikasi paling atas). Widget countdown/focus dan UI recurrence lanjutan belum dicek di HP.
 
 ## ✅ Completed Tasks
 - [x] Auth email/password lokal ditambahkan sebagai fallback tanpa Firebase, dengan sesi dan profil disimpan di perangkat.
@@ -170,7 +178,7 @@ Batasan: tetap offline-first, Spark/no-cost, tanpa XP/level, dan jangan mengubah
   - [x] `lib/domain/entities/stats_snapshot.dart` — total completion + streak untuk UI.
   - [x] `lib/core/utils/date_formatter.dart` — helper `startOfDay`, `addDays`, `isSameDay`.
   - [x] `lib/data/database/tables.dart` — tabel `Tasks`, `Subtasks`, `Categories`, `UserStats`, `DailyStats`.
-  - [x] `lib/data/database/app_database.dart` — `AppDatabase` (schema v1, FK ON, seed 5 kategori).
+  - [x] `lib/data/database/app_database.dart` — `AppDatabase` (schema v5, FK ON, seed 5 kategori; v5 menambah `recurrenceDays` + `recurrenceMonthDay`).
   - [x] `lib/data/database/daos/task_dao.dart` — query task, subtask, kategori.
   - [x] `lib/data/database/daos/stats_dao.dart` — query stats harian & lifetime.
   - [x] `dart run build_runner build` → **wrote outputs, tanpa error**.

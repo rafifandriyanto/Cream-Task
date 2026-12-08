@@ -4,7 +4,7 @@ Dokumen ini adalah **titik masuk untuk AI/model berikutnya**. Tujuannya: siapa p
 (atau model apa pun) yang membacanya bisa melanjutkan proyek tanpa konteks
 percakapan sebelumnya.
 
-Terakhir diperbarui: **2026-12-08** (bilingual ID/EN default Indonesia, splash animasi, login editorial, seluruh layar + error auth diterjemahkan, 128 test lulus; verifikasi visual di HP masih tertunda karena perangkat tidak tersambung). Roadmap fitur berikutnya ada di **§12**; audit performa ada di [`PERFORMANCE.md`](PERFORMANCE.md).
+Terakhir diperbarui: **2026-12-08** (bilingual ID/EN default Indonesia, splash animasi, login editorial, roadmap #6–#8: countdown widget, focus stats widget, recurring advanced Drift v5, 144 test lulus; verifikasi visual widget baru di HP masih tertunda karena perangkat tidak tersambung). Roadmap fitur berikutnya ada di **§12**; audit performa ada di [`PERFORMANCE.md`](PERFORMANCE.md).
 
 ---
 
@@ -61,7 +61,7 @@ sebelum command Flutter, dan jalankan dari folder app/.
 
 **Selesaikan verifikasi manual bilingual/splash/login di HP, lalu lanjut roadmap #6–#8 hanya setelah konfirmasi manusia; Firebase AI Logic tetap menunggu onboarding Console.**
 
-Validasi terbaru: analyzer bersih, **128 unit/widget test passed** (`flutter test -j 1`),
+Validasi terbaru: analyzer bersih, **144 unit/widget test passed** (`flutter test -j 1`),
 `flutter build apk --debug` **berhasil**, dan `flutter build apk --release --split-per-abi`
 berhasil (arm64 25,2 MB, armv7 23,4 MB, x86_64 26,5 MB). Bilingual Indonesia/English
 (default Indonesia, toggle di Settings) sudah mencakup seluruh layar, error auth,
@@ -99,7 +99,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 | Verifikasi | Hasil |
 |---|---|
 | `flutter analyze` | `No issues found!` |
-| `flutter test -j 1` | `128 tests passed` |
+| `flutter test -j 1` | `144 tests passed` |
 | `flutter build apk --debug` | Berhasil |
 | `dart run build_runner build` | Output tergenerate tanpa error |
 
@@ -117,8 +117,10 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 - Notifikasi: `NotificationService`, `ReminderScheduler`, aksi Mark done/Snooze,
   rationale izin + banner ditolak/nonaktif inline, reschedule saat start
 - Widget home-screen Android: `TaskWidgetProvider` + `HomeWidgetService`
-  (snapshot `SharedPreferences`, maks. 5 task hari ini, tombol `+` → Add Task)
-- 128 unit/widget test
+  (snapshot `SharedPreferences`, maks. 5 task hari ini, tombol `+` → Add Task),
+  `CountdownWidgetProvider` (deadline terdekat), `FocusWidgetProvider`
+  (menit fokus hari ini/minggu)
+- 144 unit/widget test
 
 **Firebase dan verifikasi yang BELUM selesai:**
 - Build debug dengan config baru sudah berhasil (2026-12-05 19:05, 192,8 MB, memuat `google_app_id` + `default_web_client_id`, signed dengan SHA-1 debug terdaftar). Heap Gradle tetap 2 GB; jangan naikkan ke 8 GB.
@@ -177,7 +179,7 @@ app/lib/
 │  │  └─ local_ai_parser.dart # LocalAiParser.parse(input, {now})
 ├─ domain/entities/
 │  ├─ task_priority.dart      # low=0, medium=1, high=2
-│  ├─ recurrence_rule.dart    # none=0, daily=1, weekly=2
+│  ├─ recurrence_rule.dart    # none=0, daily=1, weekly=2, weeklyDays=3, monthly=4
 │  ├─ parsed_task.dart        # hasil parser
 │  └─ stats_snapshot.dart     # totalCompleted, streak, lastCompletedDate
 ├─ data/
@@ -768,6 +770,47 @@ hari terpilih tampil benar.
   streak + `N/7 this week`, hapus dengan konfirmasi, empty state.
 - Streak murni di `habit_streak.dart`; satu entry per habit per hari.
 - Test: repository 4 + widget 2.
+
+### ✅ selesai 2026-12-08 Countdown widget (#6)
+**Tujuan:** hitung mundur ke deadline penting tanpa membuka app.
+
+- Native `CountdownWidgetProvider` + layout `creamtask_countdown_widget.xml`;
+  receiver di manifest, info XML tanpa konfigurasi per-widget.
+- Deadline = task belum selesai terdekat di dalam snapshot 30 hari yang sudah
+  ada (tidak ada query Drift dari widget). `HomeWidgetService.nextDeadline`
+  + `countdownLabel` menghitung `Xd Yh` / `Yh Zm` / `Zm`.
+- Resolusi 30 menit (batas minimum `updatePeriodMillis` Android) + refresh saat
+  task berubah dari `MainActivity`.
+- Test: snapshot/label countdown di `home_widget_service_test.dart`.
+- Belum diverifikasi visual di HP.
+
+### ✅ selesai 2026-12-08 Focus stats widget (#7)
+**Tujuan:** total fokus hari ini dan minggu berjalan di home screen.
+
+- Native `FocusWidgetProvider` + layout `creamtask_focus_widget.xml`;
+  `HomeWidgetService.encodeFocusStats/syncFocusStats` menulis
+  `{todayMinutes, weekMinutes, updatedAt}` ke `SharedPreferences`.
+- `main.dart` mendengarkan status sesi fokus dan menyinkronkan snapshot; minggu
+  dimulai Senin. Tidak mengubah logika Pomodoro global.
+- Test: encode/format focus stats di `home_widget_service_test.dart`.
+- Belum diverifikasi visual di HP.
+
+### ✅ selesai 2026-12-08 Recurring advanced (#8)
+**Tujuan:** pola "setiap Selasa & Kamis" dan "setiap bulan tanggal 5".
+
+- `RecurrenceRule.weeklyDays(3)` dengan bitmask Sen=1 … Min=64 dan
+  `RecurrenceRule.monthly(4)` yang clamp ke hari terakhir bulan pendek
+  (`nextAfter`/`nextAfterReference` menerima mask/hari).
+- Drift schema **v4 → v5**: kolom `recurrenceDays` + `recurrenceMonthDay`
+  (default 0) di `Tasks`; migrasi `addColumn`; `*.g.dart` diregenerasi lewat
+  `build_runner` (jangan diedit manual).
+- `TaskRepository` create/edit/clone menyimpan dan menyalin field baru.
+- UI Add/Edit Task: pill `Custom days`/`Hari tertentu` + 7 chip hari dan pill
+  `Monthly`/`Bulanan` + dropdown tanggal 1–31; pilihan default mengikuti
+  due date. AI parser tetap hanya tiga pola lama (lanjutan manual).
+- Batasan: Export JSON dan snapshot widget tidak berubah, jadi detail lanjutan
+  tidak ikut diekspor.
+- Test: `recurrence_rule_test` 7, repository 13, `add_task_recurrence_test` 2.
 
 ### 12.6 Jangan dikerjakan dulu
 - Kolaborasi/shared task dan cloud sync penuh: butuh backend, biaya, dan
