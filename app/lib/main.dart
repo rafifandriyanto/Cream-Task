@@ -3,12 +3,15 @@ import 'dart:developer' as developer;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
+import 'core/l10n/app_language.dart';
 import 'domain/entities/parsed_task.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
@@ -18,6 +21,7 @@ import 'data/services/home_widget_service.dart';
 import 'data/services/notification_actions.dart';
 import 'data/services/notification_service.dart';
 import 'presentation/providers/app_providers.dart';
+import 'presentation/widgets/cream_task_splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -166,6 +170,7 @@ class CreamTaskApp extends ConsumerStatefulWidget {
 
 class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     with WidgetsBindingObserver {
+  bool _splashDone = false;
   Timer? _refreshTimer;
   ProviderSubscription<AsyncValue<List<Task>>>? _tasksSubscription;
 
@@ -247,6 +252,10 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     final ThemeMode themeMode = ref.watch(
       appSettingsProvider.select((AppSettings s) => s.themeMode),
     );
+    final String languageCode = ref.watch(
+      appSettingsProvider.select((AppSettings s) => s.languageCode),
+    );
+    AppLanguage.code = languageCode;
 
     return MaterialApp.router(
       title: 'CreamTask',
@@ -254,6 +263,12 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
+      locale: Locale(languageCode),
+      supportedLocales: const <Locale>[Locale('id'), Locale('en')],
+      localizationsDelegates: const <LocalizationsDelegate<Object>>[
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
       routerConfig: router,
       // A phone layout stretched across a tablet or a landscape window reads as
       // a zoomed-up phone. Cap the content width and centre it; on phones the
@@ -268,14 +283,26 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
             MediaQuery.platformBrightnessOf(context) == Brightness.dark,
         };
         final AppPalette palette = isDark ? AppPalette.dark : AppPalette.light;
-        return ColoredBox(
-          color: palette.surface,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: child ?? const SizedBox.shrink(),
+        return Stack(
+          children: <Widget>[
+            ColoredBox(
+              color: palette.surface,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
             ),
-          ),
+            if (!_splashDone)
+              CreamTaskSplashScreen(
+                onAnimationComplete: () {
+                  if (mounted) {
+                    setState(() => _splashDone = true);
+                  }
+                },
+              ),
+          ],
         );
       },
     );

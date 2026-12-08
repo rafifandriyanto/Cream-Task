@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
 
@@ -97,14 +98,17 @@ Future<void> showLogoutConfirmDialog(
     context: context,
     builder: (BuildContext dialogContext) {
       return AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text(
-          'Your tasks stay on this device. You can sign in again anytime.',
+        title: Text(context.tr('Log out?', 'Keluar dari akun?')),
+        content: Text(
+          context.tr(
+            'Your tasks stay on this device. You can sign in again anytime.',
+            'Tugasmu tetap tersimpan di perangkat ini. Kamu bisa masuk lagi kapan saja.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel', 'Batal')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -112,7 +116,7 @@ Future<void> showLogoutConfirmDialog(
               foregroundColor: palette.onDanger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Log Out'),
+            child: Text(context.tr('Log Out', 'Keluar')),
           ),
         ],
       );

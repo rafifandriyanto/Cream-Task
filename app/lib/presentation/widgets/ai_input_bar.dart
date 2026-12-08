@@ -1,6 +1,7 @@
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -9,12 +10,12 @@ class AiInputBar extends StatefulWidget {
   const AiInputBar({
     super.key,
     required this.onSubmit,
-    this.hint = "Try 'Buy groceries tomorrow at 5 PM'",
+    this.hint,
     this.isLoading = false,
   });
 
   final ValueChanged<String> onSubmit;
-  final String hint;
+  final String? hint;
   final bool isLoading;
 
   @override
@@ -80,7 +81,11 @@ class _AiInputBarState extends State<AiInputBar> {
                   vertical: AppSpacing.sm,
                 ),
                 hint: Text(
-                  widget.hint,
+                  widget.hint ??
+                      context.tr(
+                        "Try 'Buy groceries tomorrow at 5 PM'",
+                        "Coba 'Beli susu besok jam 5 sore'",
+                      ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
@@ -92,7 +97,10 @@ class _AiInputBarState extends State<AiInputBar> {
           ),
           Semantics(
             button: true,
-            label: 'Submit task description',
+            label: context.tr(
+              'Submit task description',
+              'Kirim deskripsi tugas',
+            ),
             child: Material(
               color: palette.primary,
               shape: const CircleBorder(),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -108,9 +109,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: const Text('Search tasks'),
+        title: Text(context.tr('Search tasks', 'Cari tugas')),
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: context.tr('Back', 'Kembali'),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -136,12 +137,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Search title or description',
+                  hintText: context.tr(
+                    'Search title or description',
+                    'Cari judul atau deskripsi',
+                  ),
                   prefixIcon: Icon(Symbols.search, color: palette.onSurfaceVariant),
                   suffixIcon: _queryController.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear search',
+                          tooltip: context.tr('Clear search', 'Hapus pencarian'),
                           onPressed: () {
                             _queryController.clear();
                             setState(() {});
@@ -160,10 +164,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,
                 children: [
-                  for (final (String value, String label) in const [
-                    ('all', 'All'),
-                    ('active', 'Active'),
-                    ('done', 'Done'),
+                  for (final (String value, String label) in [
+                    ('all', context.tr('All', 'Semua')),
+                    ('active', context.tr('Active', 'Aktif')),
+                    ('done', context.tr('Done', 'Selesai')),
                   ])
                     ChoiceChip(
                       label: Text(label),
@@ -185,14 +189,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   Expanded(
                     child: DropdownButtonFormField<String?>(
                       initialValue: _categoryId,
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Category', 'Kategori'),
                         isDense: true,
                       ),
                       items: <DropdownMenuItem<String?>>[
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('All categories'),
+                          child: Text(
+                            context.tr('All categories', 'Semua kategori'),
+                          ),
                         ),
                         for (final Category category in categories)
                           DropdownMenuItem<String?>(
@@ -213,7 +219,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             onPressed: () => _pickDate(from: true),
                             child: Text(
                               _from == null
-                                  ? 'From'
+                                  ? context.tr('From', 'Dari')
                                   : formatShortDate(_from!),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -225,7 +231,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           child: OutlinedButton(
                             onPressed: () => _pickDate(from: false),
                             child: Text(
-                              _to == null ? 'To' : formatShortDate(_to!),
+                              _to == null
+                                  ? context.tr('To', 'Sampai')
+                                  : formatShortDate(_to!),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -252,7 +260,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       _to = null;
                     }),
                     icon: Icon(Symbols.filter_alt_off, size: 18),
-                    label: const Text('Clear filters'),
+                    label: Text(context.tr('Clear filters', 'Hapus filter')),
                   ),
                 ),
               ),
@@ -266,7 +274,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Row(
                 children: [
                   Text(
-                    '${results.length} result${results.length == 1 ? '' : 's'}',
+                    context.tr(
+                      '${results.length} result${results.length == 1 ? '' : 's'}',
+                      '${results.length} hasil',
+                    ),
                     style: textTheme.labelMedium?.copyWith(
                       color: palette.onSurfaceVariant,
                     ),
@@ -277,8 +288,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             Expanded(
               child: results.isEmpty
                   ? EmptyState(
-                      title: 'No matching tasks',
-                      message: 'Try a different search or clear filters.',
+                      title: context.tr('No matching tasks', 'Tidak ada tugas cocok'),
+                      message: context.tr(
+                        'Try a different search or clear filters.',
+                        'Coba pencarian lain atau hapus filter.',
+                      ),
                       icon: Symbols.search_off,
                     )
                   : ListView.builder(

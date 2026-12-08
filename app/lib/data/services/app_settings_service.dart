@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
+    this.languageCode = 'id',
     this.notificationsEnabled = true,
     this.headsUpEnabled = true,
     this.notificationSound = defaultSound,
@@ -31,6 +32,7 @@ class AppSettings {
   static const List<int> snoozeOptions = <int>[5, 10, 15, 30, 60];
 
   final ThemeMode themeMode;
+  final String languageCode;
   final bool notificationsEnabled;
   final bool headsUpEnabled;
   final String notificationSound;
@@ -48,6 +50,7 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemeMode? themeMode,
+    String? languageCode,
     bool? notificationsEnabled,
     bool? headsUpEnabled,
     String? notificationSound,
@@ -61,6 +64,7 @@ class AppSettings {
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
+      languageCode: languageCode ?? this.languageCode,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       headsUpEnabled: headsUpEnabled ?? this.headsUpEnabled,
       notificationSound: notificationSound ?? this.notificationSound,
@@ -82,6 +86,7 @@ class AppSettings {
     return identical(this, other) ||
         other is AppSettings &&
             other.themeMode == themeMode &&
+            other.languageCode == languageCode &&
             other.notificationsEnabled == notificationsEnabled &&
             other.headsUpEnabled == headsUpEnabled &&
             other.notificationSound == notificationSound &&
@@ -97,6 +102,7 @@ class AppSettings {
   @override
   int get hashCode => Object.hash(
     themeMode,
+    languageCode,
     notificationsEnabled,
     headsUpEnabled,
     notificationSound,
@@ -116,6 +122,7 @@ class AppSettingsStore {
     : _prefsLoader = prefsLoader ?? SharedPreferences.getInstance;
 
   static const String _themeKey = 'creamtask.theme_mode';
+  static const String _languageKey = 'creamtask.language_code';
   static const String _notificationsKey = 'creamtask.notifications_enabled';
   static const String _headsUpKey = 'creamtask.heads_up_enabled';
   static const String _soundKey = 'creamtask.notification_sound';
@@ -149,6 +156,7 @@ class AppSettingsStore {
 
     return AppSettings(
       themeMode: _decodeTheme(rawTheme),
+      languageCode: _decodeLanguage(prefs.getString(_languageKey)),
       notificationsEnabled: prefs.getBool(_notificationsKey) ?? true,
       headsUpEnabled: prefs.getBool(_headsUpKey) ?? true,
       notificationSound:
@@ -175,6 +183,7 @@ class AppSettingsStore {
   Future<void> save(AppSettings settings) async {
     final SharedPreferences prefs = await _prefsLoader();
     await prefs.setString(_themeKey, settings.themeMode.name);
+    await prefs.setString(_languageKey, settings.languageCode);
     await prefs.setBool(_notificationsKey, settings.notificationsEnabled);
     await prefs.setBool(_headsUpKey, settings.headsUpEnabled);
     await prefs.setString(_soundKey, settings.notificationSound);
@@ -196,5 +205,9 @@ class AppSettingsStore {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+  }
+
+  static String _decodeLanguage(String? raw) {
+    return raw == 'en' ? 'en' : 'id';
   }
 }

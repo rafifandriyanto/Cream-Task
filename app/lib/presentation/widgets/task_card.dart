@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_formatter.dart';
@@ -133,9 +134,9 @@ class TaskCard extends ConsumerWidget {
                             if (category != null)
                               CategoryChip(category: category!),
                             if (task.recurrenceRule != 0)
-                              const _MetaChip(
+                              _MetaChip(
                                 icon: Symbols.repeat,
-                                label: 'Repeats',
+                                label: context.tr('Repeats', 'Berulang'),
                               ),
                           ],
                         ),
@@ -190,7 +191,9 @@ class _CompletionButton extends StatelessWidget {
     return Semantics(
       button: true,
       checked: done,
-      label: done ? 'Mark as not done' : 'Mark as done',
+      label: done
+          ? context.tr('Mark as not done', 'Tandai belum selesai')
+          : context.tr('Mark as done', 'Tandai selesai'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onToggle,

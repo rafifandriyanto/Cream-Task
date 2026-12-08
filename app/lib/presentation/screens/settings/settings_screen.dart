@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -40,7 +41,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .exportAndShare(ref.read(databaseProvider));
     } on Object {
       if (mounted) {
-        _showSnackBar('Could not export tasks right now.');
+        _showSnackBar(
+          context.tr(
+            'Could not export tasks right now.',
+            'Tugas belum bisa diekspor sekarang.',
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -53,10 +59,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final String? result = await showDialog<String>(
       context: context,
       builder: (_) => _PromptTextDialog(
-        title: 'Your name',
+        title: context.tr('Your name', 'Nama kamu'),
         initialValue: currentName,
-        labelText: 'Display name',
-        hintText: 'e.g. Aisyah',
+        labelText: context.tr('Display name', 'Nama tampilan'),
+        hintText: context.tr('e.g. Aisyah', 'contoh: Aisyah'),
         textCapitalization: TextCapitalization.words,
       ),
     );
@@ -67,23 +73,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) {
       _showSnackBar(
         result.trim().isEmpty
-            ? 'Greeting reset to default.'
-            : 'Greeting name updated.',
+            ? context.tr('Greeting reset to default.', 'Sapaan kembali ke awal.')
+            : context.tr('Greeting name updated.', 'Nama sapaan diperbarui.'),
       );
     }
   }
 
-  Future<void> _showGeminiApiKeyDialog(String currentKey) async {
+  Future<void> _showLanguageDialog(String currentCode) async {
     final String? result = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return SimpleDialog(
+          title: Text(dialogContext.tr('Language', 'Bahasa')),
+          children: <Widget>[
+            _LanguageOption(
+              label: 'Bahasa Indonesia',
+              value: 'id',
+              selected: currentCode == 'id',
+            ),
+            _LanguageOption(
+              label: 'English',
+              value: 'en',
+              selected: currentCode == 'en',
+            ),
+          ],
+        );
+      },
+    );
+    if (result == null || result == currentCode) {
+      return;
+    }
+    await ref.read(appSettingsProvider.notifier).setLanguageCode(result);
+  }
+
+  Future<void> _showGeminiApiKeyDialog(String currentKey) async {    final String? result = await showDialog<String>(
       context: context,
       builder: (_) => _PromptTextDialog(
         title: 'Gemini API Key',
-        description:
-            'Paste a free Gemini API key from Google AI Studio '
-            '(aistudio.google.com) to enable AI task parsing without '
-            'Firebase setup.',
+        description: context.tr(
+          'Paste a free Gemini API key from Google AI Studio '
+              '(aistudio.google.com) to enable AI task parsing without '
+              'Firebase setup.',
+          'Tempel API key Gemini gratis dari Google AI Studio '
+              '(aistudio.google.com) supaya AI bisa membaca tugas tanpa '
+              'setup Firebase.',
+        ),
         initialValue: currentKey,
-        labelText: 'API Key',
+        labelText: context.tr('API Key', 'Kunci API'),
         hintText: 'AIza...',
         autocorrect: false,
         showRemoveButton: currentKey.trim().isNotEmpty,
@@ -96,8 +132,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) {
       _showSnackBar(
         result.trim().isEmpty
-            ? 'Gemini API key removed. Using offline parser.'
-            : 'Gemini AI enabled.',
+            ? context.tr(
+                'Gemini API key removed. Using offline parser.',
+                'API key Gemini dihapus. Kembali memakai parser offline.',
+              )
+            : context.tr('Gemini AI enabled.', 'Gemini AI aktif.'),
       );
     }
   }
@@ -121,11 +160,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .read(appSettingsProvider.notifier)
           .setLocalProfileImagePath(targetPath);
       if (mounted) {
-        _showSnackBar('Profile picture updated.');
+        _showSnackBar(
+          context.tr('Profile picture updated.', 'Foto profil diperbarui.'),
+        );
       }
     } on Object {
       if (mounted) {
-        _showSnackBar('Could not update profile picture.');
+        _showSnackBar(
+          context.tr(
+            'Could not update profile picture.',
+            'Foto profil belum bisa diperbarui.',
+          ),
+        );
       }
     }
   }
@@ -155,9 +201,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     };
     final bool isDark = effectiveBrightness == Brightness.dark;
     final String themeSubtitle = switch (settings.themeMode) {
-      ThemeMode.dark => 'Dark Mode',
-      ThemeMode.light => 'Light Mode',
-      ThemeMode.system => 'System (${isDark ? 'Dark' : 'Light'})',
+      ThemeMode.dark => context.tr('Dark Mode', 'Mode gelap'),
+      ThemeMode.light => context.tr('Light Mode', 'Mode terang'),
+      ThemeMode.system =>
+        context.tr(
+          'System (${isDark ? 'Dark' : 'Light'})',
+          'Ikuti sistem (${isDark ? 'gelap' : 'terang'})',
+        ),
     };
 
     final String resolvedName =
@@ -165,12 +215,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ? user!.displayName!.trim()
         : (settings.localDisplayName.trim().isNotEmpty
               ? settings.localDisplayName.trim()
-              : 'CreamTask User');
+              : context.tr('CreamTask User', 'Pengguna CreamTask'));
     final String aiSubtitle = settings.hasGeminiApiKey
-        ? 'Gemini API Key active'
+        ? context.tr('Gemini API Key active', 'API key Gemini aktif')
         : (firebaseConfigured
-              ? 'Firebase AI active'
-              : 'Offline parser · Tap to add API key');
+              ? context.tr('Firebase AI active', 'Firebase AI aktif')
+              : context.tr(
+                  'Offline parser · Tap to add API key',
+                  'Parser offline · Ketuk untuk isi API key',
+                ));
 
     return Scaffold(
       backgroundColor: palette.surface,
@@ -185,7 +238,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           children: [
             Text(
-              'Settings',
+              context.tr('Settings', 'Pengaturan'),
               style: textTheme.headlineMedium?.copyWith(
                 color: palette.onSurface,
               ),
@@ -219,7 +272,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   _SettingsRow(
                     icon: Symbols.dark_mode,
-                    title: 'Theme',
+                    title: context.tr('Theme', 'Tema'),
                     subtitle: themeSubtitle,
                     trailing: Switch(
                       value: isDark,
@@ -230,9 +283,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
+                    icon: Symbols.translate,
+                    title: context.tr('Language', 'Bahasa'),
+                    subtitle: settings.languageCode == 'id'
+                        ? 'Bahasa Indonesia'
+                        : 'English',
+                    onTap: () => _showLanguageDialog(settings.languageCode),
+                    trailing: Icon(
+                      Symbols.chevron_right,
+                      size: 20,
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                  Divider(color: palette.outlineSubtle, height: 1),
+                  _SettingsRow(
                     icon: Symbols.eco,
-                    title: 'Habits',
-                    subtitle: 'Daily check-ins and streaks',
+                    title: context.tr('Habits', 'Kebiasaan'),
+                    subtitle: context.tr(
+                      'Daily check-ins and streaks',
+                      'Check-in harian dan streak',
+                    ),
                     onTap: () => context.push(AppRoutes.habits),
                     trailing: Icon(
                       Symbols.chevron_right,
@@ -243,8 +313,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
                     icon: Symbols.notifications,
-                    title: 'Notifications',
-                    subtitle: 'Daily reminders & streaks',
+                    title: context.tr('Notifications', 'Notifikasi'),
+                    subtitle: context.tr(
+                      'Daily reminders & streaks',
+                      'Pengingat harian & streak',
+                    ),
                     onTap: () => context.push(AppRoutes.notificationSettings),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -273,7 +346,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
                     icon: Symbols.auto_awesome,
-                    title: 'AI Assistant (Gemini)',
+                    title: context.tr(
+                      'AI Assistant (Gemini)',
+                      'Asisten AI (Gemini)',
+                    ),
                     subtitle: aiSubtitle,
                     onTap: () => _showGeminiApiKeyDialog(settings.geminiApiKey),
                     trailing: Icon(
@@ -285,10 +361,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
                     icon: Symbols.cloud_sync,
-                    title: 'Sync Data',
-                    subtitle: 'Coming in V2',
+                    title: context.tr('Sync Data', 'Sinkronisasi Data'),
+                    subtitle: context.tr('Coming in V2', 'Segera di V2'),
                     onTap: () => _showSnackBar(
-                      'Cloud sync is coming in V2. Your tasks remain stored locally.',
+                      context.tr(
+                        'Cloud sync is coming in V2. Your tasks remain stored locally.',
+                        'Sinkronisasi cloud hadir di V2. Tugasmu tetap tersimpan di perangkat.',
+                      ),
                     ),
                     trailing: Icon(
                       Symbols.chevron_right,
@@ -299,7 +378,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
                     icon: Symbols.data_object,
-                    title: 'Export Data',
+                    title: context.tr('Export Data', 'Ekspor Data'),
                     subtitle: 'JSON',
                     subtitleStyle: AppTypography.monoSm.copyWith(
                       color: palette.onSurfaceVariant,
@@ -327,14 +406,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (user != null)
               _ActionCardButton(
                 icon: Symbols.logout,
-                label: 'Log Out',
+                label: context.tr('Log Out', 'Keluar'),
                 color: palette.danger,
                 onTap: () => showLogoutConfirmDialog(context, ref),
               )
             else if (firebaseConfigured)
               _ActionCardButton(
                 icon: Symbols.login,
-                label: 'Sign in with Google',
+                label: context.tr('Sign in with Google', 'Masuk dengan Google'),
                 color: palette.onPrimarySoft,
                 onTap: () => context.push(AppRoutes.login),
               ),
@@ -373,12 +452,19 @@ class _ProfileCard extends StatelessWidget {
     final AppPalette palette = context.palette;
     final TextTheme textTheme = Theme.of(context).textTheme;
     final String subtitle = user != null
-        ? (user!.email.isNotEmpty ? user!.email : 'Signed in')
+        ? (user!.email.isNotEmpty
+              ? user!.email
+              : context.tr('Signed in', 'Sudah masuk'))
         : (firebaseConfigured
-              ? 'Tap to sign in'
-              : 'Offline mode · Tap to edit name');
+              ? context.tr('Tap to sign in', 'Ketuk untuk masuk')
+              : context.tr(
+                  'Offline mode · Tap to edit name',
+                  'Mode offline · Ketuk untuk ubah nama',
+                ));
     final bool hasCustomName =
-        user != null || displayName != 'CreamTask User';
+        user != null ||
+        displayName != 'CreamTask User' &&
+            displayName != 'Pengguna CreamTask';
 
     return Material(
       color: palette.surfaceCard,
@@ -476,6 +562,41 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LanguageOption extends StatelessWidget {
+  const _LanguageOption({
+    required this.label,
+    required this.value,
+    required this.selected,
+  });
+
+  final String label;
+  final String value;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return SimpleDialogOption(
+      onPressed: () => Navigator.of(context).pop(value),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: palette.onSurface,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+          if (selected)
+            Icon(Symbols.check, size: 20, color: palette.success),
+        ],
       ),
     );
   }
@@ -681,15 +802,17 @@ class _PromptTextDialogState extends State<_PromptTextDialog> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(''),
             style: TextButton.styleFrom(foregroundColor: palette.danger),
-            child: const Text('Remove'),
+            child: Text(
+              context.tr('Remove', 'Hapus'),
+            ),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel', 'Batal')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('Save'),
+          child: Text(context.tr('Save', 'Simpan')),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -84,12 +85,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Delete task?'),
-          content: Text('Delete "${task.title}"?'),
+          title: Text(context.tr('Delete task?', 'Hapus tugas?')),
+          content: Text(
+            context.tr(
+              'Delete "${task.title}"?',
+              'Hapus "${task.title}"?',
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel', 'Batal')),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -97,7 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 foregroundColor: palette.onDanger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(context.tr('Delete', 'Hapus')),
             ),
           ],
         );
@@ -172,7 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   AppSpacing.pageMargin,
                   AppSpacing.md,
                   AppSpacing.pageMargin,
-                  AppSpacing.section,
+                  0,
                 ),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
@@ -203,10 +209,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Row(
                 children: [
                   Tooltip(
-                    message: 'Open calendar',
+                    message: context.tr('Open calendar', 'Buka kalender'),
                     child: Semantics(
                       button: true,
-                      label: 'Open calendar, ${formatMonthYear(selected)}',
+                      label: context.tr(
+                        'Open calendar, ${formatMonthYear(selected)}',
+                        'Buka kalender, ${formatMonthYear(selected)}',
+                      ),
                       child: InkWell(
                         borderRadius: AppRadii.mdAll,
                         onTap: () => context.push(AppRoutes.calendar),
@@ -238,14 +247,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.xs),
                       child: ActionChip(
-                        label: const Text('Today'),
+                        label: Text(context.tr('Today', 'Hari ini')),
                         onPressed: () => ref
                             .read(selectedDateProvider.notifier)
                             .selectToday(),
                       ),
                     ),
                   IconButton(
-                    tooltip: 'Previous week',
+                    tooltip: context.tr('Previous week', 'Minggu sebelumnya'),
                     constraints: const BoxConstraints(
                       minWidth: 48,
                       minHeight: 48,
@@ -260,7 +269,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Next week',
+                    tooltip: context.tr('Next week', 'Minggu berikutnya'),
                     constraints: const BoxConstraints(
                       minWidth: 48,
                       minHeight: 48,
@@ -295,8 +304,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const Spacer(),
                   if (tasks.isNotEmpty)
                     Text(
-                      '${tasks.where((Task t) => t.isCompleted).length}'
-                      ' / ${tasks.length} done',
+                      context.tr(
+                        '${tasks.where((Task t) => t.isCompleted).length}'
+                            ' / ${tasks.length} done',
+                        '${tasks.where((Task t) => t.isCompleted).length}'
+                            ' / ${tasks.length} selesai',
+                      ),
                       style: textTheme.labelSmall?.copyWith(
                         color: palette.onSurfaceVariant,
                       ),
@@ -304,17 +317,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              if (tasksAsync.isLoading && tasks.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.section),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (tasks.isEmpty)
-                const EmptyState()
-              else
-                ...tasks.map(
-                  (Task task) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            ]),
+          ),
+        ),
+        if (tasksAsync.isLoading && tasks.isEmpty)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.section),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          )
+        else if (tasks.isEmpty)
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
+            sliver: SliverToBoxAdapter(child: EmptyState()),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.pageMargin,
+            ),
+            sliver: SliverList.builder(
+              itemCount: tasks.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Task task = tasks[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: _TaskEntrance(
+                    index: index,
                     child: Dismissible(
                       key: ValueKey<String>(task.id),
                       direction: DismissDirection.endToStart,
@@ -343,48 +373,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                   ),
-                ),
-              if (upcoming != null) ...[
-                const SizedBox(height: AppSpacing.section),
-                Text(
-                  'Up next',
-                  style: textTheme.titleLarge?.copyWith(
-                    color: palette.onSurface,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _UpcomingCard(
-                  task: upcoming,
-                  onTap: () => context.push(AppRoutes.task(upcoming.id)),
-                ),
-              ],
-              if (milestones.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.section),
-                Text(
-                  'Milestones',
-                  style: textTheme.titleLarge?.copyWith(
-                    color: palette.onSurface,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _MilestoneList(milestones: milestones),
-               ],
-             ]),
+                );
+              },
             ),
           ),
-        ],
-      ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageMargin,
+            0,
+            AppSpacing.pageMargin,
+            AppSpacing.section,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (upcoming != null) ...[
+                  const SizedBox(height: AppSpacing.section),
+                  Text(
+                    context.tr('Up next', 'Berikutnya'),
+                    style: textTheme.titleLarge?.copyWith(
+                      color: palette.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _UpcomingCard(
+                    task: upcoming,
+                    onTap: () => context.push(AppRoutes.task(upcoming.id)),
+                  ),
+                ],
+                if (milestones.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.section),
+                  Text(
+                    context.tr('Milestones', 'Pencapaian'),
+                    style: textTheme.titleLarge?.copyWith(
+                      color: palette.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _MilestoneList(milestones: milestones),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     ),
-   ),
-  );
-  }
+  ),
+),
+);
+}
   static String _firstName(AppUser? user, String localDisplayName) {
     final String? signedInName = user?.displayName?.trim();
     final String candidate = (signedInName != null && signedInName.isNotEmpty)
         ? signedInName
         : localDisplayName.trim();
     if (candidate.isEmpty) {
-      return 'there';
+      return AppLanguage.tr('there', 'kamu');
     }
     return candidate.split(RegExp(r'\s+')).first;
   }
@@ -432,6 +477,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+class _TaskEntrance extends StatelessWidget {
+  const _TaskEntrance({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context) || index > 5) {
+      return child;
+    }
+    final int step = index.clamp(0, 5);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: 160 + step * 30),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, double value, Widget? child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 8 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
 class _ReviewShortcut extends StatelessWidget {
   const _ReviewShortcut({
     required this.completedThisWeek,
@@ -449,8 +524,10 @@ class _ReviewShortcut extends StatelessWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
     return Semantics(
       button: true,
-      label:
-          'Weekly review, $completedThisWeek tasks completed this week, $streak day streak',
+      label: context.tr(
+        'Weekly review, $completedThisWeek tasks completed this week, $streak day streak',
+        'Tinjauan mingguan, $completedThisWeek tugas selesai minggu ini, streak $streak hari',
+      ),
       child: Material(
         color: palette.surfaceCard,
         borderRadius: AppRadii.lgAll,
@@ -489,14 +566,17 @@ class _ReviewShortcut extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Weekly review',
+                        context.tr('Weekly review', 'Tinjauan mingguan'),
                         style: textTheme.titleSmall?.copyWith(
                           color: palette.onSurface,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$completedThisWeek done this week · $streak day streak',
+                        context.tr(
+                          '$completedThisWeek done this week · $streak day streak',
+                          '$completedThisWeek selesai minggu ini · streak $streak hari',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall?.copyWith(
@@ -603,10 +683,14 @@ class _Header extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Tooltip(
-              message: onProfileTap != null ? 'Open profile' : 'Open weekly review',
+              message: onProfileTap != null
+                  ? context.tr('Open profile', 'Buka profil')
+                  : context.tr('Open weekly review', 'Buka tinjauan mingguan'),
           child: Semantics(
             button: true,
-            label: onProfileTap != null ? 'Open profile' : 'Open weekly review',
+            label: onProfileTap != null
+                ? context.tr('Open profile', 'Buka profil')
+                : context.tr('Open weekly review', 'Buka tinjauan mingguan'),
             child: Material(
             color: palette.surfaceCard,
             shape: const CircleBorder(),
@@ -641,7 +725,7 @@ class _Header extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _greeting(),
+                _greeting(context),
                 style: textTheme.bodySmall?.copyWith(
                   color: palette.onSurfaceVariant,
                 ),
@@ -661,12 +745,12 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Tooltip(
-          message: 'Priority matrix',
+          message: context.tr('Priority matrix', 'Matriks prioritas'),
           child: Semantics(
             button: true,
-            label: 'Open priority matrix',
+            label: context.tr('Open priority matrix', 'Buka matriks prioritas'),
             child: IconButton(
-              tooltip: 'Priority matrix',
+              tooltip: context.tr('Priority matrix', 'Matriks prioritas'),
               onPressed: () => context.push(AppRoutes.matrix),
               icon: Icon(
                 Symbols.grid_view,
@@ -677,12 +761,12 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Tooltip(
-          message: 'Search tasks',
+          message: context.tr('Search tasks', 'Cari tugas'),
           child: Semantics(
             button: true,
-            label: 'Search tasks',
+            label: context.tr('Search tasks', 'Cari tugas'),
             child: IconButton(
-              tooltip: 'Search tasks',
+              tooltip: context.tr('Search tasks', 'Cari tugas'),
               onPressed: () => context.push(AppRoutes.search),
               icon: Icon(
                 Symbols.search,
@@ -693,10 +777,13 @@ class _Header extends ConsumerWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Tooltip(
-          message: 'Open weekly review',
+          message: context.tr('Open weekly review', 'Buka tinjauan mingguan'),
           child: Semantics(
             button: true,
-            label: 'Open weekly review, ${stats.streak} day streak',
+            label: context.tr(
+              'Open weekly review, ${stats.streak} day streak',
+              'Buka tinjauan mingguan, streak ${stats.streak} hari',
+            ),
             child: _ReviewPill(
               streak: stats.streak,
               onTap: onReviewTap,
@@ -736,8 +823,14 @@ class _Header extends ConsumerWidget {
                       const SizedBox(width: AppSpacing.xs),
                       Text(
                         pendingCount > 0
-                            ? '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending'
-                            : 'All tasks done today',
+                            ? context.tr(
+                                '$pendingCount ${pendingCount == 1 ? 'task' : 'tasks'} pending',
+                                '$pendingCount tugas menunggu',
+                              )
+                            : context.tr(
+                                'All tasks done today',
+                                'Semua tugas hari ini selesai',
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall?.copyWith(
@@ -749,10 +842,15 @@ class _Header extends ConsumerWidget {
                 ),
               if (!focusTimer.isDefault)
                 Tooltip(
-                  message: focusTimer.running ? 'Pause focus timer' : 'Resume focus timer',
+                  message: focusTimer.running
+                      ? context.tr('Pause focus timer', 'Jeda timer fokus')
+                      : context.tr('Resume focus timer', 'Lanjutkan timer fokus'),
                   child: Semantics(
                     button: true,
-                    label: 'Focus timer ${focusTimer.formatted}',
+                    label: context.tr(
+                      'Focus timer ${focusTimer.formatted}',
+                      'Timer fokus ${focusTimer.formatted}',
+                    ),
                     child: Material(
                       color: palette.primarySoft,
                       borderRadius: BorderRadius.circular(AppRadii.full),
@@ -799,15 +897,15 @@ class _Header extends ConsumerWidget {
     );
   }
 
-  static String _greeting() {
+  static String _greeting(BuildContext context) {
     final int hour = DateTime.now().hour;
     if (hour < 12) {
-      return 'Good morning,';
+      return context.tr('Good morning,', 'Selamat pagi,');
     }
     if (hour < 18) {
-      return 'Good afternoon,';
+      return context.tr('Good afternoon,', 'Selamat siang,');
     }
-    return 'Good evening,';
+    return context.tr('Good evening,', 'Selamat malam,');
   }
 }
 

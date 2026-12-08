@@ -1,3 +1,5 @@
+import '../l10n/app_language.dart';
+
 /// Date and time helpers shared across repositories and UI.
 ///
 /// Dates that represent a calendar day are normalised to local midnight so
@@ -24,6 +26,16 @@ const List<String> _weekdaysShort = <String>[
   'Sun',
 ];
 
+const List<String> _weekdaysShortId = <String>[
+  'Sen',
+  'Sel',
+  'Rab',
+  'Kam',
+  'Jum',
+  'Sab',
+  'Min',
+];
+
 const List<String> _monthsShort = <String>[
   'Jan',
   'Feb',
@@ -37,6 +49,21 @@ const List<String> _monthsShort = <String>[
   'Oct',
   'Nov',
   'Dec',
+];
+
+const List<String> _monthsShortId = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
 ];
 
 const List<String> _monthsFull = <String>[
@@ -54,12 +81,30 @@ const List<String> _monthsFull = <String>[
   'December',
 ];
 
-String weekdayShort(int weekday) => _weekdaysShort[weekday - 1];
+const List<String> _monthsFullId = <String>[
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
 
-String monthShort(int month) => _monthsShort[month - 1];
+String weekdayShort(int weekday) =>
+    (AppLanguage.isIndonesian ? _weekdaysShortId : _weekdaysShort)[weekday - 1];
+
+String monthShort(int month) =>
+    (AppLanguage.isIndonesian ? _monthsShortId : _monthsShort)[month - 1];
 
 String formatMonthYear(DateTime date) =>
-    '${_monthsFull[date.month - 1]} ${date.year}';
+    '${(AppLanguage.isIndonesian ? _monthsFullId : _monthsFull)[date.month - 1]} '
+    '${date.year}';
 
 String formatTimeHm(DateTime date) =>
     '${date.hour.toString().padLeft(2, '0')}:'
@@ -68,10 +113,10 @@ String formatTimeHm(DateTime date) =>
 String formatShortDate(DateTime date, {DateTime? now}) {
   final DateTime today = startOfDay(now ?? DateTime.now());
   if (isSameDay(date, today)) {
-    return 'Today';
+    return AppLanguage.tr('Today', 'Hari ini');
   }
   if (isSameDay(date, addDays(today, 1))) {
-    return 'Tomorrow';
+    return AppLanguage.tr('Tomorrow', 'Besok');
   }
   return '${weekdayShort(date.weekday)}, ${date.day} ${monthShort(date.month)}';
 }

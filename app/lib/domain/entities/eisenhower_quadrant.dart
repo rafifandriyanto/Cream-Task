@@ -1,3 +1,4 @@
+import '../../core/l10n/app_language.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/database/app_database.dart';
 
@@ -10,17 +11,21 @@ enum EisenhowerQuadrant {
   eliminate;
 
   String get title => switch (this) {
-    EisenhowerQuadrant.doFirst => 'Do first',
-    EisenhowerQuadrant.schedule => 'Schedule',
-    EisenhowerQuadrant.delegate => 'Delegate',
-    EisenhowerQuadrant.eliminate => 'Eliminate',
+    EisenhowerQuadrant.doFirst => AppLanguage.tr('Do first', 'Kerjakan dulu'),
+    EisenhowerQuadrant.schedule => AppLanguage.tr('Schedule', 'Jadwalkan'),
+    EisenhowerQuadrant.delegate => AppLanguage.tr('Delegate', 'Delegasikan'),
+    EisenhowerQuadrant.eliminate => AppLanguage.tr('Eliminate', 'Hapus'),
   };
 
   String get hint => switch (this) {
-    EisenhowerQuadrant.doFirst => 'Important and urgent',
-    EisenhowerQuadrant.schedule => 'Important, not urgent',
-    EisenhowerQuadrant.delegate => 'Urgent, not important',
-    EisenhowerQuadrant.eliminate => 'Neither',
+    EisenhowerQuadrant.doFirst =>
+      AppLanguage.tr('Important and urgent', 'Penting dan mendesak'),
+    EisenhowerQuadrant.schedule =>
+      AppLanguage.tr('Important, not urgent', 'Penting, tidak mendesak'),
+    EisenhowerQuadrant.delegate =>
+      AppLanguage.tr('Urgent, not important', 'Mendesak, tidak penting'),
+    EisenhowerQuadrant.eliminate =>
+      AppLanguage.tr('Neither', 'Tidak keduanya'),
   };
 }
 

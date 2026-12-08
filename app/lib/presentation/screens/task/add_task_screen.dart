@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -118,9 +119,12 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              "Describe a task first, e.g. 'Meeting besok jam 3 sore'.",
+              context.tr(
+                "Describe a task first, e.g. 'Meeting besok jam 3 sore'.",
+                "Jelaskan dulu tugasnya, mis. 'Meeting besok jam 3 sore'.",
+              ),
             ),
           ),
         );
@@ -251,7 +255,11 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
       _titleFocus.requestFocus();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Give the task a title.')));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(context.tr('Give the task a title.', 'Beri judul tugas.')),
+          ),
+        );
       return;
     }
 
@@ -355,7 +363,9 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            widget.editing != null ? 'Edit task' : 'New task',
+                            widget.editing != null
+                                ? context.tr('Edit task', 'Edit tugas')
+                                : context.tr('New task', 'Tugas baru'),
                             style: textTheme.titleLarge?.copyWith(
                               color: palette.onSurface,
                             ),
@@ -401,8 +411,8 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                               }
                             },
                             decoration: InputDecoration(
-                              labelText: 'Title',
-                              hintText: 'What needs doing?',
+                              labelText: context.tr('Title', 'Judul'),
+                              hintText: context.tr('What needs doing?', 'Apa yang perlu dilakukan?'),
                               errorText: _titleError,
                             ),
                           ),
@@ -412,9 +422,9 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             minLines: 1,
                             maxLines: 3,
                             textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              labelText: 'Notes',
-                              hintText: 'Optional details',
+                            decoration: InputDecoration(
+                              labelText: context.tr('Notes', 'Catatan'),
+                              hintText: context.tr('Optional details', 'Detail opsional'),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
@@ -586,7 +596,9 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             )
                           : const Icon(Symbols.check),
                       label: Text(
-                        widget.editing != null ? 'Save changes' : 'Create task',
+                        widget.editing != null
+                            ? context.tr('Save changes', 'Simpan perubahan')
+                            : context.tr('Create task', 'Buat tugas'),
                       ),
                     ),
                   ),
@@ -649,7 +661,7 @@ class _ReminderPermissionDialog extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Allow reminders'),
+          child: Text(context.tr('Allow reminders', 'Izinkan pengingat')),
         ),
       ],
     );
@@ -719,7 +731,9 @@ class _AiBox extends StatelessWidget {
                       border: Border.all(color: palette.outlineCard),
                     ),
                     child: Text(
-                      usedGemini! ? 'Gemini' : 'offline',
+                      usedGemini!
+                          ? 'Gemini'
+                          : context.tr('offline', 'luring'),
                       style: textTheme.labelSmall?.copyWith(
                         color: usedGemini!
                             ? palette.onPrimarySoft
@@ -771,7 +785,7 @@ class _AiBox extends StatelessWidget {
                       ),
                     )
                   : const Icon(Symbols.auto_fix_high, size: 16),
-              label: const Text('Fill fields'),
+              label: Text(context.tr('Fill fields', 'Isi otomatis')),
             ),
           ),
         ],

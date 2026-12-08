@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -53,12 +54,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Delete task?'),
-          content: Text('Delete "${task.title}" and all its subtasks?'),
+          title: Text(context.tr('Delete task?', 'Hapus tugas?')),
+          content: Text(
+            context.tr(
+              'Delete "${task.title}" and all its subtasks?',
+              'Hapus "${task.title}" dan semua subtugasnya?',
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel', 'Batal')),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -66,7 +72,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 foregroundColor: palette.onDanger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Delete'),
+              child: Text(context.tr('Delete', 'Hapus')),
             ),
           ],
         );
@@ -137,7 +143,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         appBar: AppBar(),
         body: Center(
           child: Text(
-            'This task no longer exists.',
+            context.tr('This task no longer exists.', 'Tugas ini sudah tidak ada.'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: palette.onSurfaceVariant,
             ),
@@ -150,10 +156,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       backgroundColor: palette.surface,
       appBar: AppBar(
         backgroundColor: palette.surface,
-        title: Text(_focusMode ? 'Focus' : 'Task Detail'),
+        title: Text(
+          _focusMode
+              ? context.tr('Focus', 'Fokus')
+              : context.tr('Task Detail', 'Detail tugas'),
+        ),
         actions: [
           IconButton(
-            tooltip: _focusMode ? 'Exit focus' : 'Focus mode',
+            tooltip: _focusMode
+                ? context.tr('Exit focus', 'Keluar fokus')
+                : context.tr('Focus mode', 'Mode fokus'),
             onPressed: () => setState(() => _focusMode = !_focusMode),
             icon: Icon(
               _focusMode
@@ -163,12 +175,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Edit task',
+            tooltip: context.tr('Edit task', 'Edit tugas'),
             onPressed: () => context.push(AppRoutes.taskNew, extra: task),
             icon: Icon(Symbols.edit, color: palette.onSurfaceVariant),
           ),
           IconButton(
-            tooltip: 'Delete task',
+            tooltip: context.tr('Delete task', 'Hapus tugas'),
             onPressed: () => _deleteTask(task),
             icon: Icon(Symbols.delete, color: palette.danger),
           ),
@@ -194,7 +206,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           Row(
             children: [
               Text(
-                'Subtasks',
+                context.tr('Subtasks', 'Subtugas'),
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: palette.onSurface,
                 ),
@@ -215,7 +227,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: Text(
-                'Break this task into smaller steps.',
+                context.tr(
+                  'Break this task into smaller steps.',
+                  'Pecah tugas ini jadi langkah kecil.',
+                ),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: palette.onSurfaceVariant,
                 ),
@@ -245,8 +260,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _addSubtask(),
-                  decoration: const InputDecoration(
-                    hintText: 'Add a subtask',
+                  decoration: InputDecoration(
+                    hintText: context.tr('Add a subtask', 'Tambah subtugas'),
                     prefixIcon: Icon(Symbols.add_task),
                   ),
                 ),
@@ -265,14 +280,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               task.isCompleted ? Symbols.undo : Symbols.check_circle,
             ),
             label: Text(
-              task.isCompleted ? 'Mark as not done' : 'Mark as done',
+              task.isCompleted
+                  ? context.tr('Mark as not done', 'Tandai belum selesai')
+                  : context.tr('Mark as done', 'Tandai selesai'),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
             onPressed: () => context.push(AppRoutes.taskNew, extra: task),
             icon: const Icon(Symbols.edit),
-            label: const Text('Edit task'),
+            label: Text(context.tr('Edit task', 'Edit tugas')),
           ),
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
@@ -280,12 +297,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ref.read(focusTimerProvider.notifier).startForTask(task.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Focus started for "${task.title}".'),
+                  content: Text(
+                    context.tr(
+                      'Focus started for "${task.title}".',
+                      'Fokus dimulai untuk "${task.title}".',
+                    ),
+                  ),
                 ),
               );
             },
             icon: const Icon(Symbols.timer),
-            label: const Text('Focus on this task'),
+            label: Text(context.tr('Focus on this task', 'Fokus pada tugas ini')),
           ),
         ],
       ),
@@ -362,7 +384,7 @@ class _HeaderCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'complete',
+                      context.tr('complete', 'selesai'),
                       style: textTheme.labelSmall?.copyWith(
                         color: palette.onSurfaceVariant,
                       ),
@@ -434,7 +456,10 @@ class _HeaderCard extends StatelessWidget {
               if (total > 0 && !focusMode)
                 _Info(
                   icon: Symbols.checklist,
-                  label: '$done/$total subtasks',
+                  label: context.tr(
+                    '$done/$total subtasks',
+                    '$done/$total subtugas',
+                  ),
                 ),
             ],
           ),

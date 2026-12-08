@@ -56,4 +56,58 @@ void main() {
     expect(infoXml, contains('minWidth'));
     expect(infoXml, contains('minHeight'));
   });
+
+  test('adaptive launcher icon uses the vector foreground and gradient', () {
+    final File foreground = File(
+      'android/app/src/main/res/drawable/ic_launcher_foreground.xml',
+    );
+    final File background = File(
+      'android/app/src/main/res/drawable/ic_launcher_background.xml',
+    );
+    final File launcher = File(
+      'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+    );
+    final File round = File(
+      'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml',
+    );
+
+    expect(foreground.existsSync(), isTrue);
+    expect(foreground.readAsStringSync(), contains('<vector'));
+    expect(background.existsSync(), isTrue);
+    final String bg = background.readAsStringSync();
+    expect(bg, contains('#FFC107'));
+    expect(bg, contains('#FFB300'));
+
+    expect(launcher.existsSync(), isTrue);
+    final String launcherXml = launcher.readAsStringSync();
+    expect(launcherXml, contains('@drawable/ic_launcher_background'));
+    expect(launcherXml, contains('@drawable/ic_launcher_foreground'));
+    expect(round.existsSync(), isTrue);
+  });
+
+  test('splash uses a cream background and the Android 12+ splash API', () {
+    final File launch = File(
+      'android/app/src/main/res/drawable/launch_background.xml',
+    );
+    final File v21 = File(
+      'android/app/src/main/res/drawable-v21/launch_background.xml',
+    );
+    final File v31 = File(
+      'android/app/src/main/res/values-v31/styles.xml',
+    );
+    final File nightV31 = File(
+      'android/app/src/main/res/values-night-v31/styles.xml',
+    );
+
+    expect(launch.readAsStringSync(), contains('@color/ic_launcher_background'));
+    expect(v21.readAsStringSync(), contains('@color/ic_launcher_background'));
+
+    expect(v31.existsSync(), isTrue);
+    expect(v31.readAsStringSync(), contains('windowSplashScreenBackground'));
+    expect(nightV31.existsSync(), isTrue);
+    expect(
+      nightV31.readAsStringSync(),
+      contains('windowSplashScreenBackground'),
+    );
+  });
 }

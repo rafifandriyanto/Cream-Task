@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
 
   # ── UI / Design system ────────────────────────────────────────────────
   # Flutter 3.50 moved Material widgets into the standalone material_ui
@@ -64,7 +67,7 @@ flutter:
   # Bundles the Material icon font used by material_ui widgets.
   uses-material-design: true
   assets:
-    - assets/images/logo.png
+    - assets/images/logo.jpg
   fonts:
     - family: RedHatDisplay
       fonts:

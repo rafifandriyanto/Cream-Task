@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
@@ -27,7 +28,7 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: const Text(_Strings.title),
+        title: Text(_Strings.title),
         actions: [
           if (auth.isLoading)
             Padding(
@@ -82,13 +83,13 @@ class ProfileScreen extends ConsumerWidget {
                     user.displayName ?? '',
                   ),
             icon: const Icon(Symbols.edit, size: 20),
-            label: const Text(_Strings.editName),
+            label: Text(_Strings.editName),
           ),
           const SizedBox(height: AppSpacing.sm),
           OutlinedButton.icon(
             onPressed: auth.isLoading ? null : () => _pickPhoto(context, ref),
             icon: const Icon(Symbols.photo_camera, size: 20),
-            label: const Text(_Strings.changePhoto),
+            label: Text(_Strings.changePhoto),
           ),
           const SizedBox(height: AppSpacing.section),
           Divider(color: palette.outlineSubtle),
@@ -376,13 +377,13 @@ class _EditNameDialogState extends State<_EditNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text(_Strings.editNameTitle),
+      title: Text(_Strings.editNameTitle),
       content: TextField(
         controller: _controller,
         autofocus: true,
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: _Strings.nameLabel,
           hintText: _Strings.nameHint,
         ),
@@ -391,11 +392,11 @@ class _EditNameDialogState extends State<_EditNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(_Strings.cancel),
+          child: Text(_Strings.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text(_Strings.save),
+          child: Text(_Strings.save),
         ),
       ],
     );
@@ -443,20 +444,31 @@ void _showSnackBar(BuildContext context, String message) {
 abstract final class _Strings {
   const _Strings._();
 
-  static const String title = 'Profile';
-  static const String noName = 'CreamTask user';
-  static const String noEmail = 'No email';
-  static const String nameLabel = 'Display name';
-  static const String emailLabel = 'Email';
-  static const String editName = 'Edit name';
-  static const String editNameTitle = 'Edit display name';
-  static const String nameHint = 'e.g. Sadia Rahman';
-  static const String changePhoto = 'Change photo';
-  static const String signOut = 'Log out';
-  static const String cancel = 'Cancel';
-  static const String save = 'Save';
-  static const String nameUpdated = 'Display name updated.';
-  static const String photoUpdated = 'Profile photo updated.';
-  static const String photoFailed = 'Could not open the selected photo.';
-  static const String genericError = 'Something went wrong. Please try again.';
+  static String get title => AppLanguage.tr('Profile', 'Profil');
+  static String get noName => AppLanguage.tr('CreamTask user', 'Pengguna CreamTask');
+  static String get noEmail => AppLanguage.tr('No email', 'Tanpa email');
+  static String get nameLabel => AppLanguage.tr('Display name', 'Nama tampilan');
+  static String get emailLabel => AppLanguage.tr('Email', 'Email');
+  static String get editName => AppLanguage.tr('Edit name', 'Edit nama');
+  static String get editNameTitle =>
+      AppLanguage.tr('Edit display name', 'Edit nama tampilan');
+  static String get nameHint =>
+      AppLanguage.tr('e.g. Sadia Rahman', 'mis. Sadia Rahman');
+  static String get changePhoto =>
+      AppLanguage.tr('Change photo', 'Ganti foto');
+  static String get signOut => AppLanguage.tr('Log out', 'Keluar');
+  static String get cancel => AppLanguage.tr('Cancel', 'Batal');
+  static String get save => AppLanguage.tr('Save', 'Simpan');
+  static String get nameUpdated =>
+      AppLanguage.tr('Display name updated.', 'Nama tampilan diperbarui.');
+  static String get photoUpdated =>
+      AppLanguage.tr('Profile photo updated.', 'Foto profil diperbarui.');
+  static String get photoFailed => AppLanguage.tr(
+    'Could not open the selected photo.',
+    'Tidak bisa membuka foto yang dipilih.',
+  );
+  static String get genericError => AppLanguage.tr(
+    'Something went wrong. Please try again.',
+    'Terjadi kesalahan. Silakan coba lagi.',
+  );
 }

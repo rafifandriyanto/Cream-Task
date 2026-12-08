@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -34,9 +35,9 @@ class MatrixScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: const Text('Priority matrix'),
+        title: Text(context.tr('Priority matrix', 'Matriks prioritas')),
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: context.tr('Back', 'Kembali'),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -58,10 +59,11 @@ class MatrixScreen extends ConsumerWidget {
           children: [
             Text(
               openCount == 0
-                  ? 'No open tasks to sort.'
-                  : '$openCount open '
-                        '${openCount == 1 ? 'task' : 'tasks'} sorted by '
-                        'importance and urgency.',
+                  ? context.tr('No open tasks to sort.', 'Tidak ada tugas terbuka untuk diurutkan.')
+                  : context.tr(
+                      '$openCount open ${openCount == 1 ? 'task' : 'tasks'} sorted by importance and urgency.',
+                      '$openCount tugas terbuka diurutkan berdasarkan penting dan mendesak.',
+                    ),
               style: textTheme.bodyMedium?.copyWith(
                 color: palette.onSurfaceVariant,
               ),
@@ -161,7 +163,7 @@ class _QuadrantCard extends ConsumerWidget {
                 AppSpacing.lg,
               ),
               child: Text(
-                'Nothing here',
+                context.tr('Nothing here', 'Kosong'),
                 style: textTheme.bodySmall?.copyWith(
                   color: palette.onSurfaceVariant,
                 ),
@@ -205,9 +207,12 @@ class _MatrixTaskRow extends ConsumerWidget {
               children: [
                 Semantics(
                   button: true,
-                  label: 'Mark ${task.title} as done',
+                  label: context.tr(
+                    'Mark ${task.title} as done',
+                    'Tandai ${task.title} selesai',
+                  ),
                   child: IconButton(
-                    tooltip: 'Mark as done',
+                    tooltip: context.tr('Mark as done', 'Tandai selesai'),
                     onPressed: () => ref
                         .read(taskRepositoryProvider)
                         .setTaskCompleted(task.id, completed: true),
@@ -262,7 +267,10 @@ class _MatrixTaskRow extends ConsumerWidget {
     final DateTime today = startOfDay(now);
     final String time = formatTimeHm(due);
     if (due.isBefore(today)) {
-      return 'Overdue · ${due.day} ${monthShort(due.month)}, $time';
+      return AppLanguage.tr(
+        'Overdue · ${due.day} ${monthShort(due.month)}, $time',
+        'Terlambat · ${due.day} ${monthShort(due.month)}, $time',
+      );
     }
     return '${formatShortDate(due, now: now)}, $time';
   }

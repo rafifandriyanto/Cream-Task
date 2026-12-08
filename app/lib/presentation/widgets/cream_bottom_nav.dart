@@ -1,6 +1,7 @@
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -42,51 +43,112 @@ class CreamBottomNav extends StatelessWidget {
             children: [
               _NavIconButton(
                 icon: Symbols.home,
-                label: 'Home',
+                label: context.tr('Home', 'Beranda'),
                 selected: activeIndex == 0,
                 onTap: onHomeTap,
               ),
-              Material(
-                color: palette.primary,
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                  onTap: onAddTap,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                    ),
-                    child: SizedBox(
-                      height: 48,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Symbols.add, size: 18, color: palette.onPrimary),
-                          const SizedBox(width: AppSpacing.xs),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'New task',
-                                style: textTheme.labelLarge?.copyWith(
-                                  color: palette.onPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              _AddButton(
+                palette: palette,
+                textTheme: textTheme,
+                onTap: onAddTap,
+                reduceMotion: MediaQuery.disableAnimationsOf(context),
               ),
               _NavIconButton(
                 icon: Symbols.settings,
-                label: 'Settings',
+                label: context.tr('Settings', 'Pengaturan'),
                 selected: activeIndex == 2,
                 onTap: onSettingsTap,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatefulWidget {
+  const _AddButton({
+    required this.palette,
+    required this.textTheme,
+    required this.onTap,
+    required this.reduceMotion,
+  });
+
+  final AppPalette palette;
+  final TextTheme textTheme;
+  final VoidCallback onTap;
+  final bool reduceMotion;
+
+  @override
+  State<_AddButton> createState() => _AddButtonState();
+}
+
+class _AddButtonState extends State<_AddButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 120),
+    );
+    _scale = Tween<double>(begin: 1, end: 0.94).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleTap() async {
+    if (!widget.reduceMotion) {
+      await _controller.forward();
+      await _controller.reverse();
+    }
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = widget.palette;
+    return ScaleTransition(
+      scale: _scale,
+      child: Material(
+        color: palette.primary,
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.full),
+          onTap: _handleTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Symbols.add, size: 18, color: palette.onPrimary),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.tr('New task', 'Tugas baru'),
+                        style: widget.textTheme.labelLarge?.copyWith(
+                          color: palette.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

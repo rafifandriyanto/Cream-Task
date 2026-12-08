@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -57,12 +58,19 @@ class _NotificationSettingsScreenState
             .read(appSettingsProvider.notifier)
             .setCustomNotificationSoundPath(contentUri);
         if (mounted) {
-          _showSnackBar('Sound migrated for notifications.');
+          _showSnackBar(
+          AppLanguage.tr(
+            'Sound migrated for notifications.',
+            'Suara dipindahkan untuk notifikasi.',
+          ),
+        );
         }
       }
     } on Object catch (e) {
       if (mounted) {
-        _showSnackBar('Migrate failed: $e');
+        _showSnackBar(
+          AppLanguage.tr('Migrate failed: $e', 'Migrasi gagal: $e'),
+        );
       }
     }
   }
@@ -141,11 +149,15 @@ class _NotificationSettingsScreenState
           .read(appSettingsProvider.notifier)
           .setNotificationSound(AppSettings.customSound);
       if (mounted) {
-        _showSnackBar('Custom sound selected.');
+        _showSnackBar(
+          AppLanguage.tr('Custom sound selected.', 'Suara khusus dipilih.'),
+        );
       }
     } on Object {
       if (mounted) {
-        _showSnackBar('Could not select sound file.');
+        _showSnackBar(
+          AppLanguage.tr('Could not select sound file.', 'Tidak bisa memilih file suara.'),
+        );
       }
     }
   }
@@ -161,7 +173,7 @@ class _NotificationSettingsScreenState
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Notification Sound'),
+          title: Text(context.tr('Notification Sound', 'Suara notifikasi')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -185,7 +197,7 @@ class _NotificationSettingsScreenState
                   Symbols.audio_file,
                   color: dialogContext.palette.primary,
                 ),
-                title: const Text('Choose sound file...'),
+                title: Text(context.tr('Choose sound file...', 'Pilih file suara...')),
                 onTap: () => Navigator.of(dialogContext).pop('__pick__'),
               ),
             ],
@@ -257,7 +269,7 @@ class _NotificationSettingsScreenState
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: context.tr('Back', 'Kembali'),
                     onPressed: () {
                       if (context.canPop()) {
                         context.pop();
@@ -295,8 +307,11 @@ class _NotificationSettingsScreenState
                   if (!settings.notificationsEnabled) ...[
                     _WarningBanner(
                       icon: Symbols.notifications_paused,
-                      message: 'All task reminders are paused in Settings.',
-                      actionLabel: 'Turn on',
+                      message: context.tr(
+                        'All task reminders are paused in Settings.',
+                        'Semua pengingat tugas dijeda di Pengaturan.',
+                      ),
+                      actionLabel: context.tr('Turn on', 'Nyalakan'),
                       onAction: () => ref
                           .read(appSettingsProvider.notifier)
                           .setNotificationsEnabled(true),
@@ -433,7 +448,9 @@ class _NotificationSettingsScreenState
                               items: AppSettings.snoozeOptions.map((int min) {
                                 return DropdownMenuItem<int>(
                                   value: min,
-                                  child: Text('$min minutes'),
+                                  child: Text(
+                                    context.tr('$min minutes', '$min menit'),
+                                  ),
                                 );
                               }).toList(),
                               onChanged: (int? value) {
@@ -487,7 +504,15 @@ class _NotificationSettingsScreenState
                                 return DropdownMenuItem<int>(
                                   value: seconds,
                                   child: Text(
-                                    seconds == 0 ? 'Until dismissed' : '$seconds seconds',
+                                    seconds == 0
+                                        ? context.tr(
+                                            'Until dismissed',
+                                            'Sampai ditutup',
+                                          )
+                                        : context.tr(
+                                            '$seconds seconds',
+                                            '$seconds detik',
+                                          ),
                                   ),
                                 );
                               }).toList(),
@@ -513,11 +538,21 @@ class _NotificationSettingsScreenState
                               .read(notificationServiceProvider)
                               .showTestNotification();
                           if (mounted) {
-                            _showSnackBar('Test notification sent.');
+                            _showSnackBar(
+                              AppLanguage.tr(
+                                'Test notification sent.',
+                                'Notifikasi uji terkirim.',
+                              ),
+                            );
                           }
                         } on Object {
                           if (mounted) {
-                            _showSnackBar('Could not send test notification.');
+                            _showSnackBar(
+                              AppLanguage.tr(
+                                'Could not send test notification.',
+                                'Tidak bisa mengirim notifikasi uji.',
+                              ),
+                            );
                           }
                         }
                       },
@@ -528,7 +563,9 @@ class _NotificationSettingsScreenState
                         side: BorderSide(color: palette.outlineCard),
                       ),
                       icon: const Icon(Symbols.notifications, size: 20),
-                      label: const Text('Send Test Notification'),
+                      label: Text(
+                        context.tr('Send Test Notification', 'Kirim notifikasi uji'),
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -543,7 +580,9 @@ class _NotificationSettingsScreenState
                       ),
                       icon: const Icon(Symbols.volume_up, size: 20),
                       label: Text(
-                        _previewing ? 'Playing Chime...' : 'Play Preview',
+                        _previewing
+                            ? context.tr('Playing Chime...', 'Memutar bel...')
+                            : context.tr('Play Preview', 'Putar pratinjau'),
                       ),
                     ),
                   ),
@@ -553,7 +592,9 @@ class _NotificationSettingsScreenState
                       onPressed: () =>
                           context.push(AppRoutes.previewNotification),
                       icon: const Icon(Symbols.notifications_active, size: 18),
-                      label: const Text('Preview Heads-up Banner'),
+                      label: Text(
+                        context.tr('Preview Heads-up Banner', 'Pratinjau banner'),
+                      ),
                     ),
                   ),
                 ],

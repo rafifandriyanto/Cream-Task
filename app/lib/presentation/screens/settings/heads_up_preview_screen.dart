@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -157,7 +158,7 @@ class _HeadsUpPreviewScreenState extends ConsumerState<HeadsUpPreviewScreen> {
                       }
                     },
                     icon: const Icon(Symbols.close),
-                    label: const Text('Close preview'),
+                    label: Text(context.tr('Close preview', 'Tutup pratinjau')),
                   ),
                 ],
               ),

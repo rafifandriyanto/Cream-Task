@@ -38,4 +38,21 @@ void main() {
 
     expect(find.text('50%'), findsOneWidget);
   });
+
+  testWidgets('animate: false paints the value without a tween', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
+          body: Center(child: ProgressRing(progress: 0.5, animate: false)),
+        ),
+      ),
+    );
+
+    // With animation off there is no TweenAnimationBuilder, so the ring shows
+    // the exact value from the very first frame (used inside task cards).
+    expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
+  });
 }

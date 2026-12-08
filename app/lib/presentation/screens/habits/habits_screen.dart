@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -37,14 +38,17 @@ class HabitsScreen extends ConsumerWidget {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Delete habit?'),
+        title: Text(context.tr('Delete habit?', 'Hapus kebiasaan?')),
         content: Text(
-          'Delete "${habit.name}" and its history? This cannot be undone.',
+          context.tr(
+            'Delete "${habit.name}" and its history? This cannot be undone.',
+            'Hapus "${habit.name}" dan riwayatnya? Tidak bisa dibatalkan.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel', 'Batal')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -52,7 +56,7 @@ class HabitsScreen extends ConsumerWidget {
               foregroundColor: palette.onDanger,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(context.tr('Delete', 'Hapus')),
           ),
         ],
       ),
@@ -86,9 +90,9 @@ class HabitsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: const Text('Habits'),
+        title: Text(context.tr('Habits', 'Kebiasaan')),
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: context.tr('Back', 'Kembali'),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -100,7 +104,7 @@ class HabitsScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Add habit',
+            tooltip: context.tr('Add habit', 'Tambah kebiasaan'),
             onPressed: () => _addHabit(context, ref),
             icon: Icon(Symbols.add, color: palette.onSurface),
           ),
@@ -120,7 +124,10 @@ class HabitsScreen extends ConsumerWidget {
                 ),
                 children: [
                   Text(
-                    'Tap a day to check it off. Streaks count back from today.',
+                    context.tr(
+                      'Tap a day to check it off. Streaks count back from today.',
+                      'Ketuk hari untuk centang. Streak dihitung mundur dari hari ini.',
+                    ),
                     style: textTheme.bodySmall?.copyWith(
                       color: palette.onSurfaceVariant,
                     ),
@@ -210,8 +217,11 @@ class _HabitCard extends StatelessWidget {
                         Flexible(
                           child: Text(
                             streak == 0
-                                ? 'No streak yet'
-                                : '$streak day${streak == 1 ? '' : 's'} streak',
+                                ? context.tr('No streak yet', 'Belum ada streak')
+                                : context.tr(
+                                    '$streak day${streak == 1 ? '' : 's'} streak',
+                                    'Streak $streak hari',
+                                  ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.labelSmall?.copyWith(
@@ -222,7 +232,10 @@ class _HabitCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.sm),
                         Flexible(
                           child: Text(
-                            '· $weekDone/${days.length} this week',
+                            context.tr(
+                              '· $weekDone/${days.length} this week',
+                              '· $weekDone/${days.length} minggu ini',
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.labelSmall?.copyWith(
@@ -236,7 +249,7 @@ class _HabitCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Delete habit',
+                tooltip: context.tr('Delete habit', 'Hapus kebiasaan'),
                 onPressed: onDelete,
                 icon: Icon(
                   Symbols.delete_outline,
@@ -290,7 +303,7 @@ class _DayToggle extends StatelessWidget {
       checked: done,
       label:
           '${weekdayShort(day.weekday)} ${day.day} '
-          '${monthShort(day.month)}, ${done ? 'done' : 'not done'}',
+          '${monthShort(day.month)}, ${done ? context.tr('done', 'selesai') : context.tr('not done', 'belum')}',
       child: ExcludeSemantics(
         child: InkWell(
           onTap: onTap,
@@ -381,14 +394,17 @@ class _EmptyHabits extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              'No habits yet',
+              context.tr('No habits yet', 'Belum ada kebiasaan'),
               style: textTheme.titleMedium?.copyWith(
                 color: palette.onSurface,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Small daily wins add up. Start with one habit.',
+              context.tr(
+                'Small daily wins add up. Start with one habit.',
+                'Kebiasaan kecil setiap hari berarti. Mulai dengan satu.',
+              ),
               textAlign: TextAlign.center,
               style: textTheme.bodySmall?.copyWith(
                 color: palette.onSurfaceVariant,
@@ -398,7 +414,7 @@ class _EmptyHabits extends StatelessWidget {
             FilledButton.icon(
               onPressed: onAdd,
               icon: const Icon(Symbols.add, size: 18),
-              label: const Text('Add habit'),
+              label: Text(context.tr('Add habit', 'Tambah kebiasaan')),
               style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
             ),
           ],
@@ -435,7 +451,7 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('New habit'),
+      title: Text(context.tr('New habit', 'Kebiasaan baru')),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -443,22 +459,22 @@ class _AddHabitDialogState extends State<_AddHabitDialog> {
         textCapitalization: TextCapitalization.sentences,
         maxLength: 40,
         onSubmitted: (_) => _submit(),
-        decoration: const InputDecoration(
-          labelText: 'Habit name',
-          hintText: 'Read 10 pages',
+        decoration: InputDecoration(
+          labelText: context.tr('Habit name', 'Nama kebiasaan'),
+          hintText: context.tr('Read 10 pages', 'Baca 10 halaman'),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel', 'Batal')),
         ),
         FilledButton(
           onPressed: _submit,
           style: FilledButton.styleFrom(
             minimumSize: const Size(96, 48),
           ),
-          child: const Text('Save'),
+          child: Text(context.tr('Save', 'Simpan')),
         ),
       ],
     );

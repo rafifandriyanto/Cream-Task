@@ -43,6 +43,12 @@ class AppSettingsController extends Notifier<AppSettings> {
     await _update(state.copyWith(themeMode: mode));
   }
 
+  Future<void> setLanguageCode(String code) async {
+    await _update(
+      state.copyWith(languageCode: code == 'en' ? 'en' : 'id'),
+    );
+  }
+
   Future<void> toggleDarkMode(Brightness effectiveBrightness) async {
     final bool isDark = effectiveBrightness == Brightness.dark;
     await setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark);

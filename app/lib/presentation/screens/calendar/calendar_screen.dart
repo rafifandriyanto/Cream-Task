@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -82,9 +83,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: const Text('Calendar'),
+        title: Text(context.tr('Calendar', 'Kalender')),
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: context.tr('Back', 'Kembali'),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -118,12 +119,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.xs),
                     child: ActionChip(
-                      label: const Text('Today'),
+                      label: Text(context.tr('Today', 'Hari ini')),
                       onPressed: _goToToday,
                     ),
                   ),
                 IconButton(
-                  tooltip: 'Previous month',
+                  tooltip: context.tr('Previous month', 'Bulan sebelumnya'),
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
@@ -136,7 +137,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Next month',
+                  tooltip: context.tr('Next month', 'Bulan berikutnya'),
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
@@ -188,7 +189,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 const Spacer(),
                 if (dayTasks.isNotEmpty)
                   Text(
-                    '$dayDone / ${dayTasks.length} done',
+                    context.tr(
+                      '$dayDone / ${dayTasks.length} done',
+                      '$dayDone / ${dayTasks.length} selesai',
+                    ),
                     style: textTheme.labelSmall?.copyWith(
                       color: palette.onSurfaceVariant,
                     ),
@@ -311,8 +315,11 @@ class _DayCell extends StatelessWidget {
     final int pending = tasks.where((Task task) => !task.isCompleted).length;
     final int dots = tasks.length > 3 ? 3 : tasks.length;
     final String countLabel = tasks.isEmpty
-        ? 'no tasks'
-        : '${tasks.length} ${tasks.length == 1 ? 'task' : 'tasks'}';
+        ? context.tr('no tasks', 'tidak ada tugas')
+        : context.tr(
+            '${tasks.length} ${tasks.length == 1 ? 'task' : 'tasks'}',
+            '${tasks.length} tugas',
+          );
 
     return Semantics(
       button: true,
@@ -404,12 +411,15 @@ class _EmptyDay extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Nothing scheduled',
+            context.tr('Nothing scheduled', 'Tidak ada jadwal'),
             style: textTheme.titleSmall?.copyWith(color: palette.onSurface),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Pick another day, or add a task for this one.',
+            context.tr(
+              'Pick another day, or add a task for this one.',
+              'Pilih hari lain, atau tambah tugas untuk hari ini.',
+            ),
             style: textTheme.bodySmall?.copyWith(
               color: palette.onSurfaceVariant,
             ),
@@ -418,7 +428,7 @@ class _EmptyDay extends StatelessWidget {
           TextButton.icon(
             onPressed: onAddTask,
             icon: const Icon(Symbols.add, size: 18),
-            label: const Text('Add task'),
+            label: Text(context.tr('Add task', 'Tambah tugas')),
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),
               padding: EdgeInsets.zero,

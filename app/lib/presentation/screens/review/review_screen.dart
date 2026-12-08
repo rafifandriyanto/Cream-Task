@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -64,7 +65,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Move overdue tasks?'),
+          title: Text(context.tr('Move overdue tasks?', 'Pindahkan tugas terlambat?')),
           content: Text(
             'Move $count overdue task${count == 1 ? '' : 's'} to '
             '${formatShortDate(targetDay)}?',
@@ -72,11 +73,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel', 'Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Move'),
+              child: Text(context.tr('Move', 'Pindahkan')),
             ),
           ],
         );
@@ -97,8 +98,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Moved $moved overdue task${moved == 1 ? '' : 's'} to '
-            '${formatShortDate(targetDay)}.',
+            context.tr(
+              'Moved $moved overdue ${moved == 1 ? 'task' : 'tasks'} to '
+                  '${formatShortDate(targetDay)}.',
+              '$moved tugas yang lewat dipindahkan ke ${formatShortDate(targetDay)}.',
+            ),
           ),
         ),
       );
@@ -235,7 +239,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: context.tr('Back', 'Kembali'),
                     onPressed: () {
                       if (context.canPop()) {
                         context.pop();
@@ -319,8 +323,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         if (slices.isEmpty)
-                          const _QuietEmpty(
-                            message: 'No completed tasks yet this week.',
+                          _QuietEmpty(
+                            message: context.tr(
+                              'No completed tasks yet this week.',
+                              'Belum ada tugas selesai minggu ini.',
+                            ),
                           )
                         else
                           _CategoryBreakdown(slices: slices),
@@ -336,14 +343,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _SectionTitle(
-                          title: 'Carry-over',
+                          title: context.tr('Carry-over', 'Tertunda'),
                           caption: overdue.isEmpty
-                              ? 'Nothing overdue'
-                              : '${overdue.length} task${overdue.length == 1 ? '' : 's'} need a new date',
+                              ? context.tr('Nothing overdue', 'Tidak ada yang terlambat')
+                              : context.tr(
+                                  '${overdue.length} task${overdue.length == 1 ? '' : 's'} need a new date',
+                                  '${overdue.length} tugas perlu tanggal baru',
+                                ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         if (overdue.isEmpty)
-                          const _QuietEmpty(message: 'You are caught up.')
+                          _QuietEmpty(
+                            message: context.tr('You are caught up.', 'Semua tuntas.'),
+                          )
                         else ...[
                           Row(
                             children: [
@@ -362,7 +374,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                                         )
                                       : Icon(Symbols.today),
                                   label: Text(
-                                    _rescheduling ? 'Moving...' : 'Move to today',
+                                    _rescheduling
+                                        ? context.tr('Moving...', 'Memindahkan...')
+                                        : context.tr('Move to today', 'Pindahkan ke hari ini'),
                                   ),
                                 ),
                               ),
@@ -375,7 +389,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                                           addDays(today, 1),
                                         ),
                                   icon: Icon(Symbols.event),
-                                  label: const Text('Move to tomorrow'),
+                                  label: Text(
+                                    context.tr('Move to tomorrow', 'Pindah ke besok'),
+                                  ),
                                 ),
                               ),
                             ],
@@ -515,8 +531,14 @@ class _SummaryCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       dueTotal == 0
-                          ? 'No tasks due this week'
-                          : '$dueDone of $dueTotal tasks done',
+                          ? context.tr(
+                              'No tasks due this week',
+                              'Tidak ada tugas minggu ini',
+                            )
+                          : context.tr(
+                              '$dueDone of $dueTotal tasks done',
+                              '$dueDone dari $dueTotal tugas selesai',
+                            ),
                       style: textTheme.titleMedium?.copyWith(
                         color: palette.onSurface,
                       ),
@@ -998,7 +1020,7 @@ class _FocusCard extends StatelessWidget {
               ),
               if (!focus.isDefault)
                 IconButton(
-                  tooltip: 'Reset timer',
+                  tooltip: context.tr('Reset timer', 'Reset timer'),
                   onPressed: onReset,
                   icon: Icon(
                     Symbols.refresh,
