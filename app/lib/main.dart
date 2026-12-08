@@ -173,6 +173,7 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
   bool _splashDone = false;
   Timer? _refreshTimer;
   ProviderSubscription<AsyncValue<List<Task>>>? _tasksSubscription;
+  ProviderSubscription<AsyncValue<List<FocusSession>>>? _focusSubscription;
 
   @override
   void initState() {
@@ -184,6 +185,16 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
         final List<Task>? tasks = next.value;
         if (tasks != null) {
           ref.read(homeWidgetServiceProvider).sync(tasks);
+        }
+      },
+      fireImmediately: true,
+    );
+    _focusSubscription = ref.listenManual<AsyncValue<List<FocusSession>>>(
+      focusSessionsProvider,
+      (AsyncValue<List<FocusSession>>? previous, AsyncValue<List<FocusSession>> next) {
+        final List<FocusSession>? sessions = next.value;
+        if (sessions != null) {
+          ref.read(homeWidgetServiceProvider).syncFocusStats(sessions);
         }
       },
       fireImmediately: true,
@@ -200,6 +211,7 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
   @override
   void dispose() {
     _tasksSubscription?.close();
+    _focusSubscription?.close();
     _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

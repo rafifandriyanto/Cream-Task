@@ -25,6 +25,9 @@ class HomeWidgetService {
   /// overdue tasks from crowding today out of [maxTasks].
   static const int snapshotWindowDays = 30;
 
+  /// Stored as `flutter.creamtask.widget_focus` on Android.
+  static const String focusPrefsKey = 'creamtask.widget_focus';
+
   /// Pending native action for the launcher "+" button.
   static const String addTaskAction = 'add_task';
 
@@ -63,6 +66,48 @@ class HomeWidgetService {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString(prefsKey, encodeSnapshot(tasks));
+      await _channel.invokeMethod<void>('update');
+    } on Object {
+      // Optional surface: no widget, no plugin, or a test binding.
+    }
+  }
+
+  /// Compact focus totals for the native focus-stats widget.
+  static String encodeFocusStats(
+    List<FocusSession> sessions, {
+    DateTime? now,
+  }) {
+    final DateTime reference = now ?? DateTime.now();
+    final DateTime today = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+    );
+    final DateTime weekStart = today.subtract(
+      Duration(days: today.weekday - DateTime.monday),
+    );
+    int todaySeconds = 0;
+    int weekSeconds = 0;
+    for (final FocusSession session in sessions) {
+      if (session.startedAt.isBefore(weekStart)) {
+        continue;
+      }
+      weekSeconds += session.durationSeconds;
+      if (!session.startedAt.isBefore(today)) {
+        todaySeconds += session.durationSeconds;
+      }
+    }
+    return jsonEncode(<String, Object?>{
+      'todayMinutes': todaySeconds ~/ 60,
+      'weekMinutes': weekSeconds ~/ 60,
+      'updatedAt': reference.millisecondsSinceEpoch,
+    });
+  }
+
+  Future<void> syncFocusStats(List<FocusSession> sessions) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(focusPrefsKey, encodeFocusStats(sessions));
       await _channel.invokeMethod<void>('update');
     } on Object {
       // Optional surface: no widget, no plugin, or a test binding.

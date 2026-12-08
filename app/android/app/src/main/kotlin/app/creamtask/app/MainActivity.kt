@@ -102,6 +102,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "update" -> {
                         TaskWidgetProvider.updateAll(applicationContext)
+                        FocusWidgetProvider.updateAll(applicationContext)
                         result.success(null)
                     }
                     "getPendingAction" -> {

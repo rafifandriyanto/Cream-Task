@@ -27,6 +27,19 @@ Task buildTask({
   );
 }
 
+FocusSession buildFocus({
+  String id = 'focus-1',
+  DateTime? startedAt,
+  int durationSeconds = 1500,
+}) {
+  return FocusSession(
+    id: id,
+    startedAt: startedAt ?? DateTime(2026, 12, 9, 10),
+    durationSeconds: durationSeconds,
+    completed: true,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -157,6 +170,55 @@ void main() {
       ]),
       completes,
     );
+  });
+
+  test('focus snapshot counts today and the Monday-based week', () {
+    final DateTime now = DateTime(2026, 12, 9, 12);
+    final Map<String, dynamic> json =
+        jsonDecode(
+              HomeWidgetService.encodeFocusStats(<FocusSession>[
+                buildFocus(
+                  id: 'today',
+                  startedAt: DateTime(2026, 12, 9, 9),
+                  durationSeconds: 25 * 60,
+                ),
+                buildFocus(
+                  id: 'monday',
+                  startedAt: DateTime(2026, 12, 7, 0, 5),
+                  durationSeconds: 20 * 60,
+                ),
+                buildFocus(
+                  id: 'last-week',
+                  startedAt: DateTime(2026, 12, 6, 23),
+                  durationSeconds: 10 * 60,
+                ),
+              ], now: now),
+            )
+            as Map<String, dynamic>;
+
+    expect(json['todayMinutes'], 25);
+    expect(json['weekMinutes'], 45);
+    expect(json['updatedAt'], now.millisecondsSinceEpoch);
+  });
+
+  test('focus sync stores the snapshot and refreshes widgets', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final List<MethodCall> calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          calls.add(call);
+          return null;
+        });
+
+    await HomeWidgetService().syncFocusStats(<FocusSession>[
+      buildFocus(startedAt: DateTime.now(), durationSeconds: 600),
+    ]);
+
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? stored = prefs.getString(HomeWidgetService.focusPrefsKey);
+    expect(stored, isNotNull);
+    expect(jsonDecode(stored!)['todayMinutes'], 10);
+    expect(calls.single.method, 'update');
   });
 
   test('consumeLaunchAction returns the pending add-task action once', () async {

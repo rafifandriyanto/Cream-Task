@@ -5,4 +5,17 @@
     <string name="widget_add">Add task</string>
     <string name="widget_more">+%1$d more</string>
     <string name="widget_description">Today tasks and quick add</string>
+    <string name="focus_widget_title">Focus</string>
+    <string name="focus_widget_today">Today</string>
+    <string name="focus_widget_week">This week</string>
+    <string name="focus_widget_minutes">%1$d min</string>
+    <string name="focus_widget_empty">No focus sessions yet</string>
+    <string name="focus_widget_description">Today and this week focus time</string>
+    <string name="countdown_widget_title">Deadline</string>
+    <string name="countdown_widget_empty">No upcoming deadline</string>
+    <string name="countdown_widget_due_now">Due now</string>
+    <string name="countdown_widget_minutes">%1$dm</string>
+    <string name="countdown_widget_hours">%1$dh %2$dm</string>
+    <string name="countdown_widget_days">%1$dd %2$dh</string>
+    <string name="countdown_widget_description">Countdown to your nearest deadline</string>
 </resources>
