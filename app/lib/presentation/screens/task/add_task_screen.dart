@@ -85,6 +85,12 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
         : (initial?.recurrence ?? RecurrenceRule.none);
     _recurrenceDays = editing?.recurrenceDays ?? 0;
     _recurrenceMonthDay = editing?.recurrenceMonthDay ?? 0;
+    if (_recurrence == RecurrenceRule.weeklyDays && _recurrenceDays == 0) {
+      _recurrenceDays = 1 << (_dueDate.weekday - 1);
+    }
+    if (_recurrence == RecurrenceRule.monthly && _recurrenceMonthDay == 0) {
+      _recurrenceMonthDay = _dueDate.day;
+    }
     _reminderMinutes =
         editing?.reminderOffsetMinutes ?? initial?.reminderOffsetMinutes;
 
