@@ -103,6 +103,7 @@ class MainActivity : FlutterActivity() {
                     "update" -> {
                         TaskWidgetProvider.updateAll(applicationContext)
                         FocusWidgetProvider.updateAll(applicationContext)
+                        CountdownWidgetProvider.updateAll(applicationContext)
                         result.success(null)
                     }
                     "getPendingAction" -> {

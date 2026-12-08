@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../database/app_database.dart';
 
 /// Publishes a compact task snapshot for the Android home-screen widget.
@@ -102,6 +103,49 @@ class HomeWidgetService {
       'weekMinutes': weekSeconds ~/ 60,
       'updatedAt': reference.millisecondsSinceEpoch,
     });
+  }
+
+  /// Nearest open task due within the snapshot window.
+  static Task? nextDeadline(List<Task> tasks, {DateTime? now}) {
+    final DateTime reference = now ?? DateTime.now();
+    final DateTime start = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+    );
+    final DateTime end = start.add(const Duration(days: snapshotWindowDays));
+    Task? best;
+    for (final Task task in tasks) {
+      if (task.isCompleted) {
+        continue;
+      }
+      if (task.dueDate.isBefore(start) || !task.dueDate.isBefore(end)) {
+        continue;
+      }
+      if (best == null || task.dueDate.isBefore(best.dueDate)) {
+        best = task;
+      }
+    }
+    return best;
+  }
+
+  /// Compact countdown used by the native widget and its tests.
+  static String countdownLabel(Duration remaining) {
+    if (remaining <= Duration.zero) {
+      return AppLanguage.tr('Due now', 'Jatuh tempo');
+    }
+    final int totalMinutes = remaining.inMinutes;
+    if (totalMinutes < 60) {
+      return AppLanguage.tr('${totalMinutes}m', '${totalMinutes}mnt');
+    }
+    if (totalMinutes < 24 * 60) {
+      final int hours = totalMinutes ~/ 60;
+      final int minutes = totalMinutes % 60;
+      return AppLanguage.tr('${hours}h ${minutes}m', '${hours}j ${minutes}mnt');
+    }
+    final int days = totalMinutes ~/ (24 * 60);
+    final int hours = (totalMinutes % (24 * 60)) ~/ 60;
+    return AppLanguage.tr('${days}d ${hours}h', '${days}h ${hours}j');
   }
 
   Future<void> syncFocusStats(List<FocusSession> sessions) async {

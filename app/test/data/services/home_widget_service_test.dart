@@ -221,6 +221,47 @@ void main() {
     expect(calls.single.method, 'update');
   });
 
+  test('nextDeadline returns the nearest open future task', () {
+    final Task? next = HomeWidgetService.nextDeadline(
+      <Task>[
+        buildTask(id: 'done', dueDate: DateTime(2026, 12, 9, 9), done: true),
+        buildTask(id: 'past', dueDate: DateTime(2026, 12, 8, 9)),
+        buildTask(id: 'far', dueDate: DateTime(2026, 12, 20, 9)),
+        buildTask(id: 'near', dueDate: DateTime(2026, 12, 10, 9)),
+      ],
+      now: DateTime(2026, 12, 9, 12),
+    );
+
+    expect(next?.id, 'near');
+  });
+
+  test('nextDeadline ignores tasks outside the snapshot window', () {
+    expect(
+      HomeWidgetService.nextDeadline(
+        <Task>[
+          buildTask(id: 'far', dueDate: DateTime(2027, 2, 9, 9)),
+        ],
+        now: DateTime(2026, 12, 9, 12),
+      ),
+      isNull,
+    );
+  });
+
+  test('countdownLabel compacts minutes, hours and days', () {
+    expect(HomeWidgetService.countdownLabel(const Duration(minutes: 45)), '45m');
+    expect(
+      HomeWidgetService.countdownLabel(
+        const Duration(hours: 2, minutes: 5),
+      ),
+      '2h 5m',
+    );
+    expect(
+      HomeWidgetService.countdownLabel(const Duration(days: 3, hours: 4)),
+      '3d 4h',
+    );
+    expect(HomeWidgetService.countdownLabel(Duration.zero), 'Due now');
+  });
+
   test('consumeLaunchAction returns the pending add-task action once', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall call) async {
