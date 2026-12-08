@@ -57,21 +57,17 @@ Bukti verifikasi terakhir:
 Screenshot berikut diambil langsung dari aplikasi versi 1.0.1 di perangkat
 Android (mode gelap).
 
-| Home versi 1.0.1 | Ikon aplikasi versi 1.0.1 |
-|---|---|
-| ![Home 1.0.1](docs/screenshots/home_v1.0.1.png) | ![Ikon 1.0.1](docs/screenshots/app_icon_v1.0.1.png) |
-
-Screenshot layar lain dari build sebelumnya:
-
-| Home | Add Task | Task Detail |
+| Home | Tugas baru | Detail tugas |
 |---|---|---|
-| ![Home](docs/screenshots/home_real.png) | ![Add Task](docs/screenshots/add_task_real.png) | ![Task Detail](docs/screenshots/task_detail_real.png) |
+| ![Home](docs/screenshots/home_v1.0.1.png) | ![Tugas baru](docs/screenshots/add_task_v1.0.1.png) | ![Detail tugas](docs/screenshots/task_detail_v1.0.1.png) |
 
-| Settings | Weekly review | Notification Settings |
+| Tinjauan mingguan | Matriks prioritas | Notifikasi |
 |---|---|---|
-| ![Settings](docs/screenshots/settings_real.png) | ![Weekly review](docs/screenshots/review_light.png) | ![Notification Settings](docs/screenshots/notification_settings_real.png) |
+| ![Tinjauan mingguan](docs/screenshots/weekly_review_v1.0.1.png) | ![Matriks prioritas](docs/screenshots/matrix_v1.0.1.png) | ![Notifikasi](docs/screenshots/notification_settings_v1.0.1.png) |
 
-![Heads-up Notification](docs/screenshots/heads_up_real.png)
+| Pengaturan | Ikon aplikasi | |
+|---|---|---|
+| ![Pengaturan](docs/screenshots/settings_v1.0.1.png) | ![Ikon aplikasi](docs/screenshots/app_icon_v1.0.1.png) | |
 
 ---
 
@@ -193,8 +189,10 @@ Screenshot layar lain dari build sebelumnya:
 
 ## Fitur yang belum selesai atau belum diverifikasi
 
-- [ ] Verifikasi visual di HP untuk Weekly review/Pomodoro, Export JSON, login,
-      dialog bahasa, dan toggle Dark Mode pada build 1.0.1
+- [ ] Verifikasi interaksi di HP untuk timer Pomodoro, Export JSON, login,
+      dialog bahasa, dan aksi toggle Dark Mode pada build 1.0.1. Screenshot
+      Home, Tugas baru, Detail tugas, Tinjauan mingguan, Matriks prioritas,
+      Notifikasi, dan Pengaturan sudah diambil pada 2026-12-08.
 - [ ] Verifikasi visual widget countdown dan focus di HP
 - [ ] Firebase AI Logic belum di-onboard; Console masih di tombol Get started.
       Jika dilanjutkan, tetap di Spark tanpa billing.
