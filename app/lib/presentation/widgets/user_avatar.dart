@@ -106,17 +106,25 @@ Future<void> showLogoutConfirmDialog(
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.tr('Cancel', 'Batal')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.danger,
-              foregroundColor: palette.onDanger,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(context.tr('Log Out', 'Keluar')),
+          // Keep the two actions on a single horizontal row so they never
+          // stack vertically (which read as an awkward, top-heavy layout).
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(context.tr('Cancel', 'Batal')),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.danger,
+                  foregroundColor: palette.onDanger,
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(context.tr('Log Out', 'Keluar')),
+              ),
+            ],
           ),
         ],
       );

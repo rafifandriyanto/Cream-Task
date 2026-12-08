@@ -57,7 +57,7 @@ void main() {
     expect(infoXml, contains('minHeight'));
   });
 
-  test('adaptive launcher icon uses the vector foreground and gradient', () {
+  test('adaptive launcher icon uses the new logo bitmap foreground', () {
     final File foreground = File(
       'android/app/src/main/res/drawable/ic_launcher_foreground.xml',
     );
@@ -70,19 +70,22 @@ void main() {
     final File round = File(
       'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml',
     );
+    final File legacy = File(
+      'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+    );
 
     expect(foreground.existsSync(), isTrue);
-    expect(foreground.readAsStringSync(), contains('<vector'));
+    expect(foreground.readAsStringSync(), contains('<bitmap'));
     expect(background.existsSync(), isTrue);
     final String bg = background.readAsStringSync();
-    expect(bg, contains('#FFC107'));
-    expect(bg, contains('#FFB300'));
+    expect(bg.toLowerCase(), contains('#fbc00d'));
 
     expect(launcher.existsSync(), isTrue);
     final String launcherXml = launcher.readAsStringSync();
     expect(launcherXml, contains('@drawable/ic_launcher_background'));
     expect(launcherXml, contains('@drawable/ic_launcher_foreground'));
     expect(round.existsSync(), isTrue);
+    expect(legacy.existsSync(), isTrue);
   });
 
   test('splash uses a cream background and the Android 12+ splash API', () {
