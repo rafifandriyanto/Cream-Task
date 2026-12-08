@@ -8,6 +8,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/l10n/app_language.dart';
+
 class AppUser {
   const AppUser({
     required this.uid,
@@ -55,7 +57,7 @@ class AuthRepository {
 
   FirebaseAuth get _auth {
     if (!isFirebaseConfigured) {
-      throw const AuthFailure(_Messages.notConfigured);
+      throw AuthFailure(_Messages.notConfigured);
     }
     return FirebaseAuth.instance;
   }
@@ -105,13 +107,25 @@ class AuthRepository {
   }) async {
     final String normalizedEmail = email.trim().toLowerCase();
     if (name.trim().isEmpty) {
-      throw const AuthFailure('Nama tidak boleh kosong.');
+      throw AuthFailure(
+        AppLanguage.tr('Name cannot be empty.', 'Nama tidak boleh kosong.'),
+      );
     }
     if (!_validEmail(normalizedEmail)) {
-      throw const AuthFailure('Masukkan alamat email yang valid.');
+      throw AuthFailure(
+        AppLanguage.tr(
+          'Enter a valid email address.',
+          'Masukkan alamat email yang valid.',
+        ),
+      );
     }
     if (password.length < 6) {
-      throw const AuthFailure('Password minimal 6 karakter.');
+      throw AuthFailure(
+        AppLanguage.tr(
+          'Password must be at least 6 characters.',
+          'Password minimal 6 karakter.',
+        ),
+      );
     }
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_localUserKey, 'local-${normalizedEmail.hashCode}');
@@ -139,7 +153,12 @@ class AuthRepository {
         savedHash == null ||
         savedEmail != normalizedEmail ||
         savedHash != _passwordHash(password)) {
-      throw const AuthFailure('Email atau password salah.');
+      throw AuthFailure(
+        AppLanguage.tr(
+          'Email or password is incorrect.',
+          'Email atau password salah.',
+        ),
+      );
     }
     _localUser = AppUser(
       uid: prefs.getString(_localUserKey) ?? 'local-user',
@@ -158,13 +177,13 @@ class AuthRepository {
 
       final GoogleSignIn googleSignIn = GoogleSignIn.instance;
       if (!googleSignIn.supportsAuthenticate()) {
-        throw const AuthFailure(_Messages.unsupportedPlatform);
+        throw AuthFailure(_Messages.unsupportedPlatform);
       }
 
       final GoogleSignInAccount account = await googleSignIn.authenticate();
       final String? idToken = account.authentication.idToken;
       if (idToken == null || idToken.isEmpty) {
-        throw const AuthFailure(_Messages.missingIdToken);
+        throw AuthFailure(_Messages.missingIdToken);
       }
 
       final OAuthCredential credential = GoogleAuthProvider.credential(
@@ -173,14 +192,14 @@ class AuthRepository {
       final UserCredential result = await auth.signInWithCredential(credential);
       final User? user = result.user;
       if (user == null) {
-        throw const AuthFailure(_Messages.unknown);
+        throw AuthFailure(_Messages.unknown);
       }
       return _fromFirebaseUser(user);
     } on AuthFailure {
       rethrow;
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
-        throw const AuthFailure(_Messages.cancelled, isCancelled: true);
+        throw AuthFailure(_Messages.cancelled, isCancelled: true);
       }
       throw AuthFailure(
         _Messages.googleFailed(error.description ?? error.code.name),
@@ -193,7 +212,7 @@ class AuthRepository {
         name: 'AuthRepository',
         error: error,
       );
-      throw const AuthFailure(_Messages.unknown);
+      throw AuthFailure(_Messages.unknown);
     }
   }
 
@@ -239,14 +258,14 @@ class AuthRepository {
     final FirebaseAuth auth = _auth;
     final User? user = auth.currentUser;
     if (user == null) {
-      throw const AuthFailure(_Messages.noUser);
+      throw AuthFailure(_Messages.noUser);
     }
     try {
       await user.updateDisplayName(displayName);
       await user.reload();
       final User? refreshed = auth.currentUser;
       if (refreshed == null) {
-        throw const AuthFailure(_Messages.noUser);
+        throw AuthFailure(_Messages.noUser);
       }
       return _fromFirebaseUser(refreshed);
     } on FirebaseAuthException catch (error) {
@@ -274,14 +293,14 @@ class AuthRepository {
     final FirebaseAuth auth = _auth;
     final User? user = auth.currentUser;
     if (user == null) {
-      throw const AuthFailure(_Messages.noUser);
+      throw AuthFailure(_Messages.noUser);
     }
     try {
       await user.updatePhotoURL(Uri.file(localFilePath).toString());
       await user.reload();
       final User? refreshed = auth.currentUser;
       if (refreshed == null) {
-        throw const AuthFailure(_Messages.noUser);
+        throw AuthFailure(_Messages.noUser);
       }
       return _fromFirebaseUser(refreshed);
     } on FirebaseAuthException catch (error) {
@@ -307,8 +326,7 @@ class AuthRepository {
   }
 
   Future<void> _ensureGoogleSignInReady() {
-    return _googleSignInInitialization ??=
-        GoogleSignIn.instance.initialize();
+    return _googleSignInInitialization ??= GoogleSignIn.instance.initialize();
   }
 
   String _firebaseMessage(FirebaseAuthException error) {
@@ -328,29 +346,52 @@ class AuthRepository {
 abstract final class _Messages {
   const _Messages._();
 
-  static const String notConfigured =
-      'Firebase belum dikonfigurasi. Tambahkan google-services.json '
-      '(Android) atau GoogleService-Info.plist (iOS), lalu jalankan ulang.';
-  static const String unsupportedPlatform =
-      'Google Sign-In tidak didukung pada platform ini.';
-  static const String missingIdToken =
-      'Google tidak mengembalikan ID token. Pastikan google-services.json '
-      'memuat OAuth client web (client_type: 3).';
-  static const String cancelled = 'Login dibatalkan.';
-  static const String unknown =
-      'Terjadi kesalahan saat login. Silakan coba lagi.';
-  static const String noUser =
-      'Sesi login tidak ditemukan. Silakan masuk kembali.';
-  static const String network =
-      'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.';
-  static const String accountConflict =
-      'Email ini sudah terdaftar dengan metode login lain.';
-  static const String providerDisabled =
-      'Google Sign-In belum diaktifkan di Firebase Console.';
+  static String get notConfigured => AppLanguage.tr(
+    'Firebase is not configured. Add google-services.json (Android) or '
+        'GoogleService-Info.plist (iOS), then restart.',
+    'Firebase belum dikonfigurasi. Tambahkan google-services.json '
+        '(Android) atau GoogleService-Info.plist (iOS), lalu jalankan ulang.',
+  );
+  static String get unsupportedPlatform => AppLanguage.tr(
+    'Google Sign-In is not supported on this platform.',
+    'Google Sign-In tidak didukung pada platform ini.',
+  );
+  static String get missingIdToken => AppLanguage.tr(
+    'Google did not return an ID token. Make sure google-services.json '
+        'includes the web OAuth client (client_type: 3).',
+    'Google tidak mengembalikan ID token. Pastikan google-services.json '
+        'memuat OAuth client web (client_type: 3).',
+  );
+  static String get cancelled =>
+      AppLanguage.tr('Sign-in cancelled.', 'Login dibatalkan.');
+  static String get unknown => AppLanguage.tr(
+    'Something went wrong while signing in. Please try again.',
+    'Terjadi kesalahan saat login. Silakan coba lagi.',
+  );
+  static String get noUser => AppLanguage.tr(
+    'Your session was not found. Please sign in again.',
+    'Sesi login tidak ditemukan. Silakan masuk kembali.',
+  );
+  static String get network => AppLanguage.tr(
+    'No internet connection. Check your network and try again.',
+    'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.',
+  );
+  static String get accountConflict => AppLanguage.tr(
+    'This email is already registered with a different sign-in method.',
+    'Email ini sudah terdaftar dengan metode login lain.',
+  );
+  static String get providerDisabled => AppLanguage.tr(
+    'Google Sign-In is not enabled in the Firebase Console.',
+    'Google Sign-In belum diaktifkan di Firebase Console.',
+  );
 
-  static String googleFailed(String detail) =>
-      'Google Sign-In gagal: $detail';
+  static String googleFailed(String detail) => AppLanguage.tr(
+    'Google Sign-In failed: $detail',
+    'Google Sign-In gagal: $detail',
+  );
 
-  static String firebaseFailed(String detail) =>
-      'Firebase Auth gagal: $detail';
+  static String firebaseFailed(String detail) => AppLanguage.tr(
+    'Firebase Auth failed: $detail',
+    'Firebase Auth gagal: $detail',
+  );
 }

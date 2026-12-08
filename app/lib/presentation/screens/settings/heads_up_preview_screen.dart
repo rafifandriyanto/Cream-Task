@@ -37,7 +37,7 @@ class _HeadsUpPreviewScreenState extends ConsumerState<HeadsUpPreviewScreen> {
         ref.watch(allTasksProvider).value ?? const <Task>[];
     final String taskTitle = tasks.isNotEmpty
         ? tasks.first.title
-        : 'Design mobile app dashboard';
+        : context.tr('Design mobile app dashboard', 'Rancang dasbor aplikasi');
 
     return Scaffold(
       backgroundColor: palette.surface,
@@ -63,7 +63,10 @@ class _HeadsUpPreviewScreenState extends ConsumerState<HeadsUpPreviewScreen> {
               child: Column(
                 children: [
                   AnimatedOpacity(
-                    duration: AppDurations.resolve(context, AppDurations.progressFill),
+                    duration: AppDurations.resolve(
+                      context,
+                      AppDurations.progressFill,
+                    ),
                     opacity: _state == _PreviewState.markedDone ? 0.55 : 1,
                     child: Container(
                       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -100,7 +103,10 @@ class _HeadsUpPreviewScreenState extends ConsumerState<HeadsUpPreviewScreen> {
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               Text(
-                                'CreamTask • now',
+                                context.tr(
+                                  'CreamTask • now',
+                                  'CreamTask • sekarang',
+                                ),
                                 style: textTheme.labelMedium?.copyWith(
                                   color: palette.onSurfaceVariant,
                                 ),
@@ -125,7 +131,10 @@ class _HeadsUpPreviewScreenState extends ConsumerState<HeadsUpPreviewScreen> {
                             children: [
                               _ActionPill(
                                 icon: Symbols.check,
-                                label: 'Mark Done',
+                                label: context.tr(
+                                  'Mark Done',
+                                  'Tandai selesai',
+                                ),
                                 background: palette.success,
                                 foreground: palette.onSuccess,
                                 onTap: () => setState(
@@ -135,7 +144,7 @@ class _HeadsUpPreviewScreenState extends ConsumerState<HeadsUpPreviewScreen> {
                               const SizedBox(width: AppSpacing.sm),
                               _ActionPill(
                                 icon: Symbols.snooze,
-                                label: 'Snooze',
+                                label: context.tr('Snooze', 'Tunda'),
                                 background: palette.primary,
                                 foreground: palette.onPrimary,
                                 onTap: () => setState(
@@ -185,17 +194,20 @@ class _DueStatus extends StatelessWidget {
       _PreviewState.pending => (
         Symbols.schedule,
         palette.danger,
-        'Due in 5 minutes',
+        context.tr('Due in 5 minutes', 'Jatuh tempo dalam 5 menit'),
       ),
       _PreviewState.markedDone => (
         Symbols.check_circle,
         palette.onSuccessSoft,
-        'Marked as done',
+        context.tr('Marked as done', 'Ditandai selesai'),
       ),
       _PreviewState.snoozed => (
         Symbols.snooze,
         palette.onPrimarySoft,
-        'Snoozed for $snoozeMinutes minutes',
+        context.tr(
+          'Snoozed for $snoozeMinutes minutes',
+          'Ditunda $snoozeMinutes menit',
+        ),
       ),
     };
 
@@ -203,10 +215,7 @@ class _DueStatus extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: color),
         const SizedBox(width: AppSpacing.xs),
-        Text(
-          label,
-          style: textTheme.bodySmall?.copyWith(color: color),
-        ),
+        Text(label, style: textTheme.bodySmall?.copyWith(color: color)),
       ],
     );
   }
@@ -273,7 +282,7 @@ class _DimmedHomeBackdrop extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Welcome back',
+              context.tr('Welcome back', 'Selamat datang kembali'),
               style: textTheme.headlineMedium?.copyWith(
                 color: palette.onSurface,
               ),

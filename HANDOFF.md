@@ -4,7 +4,7 @@ Dokumen ini adalah **titik masuk untuk AI/model berikutnya**. Tujuannya: siapa p
 (atau model apa pun) yang membacanya bisa melanjutkan proyek tanpa konteks
 percakapan sebelumnya.
 
-Terakhir diperbarui: **2026-12-06** (Weekly review menggantikan Goals/XP; release arm64 cold 497–840 ms, hot 77–109 ms; animasi entrance review diverifikasi di HP; fix release startup icon). Roadmap fitur berikutnya ada di **§12**; audit performa ada di [`PERFORMANCE.md`](PERFORMANCE.md).
+Terakhir diperbarui: **2026-12-08** (bilingual ID/EN default Indonesia, splash animasi, login editorial, seluruh layar + error auth diterjemahkan, 128 test lulus; verifikasi visual di HP masih tertunda karena perangkat tidak tersambung). Roadmap fitur berikutnya ada di **§12**; audit performa ada di [`PERFORMANCE.md`](PERFORMANCE.md).
 
 ---
 
@@ -59,18 +59,20 @@ sebelum command Flutter, dan jalankan dari folder app/.
 
 ## 1. Misi saat ini
 
-**Selesaikan roadmap lanjutan (#6–#8) setelah verifikasi HP #1–#5; Firebase AI Logic tetap menunggu onboarding Console.**
+**Selesaikan verifikasi manual bilingual/splash/login di HP, lalu lanjut roadmap #6–#8 hanya setelah konfirmasi manusia; Firebase AI Logic tetap menunggu onboarding Console.**
 
-Validasi terbaru: analyzer bersih, **120 unit/widget test passed** (`flutter test -j 1`),
-`flutter build apk --debug` **berhasil** dengan `google-services.json` baru
-(APK debug 229,7 MB; profile 87,5 MB; memuat `google_app_id` + `default_web_client_id`,
-signed dengan SHA-1 debug yang terdaftar), **Google Sign-In sudah teruji di HP**
+Validasi terbaru: analyzer bersih, **128 unit/widget test passed** (`flutter test -j 1`),
+`flutter build apk --debug` **berhasil**, dan `flutter build apk --release --split-per-abi`
+berhasil (arm64 25,2 MB, armv7 23,4 MB, x86_64 26,5 MB). Bilingual Indonesia/English
+(default Indonesia, toggle di Settings) sudah mencakup seluruh layar, error auth,
+toast, notifikasi, dan pratinjau heads-up. **Google Sign-In sudah teruji di HP**
 (consent Google → Home; sesi Firebase bertahan setelah force-stop + relaunch),
 dan **AI via Gemini API Key pengguna sudah online di HP** (chip `Gemini`, parsing
 tanggal/jam/prioritas/kategori benar; model `gemini-3.5-flash-lite`).
-Yang belum: roadmap #6–#8 (countdown widget, focus stats widget, recurring
-advanced), Firebase AI Logic lewat Console (bukan API key pengguna), Export JSON,
-dan verifikasi UI lanjutan seperti TalkBack, tablet rail, serta font scale 2.0.
+Yang belum: verifikasi visual build 2026-12-08 di HP (login, dialog bahasa, dark mode,
+Weekly review/Pomodoro, Export JSON), roadmap #6–#8 (countdown widget, focus stats
+widget, recurring advanced), Firebase AI Logic lewat Console (bukan API key pengguna),
+serta verifikasi UI lanjutan seperti TalkBack, tablet rail, dan font scale 2.0.
 
 1. Notifikasi nyata **sudah terverifikasi**: heads-up muncul, **Mark done**
    menyelesaikan task (DB `is_completed=1`), dan **Snooze** menjadwalkan ulang
@@ -97,7 +99,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
 | Verifikasi | Hasil |
 |---|---|
 | `flutter analyze` | `No issues found!` |
-| `flutter test -j 1` | `120 tests passed` |
+| `flutter test -j 1` | `128 tests passed` |
 | `flutter build apk --debug` | Berhasil |
 | `dart run build_runner build` | Output tergenerate tanpa error |
 
@@ -116,7 +118,7 @@ Jangan mengulang pekerjaan ini. Semua sudah ada dan lulus verifikasi:
   rationale izin + banner ditolak/nonaktif inline, reschedule saat start
 - Widget home-screen Android: `TaskWidgetProvider` + `HomeWidgetService`
   (snapshot `SharedPreferences`, maks. 5 task hari ini, tombol `+` → Add Task)
-- 120 unit/widget test
+- 128 unit/widget test
 
 **Firebase dan verifikasi yang BELUM selesai:**
 - Build debug dengan config baru sudah berhasil (2026-12-05 19:05, 192,8 MB, memuat `google_app_id` + `default_web_client_id`, signed dengan SHA-1 debug terdaftar). Heap Gradle tetap 2 GB; jangan naikkan ke 8 GB.
@@ -164,6 +166,7 @@ sudah diatur di `android/app/build.gradle.kts`.
 app/lib/
 ├─ main.dart                  # ProviderScope, Firebase opsional, MaterialApp.router
 ├─ core/
+│  ├─ l10n/app_language.dart   # context.tr(en, id) + AppLanguage.tr
 │  ├─ router/app_router.dart  # GoRouter + auth guard (HANYA /login, /profile)
 │  ├─ theme/app_colors.dart   # AppColors + AppPalette + context.palette
 │  ├─ theme/app_theme.dart    # AppTheme.light/dark, AppRadii, AppSpacing, AppDurations
@@ -191,7 +194,8 @@ app/lib/
    │  ├─ auth_provider.dart
    │  └─ app_providers.dart    # database, repositories, selected date, streams
    ├─ widgets/                 # ProgressRing, DateStrip, TaskCard,
-   │                           # AiInputBar, EmptyState, UserAvatar
+   │                           # CreamTaskSplashScreen, CreamTaskLogoPainter,
+   │                           # EmptyState, UserAvatar
    └─ screens/
       ├─ auth/{login,profile}_screen.dart
       ├─ home/home_screen.dart

@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../core/l10n/app_language.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_formatter.dart';
 import '../database/app_database.dart';
@@ -28,8 +29,12 @@ class NotificationService implements ReminderScheduler {
   static AppSettings _defaultSettings() => const AppSettings();
 
   static const String channelId = 'creamtask_reminders';
-  static const String channelName = 'Task reminders';
-  static const String channelDescription = 'Reminds you before a task is due.';
+  static String get channelName =>
+      AppLanguage.tr('Task reminders', 'Pengingat tugas');
+  static String get channelDescription => AppLanguage.tr(
+    'Reminds you before a task is due.',
+    'Mengingatkan sebelum tugas jatuh tempo.',
+  );
   static const String markDoneActionId = 'mark_done';
   static const String snoozeActionId = 'snooze';
   static const int defaultSnoozeMinutes = 10;
@@ -180,9 +185,7 @@ class NotificationService implements ReminderScheduler {
     // offset was chosen, so the user gets both the early nudge and the
     // "due now" alert with the same configured sound/vibration/duration.
     final int? offset = task.reminderOffsetMinutes;
-    if (offset != null &&
-        offset > 0 &&
-        task.dueDate.isAfter(_clock())) {
+    if (offset != null && offset > 0 && task.dueDate.isAfter(_clock())) {
       await _schedule(
         task: task,
         when: task.dueDate,
@@ -244,8 +247,11 @@ class NotificationService implements ReminderScheduler {
     await _ensureChannel(settings);
     await _plugin.show(
       id: idFor('creamtask_test_notification'),
-      title: 'Test notification',
-      body: 'CreamTask reminder preview',
+      title: AppLanguage.tr('Test notification', 'Notifikasi uji'),
+      body: AppLanguage.tr(
+        'CreamTask reminder preview',
+        'Pratinjau pengingat CreamTask',
+      ),
       notificationDetails: _detailsFor(settings),
     );
   }
@@ -316,7 +322,9 @@ class NotificationService implements ReminderScheduler {
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
       title: task.title,
-      body: isDue ? 'Due now' : _body(task),
+      body: isDue
+          ? AppLanguage.tr('Due now', 'Jatuh tempo sekarang')
+          : _body(task),
       payload: task.id,
     );
   }
@@ -393,32 +401,38 @@ class NotificationService implements ReminderScheduler {
         importance: settings.headsUpEnabled
             ? Importance.max
             : Importance.defaultImportance,
-        priority: settings.headsUpEnabled ? Priority.high : Priority.defaultPriority,
+        priority: settings.headsUpEnabled
+            ? Priority.high
+            : Priority.defaultPriority,
         category: AndroidNotificationCategory.reminder,
         fullScreenIntent: false,
         playSound: settings.soundEnabled,
         enableVibration: settings.vibrationEnabled,
         sound:
             (settings.soundEnabled &&
-                    settings.notificationSound == AppSettings.customSound &&
-                    settings.customNotificationSoundPath.isNotEmpty)
-                ? UriAndroidNotificationSound(
-                    _soundUri(settings.customNotificationSoundPath).toString(),
-                  )
-                : null,
+                settings.notificationSound == AppSettings.customSound &&
+                settings.customNotificationSoundPath.isNotEmpty)
+            ? UriAndroidNotificationSound(
+                _soundUri(settings.customNotificationSoundPath).toString(),
+              )
+            : null,
         timeoutAfter: settings.notificationDurationSeconds > 0
-            ? Duration(seconds: settings.notificationDurationSeconds).inMilliseconds
+            ? Duration(seconds: settings.notificationDurationSeconds)
+                  .inMilliseconds
             : null,
         color: AppColors.primary,
         actions: <AndroidNotificationAction>[
-          const AndroidNotificationAction(
+          AndroidNotificationAction(
             markDoneActionId,
-            'Mark done',
+            AppLanguage.tr('Mark done', 'Tandai selesai'),
             cancelNotification: true,
           ),
           AndroidNotificationAction(
             snoozeActionId,
-            'Snooze ${settings.snoozeMinutes} min',
+            AppLanguage.tr(
+              'Snooze ${settings.snoozeMinutes} min',
+              'Tunda ${settings.snoozeMinutes} mnt',
+            ),
             cancelNotification: true,
           ),
         ],
@@ -472,6 +486,9 @@ class NotificationService implements ReminderScheduler {
     if (description != null && description.isNotEmpty) {
       return description;
     }
-    return 'Due at ${formatTimeHm(task.dueDate)}';
+    return AppLanguage.tr(
+      'Due at ${formatTimeHm(task.dueDate)}',
+      'Jatuh tempo ${formatTimeHm(task.dueDate)}',
+    );
   }
 }

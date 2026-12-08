@@ -1,6 +1,6 @@
 # PERFORMANCE — CreamTask
 
-Terakhir diperbarui: **2026-12-07**
+Terakhir diperbarui: **2026-12-08**
 
 Dokumen ini adalah audit performa + rencana hardening. **Belum semua item di
 sini sudah diperbaiki.** Item yang sudah dikerjakan ditandai `DONE`.
@@ -192,10 +192,23 @@ ritme yang sama, bukan animasi acak per widget.
 ### Feedback rutin
 - **Bottom navigation**: background pilihan beranimasi 120 ms +
   `AnimatedDefaultTextStyle` untuk label.
+- **Quick add**: press-scale 1 → 0.94 → 1 (120 ms) sebelum membuka Add Task;
+  dilewati saat Reduce Motion.
 - **Task completion check**: `AnimatedContainer` 120 ms + check scale/fade
   (`Curves.easeOutCubic`, bukan bounce).
 - **ProgressRing**: `RepaintBoundary` agar animasi ring tidak memicu repaint
   seluruh kartu.
+- **Empty state**: ikon fade + scale 0.92 → 1 (240 ms), statis saat Reduce Motion.
+
+### Momen masuk layar
+- **Splash**: overlay `CreamTaskSplashScreen` ±1,4 s — arc C, checkmark, dot,
+  wordmark; menutup ke app tanpa menambah startup blocking. Reduce Motion:
+  statis 500 ms.
+- **Login**: tiga blok masuk berurutan (0/80/160 ms) dengan fade + slide 12 px,
+  total ≤420 ms.
+- **Home**: stagger fade/translate untuk maksimal 6 kartu pertama; kartu
+  berikutnya langsung tampil agar daftar panjang tidak memperlambat frame awal.
+  `RepaintBoundary` tetap dipakai pada pulau animasi.
 
 Tidak ada animasi teks angka di Home; itu dihapus karena hanya dekorasi dan
 menambah rebuild tanpa memberi makna.
@@ -299,11 +312,11 @@ PUB_CACHE=D:\pub-cache; jalankan dari folder app/.
 | Item | Status |
 |---|---|
 | `flutter analyze` | bersih |
-| `flutter test -j 1` | 120 passed |
-| Build debug | berhasil setelah audit + animasi (230 MB) |
-| Build release split | berhasil: arm64 **23,1 MB**, armv7 **21,0 MB**, x86_64 **24,3 MB** |
-| Cold start release terbaru | 497–840 ms cold, 77–109 ms hot (arm64 release) |
-| Animasi baru di HP | dilihat: entrance review (mid-frame screenshot), bottom nav, check task |
+| `flutter test -j 1` | 128 passed |
+| Build debug | berhasil (2026-12-08) |
+| Build release split | berhasil: arm64 **25,2 MB**, armv7 **23,4 MB**, x86_64 **26,5 MB** |
+| Cold start release terbaru | 497–840 ms cold, 77–109 ms hot (arm64 release sebelumnya; build 2026-12-08 belum diukur ulang) |
+| Animasi baru di HP | entrance review, bottom nav, check task terverifikasi; splash/login/Home stagger/quick add/empty state belum dicek di HP pada sesi 2026-12-08 |
 | Release startup icon | diperbaiki: `@drawable/ic_notification` dipertahankan via `res/raw/keep.xml`; `main.dart` tidak lagi crash jika init gagal |
 
 Jangan menganggap item di atas selesai hanya karena dokumen ini ada.

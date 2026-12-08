@@ -3,16 +3,13 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../data/repositories/auth_repository.dart';
 export '../../data/repositories/auth_repository.dart' show AppUser;
 
 /// Snapshot state autentikasi yang dibaca UI.
 class AuthState {
-  const AuthState({
-    this.user,
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const AuthState({this.user, this.isLoading = false, this.errorMessage});
 
   final AppUser? user;
   final bool isLoading;
@@ -214,7 +211,10 @@ class AuthController extends Notifier<AuthState> {
 abstract final class _Messages {
   const _Messages._();
 
-  static const String emptyName = 'Nama tidak boleh kosong.';
-  static const String unknown =
-      'Terjadi kesalahan. Silakan coba lagi.';
+  static String get emptyName =>
+      AppLanguage.tr('Name cannot be empty.', 'Nama tidak boleh kosong.');
+  static String get unknown => AppLanguage.tr(
+    'Something went wrong. Please try again.',
+    'Terjadi kesalahan. Silakan coba lagi.',
+  );
 }

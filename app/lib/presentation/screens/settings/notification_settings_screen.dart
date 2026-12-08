@@ -59,11 +59,11 @@ class _NotificationSettingsScreenState
             .setCustomNotificationSoundPath(contentUri);
         if (mounted) {
           _showSnackBar(
-          AppLanguage.tr(
-            'Sound migrated for notifications.',
-            'Suara dipindahkan untuk notifikasi.',
-          ),
-        );
+            AppLanguage.tr(
+              'Sound migrated for notifications.',
+              'Suara dipindahkan untuk notifikasi.',
+            ),
+          );
         }
       }
     } on Object catch (e) {
@@ -122,7 +122,10 @@ class _NotificationSettingsScreenState
       }
       final Directory dir = await getApplicationDocumentsDirectory();
       final String ext = p.extension(sourcePath);
-      final String targetPath = p.join(dir.path, 'custom_notification_sound$ext');
+      final String targetPath = p.join(
+        dir.path,
+        'custom_notification_sound$ext',
+      );
       await File(sourcePath).copy(targetPath);
       try {
         await Process.run('chmod', <String>['644', targetPath]);
@@ -156,7 +159,10 @@ class _NotificationSettingsScreenState
     } on Object {
       if (mounted) {
         _showSnackBar(
-          AppLanguage.tr('Could not select sound file.', 'Tidak bisa memilih file suara.'),
+          AppLanguage.tr(
+            'Could not select sound file.',
+            'Tidak bisa memilih file suara.',
+          ),
         );
       }
     }
@@ -197,7 +203,9 @@ class _NotificationSettingsScreenState
                   Symbols.audio_file,
                   color: dialogContext.palette.primary,
                 ),
-                title: Text(context.tr('Choose sound file...', 'Pilih file suara...')),
+                title: Text(
+                  context.tr('Choose sound file...', 'Pilih file suara...'),
+                ),
                 onTap: () => Navigator.of(dialogContext).pop('__pick__'),
               ),
             ],
@@ -277,14 +285,11 @@ class _NotificationSettingsScreenState
                         context.go(AppRoutes.settings);
                       }
                     },
-                    icon: Icon(
-                      Symbols.chevron_left,
-                      color: palette.onSurface,
-                    ),
+                    icon: Icon(Symbols.chevron_left, color: palette.onSurface),
                   ),
                   Expanded(
                     child: Text(
-                      'Notifications',
+                      context.tr('Notifications', 'Notifikasi'),
                       textAlign: TextAlign.center,
                       style: textTheme.titleMedium?.copyWith(
                         color: palette.onSurface,
@@ -321,9 +326,11 @@ class _NotificationSettingsScreenState
                   if (_osAllowed == false) ...[
                     _WarningBanner(
                       icon: Symbols.notifications_off,
-                      message:
-                          'Notifications are currently blocked by your device.',
-                      actionLabel: 'Allow',
+                      message: context.tr(
+                        'Notifications are currently blocked by your device.',
+                        'Notifikasi saat ini diblokir oleh perangkatmu.',
+                      ),
+                      actionLabel: context.tr('Allow', 'Izinkan'),
                       onAction: _requestPermission,
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -336,14 +343,20 @@ class _NotificationSettingsScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Heads-up Notifications',
+                                context.tr(
+                                  'Heads-up Notifications',
+                                  'Notifikasi heads-up',
+                                ),
                                 style: textTheme.titleMedium?.copyWith(
                                   color: palette.onSurface,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.xs),
                               Text(
-                                'Show pop-ups on screen',
+                                context.tr(
+                                  'Show pop-ups on screen',
+                                  'Tampilkan pop-up di layar',
+                                ),
                                 style: textTheme.bodySmall?.copyWith(
                                   color: palette.onSurfaceVariant,
                                 ),
@@ -369,7 +382,10 @@ class _NotificationSettingsScreenState
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
-                            'Notification Sound',
+                            context.tr(
+                              'Notification Sound',
+                              'Suara notifikasi',
+                            ),
                             style: textTheme.titleMedium?.copyWith(
                               color: palette.onSurface,
                             ),
@@ -398,7 +414,7 @@ class _NotificationSettingsScreenState
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
-                            'Vibration',
+                            context.tr('Vibration', 'Getar'),
                             style: textTheme.titleMedium?.copyWith(
                               color: palette.onSurface,
                             ),
@@ -421,7 +437,7 @@ class _NotificationSettingsScreenState
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
-                            'Snooze',
+                            context.tr('Snooze', 'Tunda'),
                             style: textTheme.titleMedium?.copyWith(
                               color: palette.onSurface,
                             ),
@@ -474,7 +490,10 @@ class _NotificationSettingsScreenState
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
-                            'Notification Duration',
+                            context.tr(
+                              'Notification Duration',
+                              'Durasi notifikasi',
+                            ),
                             style: textTheme.titleMedium?.copyWith(
                               color: palette.onSurface,
                             ),
@@ -498,24 +517,24 @@ class _NotificationSettingsScreenState
                               style: textTheme.labelMedium?.copyWith(
                                 color: palette.onPrimarySoft,
                               ),
-                              items: AppSettings.notificationDurationOptions.map((
-                                int seconds,
-                              ) {
-                                return DropdownMenuItem<int>(
-                                  value: seconds,
-                                  child: Text(
-                                    seconds == 0
-                                        ? context.tr(
-                                            'Until dismissed',
-                                            'Sampai ditutup',
-                                          )
-                                        : context.tr(
-                                            '$seconds seconds',
-                                            '$seconds detik',
-                                          ),
-                                  ),
-                                );
-                              }).toList(),
+                              items: AppSettings.notificationDurationOptions
+                                  .map((int seconds) {
+                                    return DropdownMenuItem<int>(
+                                      value: seconds,
+                                      child: Text(
+                                        seconds == 0
+                                            ? context.tr(
+                                                'Until dismissed',
+                                                'Sampai ditutup',
+                                              )
+                                            : context.tr(
+                                                '$seconds seconds',
+                                                '$seconds detik',
+                                              ),
+                                      ),
+                                    );
+                                  })
+                                  .toList(),
                               onChanged: (int? value) {
                                 if (value != null) {
                                   ref
@@ -564,7 +583,10 @@ class _NotificationSettingsScreenState
                       ),
                       icon: const Icon(Symbols.notifications, size: 20),
                       label: Text(
-                        context.tr('Send Test Notification', 'Kirim notifikasi uji'),
+                        context.tr(
+                          'Send Test Notification',
+                          'Kirim notifikasi uji',
+                        ),
                       ),
                     ),
                   ),
@@ -593,7 +615,10 @@ class _NotificationSettingsScreenState
                           context.push(AppRoutes.previewNotification),
                       icon: const Icon(Symbols.notifications_active, size: 18),
                       label: Text(
-                        context.tr('Preview Heads-up Banner', 'Pratinjau banner'),
+                        context.tr(
+                          'Preview Heads-up Banner',
+                          'Pratinjau banner',
+                        ),
                       ),
                     ),
                   ),

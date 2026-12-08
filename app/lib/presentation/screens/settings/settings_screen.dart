@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'dart:io';
 
 import 'package:go_router/go_router.dart';
@@ -73,7 +74,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) {
       _showSnackBar(
         result.trim().isEmpty
-            ? context.tr('Greeting reset to default.', 'Sapaan kembali ke awal.')
+            ? context.tr(
+                'Greeting reset to default.',
+                'Sapaan kembali ke awal.',
+              )
             : context.tr('Greeting name updated.', 'Nama sapaan diperbarui.'),
       );
     }
@@ -106,10 +110,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(appSettingsProvider.notifier).setLanguageCode(result);
   }
 
-  Future<void> _showGeminiApiKeyDialog(String currentKey) async {    final String? result = await showDialog<String>(
+  Future<void> _showGeminiApiKeyDialog(String currentKey) async {
+    final String? result = await showDialog<String>(
       context: context,
       builder: (_) => _PromptTextDialog(
-        title: 'Gemini API Key',
+        title: context.tr('Gemini API Key', 'Kunci API Gemini'),
         description: context.tr(
           'Paste a free Gemini API key from Google AI Studio '
               '(aistudio.google.com) to enable AI task parsing without '
@@ -203,15 +208,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final String themeSubtitle = switch (settings.themeMode) {
       ThemeMode.dark => context.tr('Dark Mode', 'Mode gelap'),
       ThemeMode.light => context.tr('Light Mode', 'Mode terang'),
-      ThemeMode.system =>
-        context.tr(
-          'System (${isDark ? 'Dark' : 'Light'})',
-          'Ikuti sistem (${isDark ? 'gelap' : 'terang'})',
-        ),
+      ThemeMode.system => context.tr(
+        'System (${isDark ? 'Dark' : 'Light'})',
+        'Ikuti sistem (${isDark ? 'gelap' : 'terang'})',
+      ),
     };
 
-    final String resolvedName =
-        (user?.displayName?.trim().isNotEmpty ?? false)
+    final String resolvedName = (user?.displayName?.trim().isNotEmpty ?? false)
         ? user!.displayName!.trim()
         : (settings.localDisplayName.trim().isNotEmpty
               ? settings.localDisplayName.trim()
@@ -463,8 +466,7 @@ class _ProfileCard extends StatelessWidget {
                 ));
     final bool hasCustomName =
         user != null ||
-        displayName != 'CreamTask User' &&
-            displayName != 'Pengguna CreamTask';
+        displayName != 'CreamTask User' && displayName != 'Pengguna CreamTask';
 
     return Material(
       color: palette.surfaceCard,
@@ -493,12 +495,12 @@ class _ProfileCard extends StatelessWidget {
                       border: Border.all(color: palette.primary, width: 2),
                     ),
                     child: UserAvatar(
-                      photoUrl: (user?.photoURL != null &&
-                              user!.photoURL!.isNotEmpty)
+                      photoUrl:
+                          (user?.photoURL != null && user!.photoURL!.isNotEmpty)
                           ? user!.photoURL
                           : (profileImagePath.isNotEmpty
-                              ? 'file://$profileImagePath'
-                              : null),
+                                ? 'file://$profileImagePath'
+                                : null),
                       displayName: displayName,
                       email: user?.email,
                       fallbackIcon: hasCustomName ? null : Symbols.person,
@@ -594,8 +596,7 @@ class _LanguageOption extends StatelessWidget {
               ),
             ),
           ),
-          if (selected)
-            Icon(Symbols.check, size: 20, color: palette.success),
+          if (selected) Icon(Symbols.check, size: 20, color: palette.success),
         ],
       ),
     );
@@ -711,10 +712,7 @@ class _ActionCardButton extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: color),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                label,
-                style: textTheme.titleMedium?.copyWith(color: color),
-              ),
+              Text(label, style: textTheme.titleMedium?.copyWith(color: color)),
             ],
           ),
         ),
@@ -774,9 +772,8 @@ class _PromptTextDialogState extends State<_PromptTextDialog> {
               if (widget.description != null) ...[
                 Text(
                   widget.description!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.onSurfaceVariant),
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
@@ -802,9 +799,7 @@ class _PromptTextDialogState extends State<_PromptTextDialog> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(''),
             style: TextButton.styleFrom(foregroundColor: palette.danger),
-            child: Text(
-              context.tr('Remove', 'Hapus'),
-            ),
+            child: Text(context.tr('Remove', 'Hapus')),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),

@@ -1,5 +1,16 @@
 # 📝 Development Progress Log (CreamTask)
 
+## 🌐 Bilingual, splash animation, login & motion polish — 2026-12-08
+- **Bilingual ID/EN** memakai helper runtime bertipe `context.tr(en, id)` + `AppLanguage.tr` untuk kode non-widget (tanggal, notifikasi, pesan auth, profil). Tidak memakai ARB/codegen agar finder test bahasa Inggris tetap stabil. Bahasa default **Indonesia**; pilihan `English` di Settings disimpan sebagai `creamtask.language_code`.
+- Seluruh layar diterjemahkan: Home, Add Task, Task Detail, Calendar, Matrix, Habits, Search, Review, Settings, Notification Settings, Heads-up Preview, Login, Profile, widget bersama, toast/snackbar, dan error auth/Firebase. Tanggal memakai nama hari/bulan Indonesia (`Sen`, `Des`, `Hari ini`, `Besok`).
+- **Auth** dirombak ke gaya editorial hangat: latar cream, bentuk kuning lembut tanpa blur, headline besar, satu kartu form, error inline, toggle lihat kata sandi, entrance fade/slide ≤420 ms, dan palet gelap mengikuti `context.palette`.
+- **Splash** native + overlay Flutter `CreamTaskSplashScreen` (±1,4 s): arc C luar/dalam, checkmark overshoot, dot elastic, wordmark fade; Reduce Motion menampilkan statis lalu lanjut setelah 500 ms.
+- **Motion tambahan:** entrance stagger kartu Home (maks. 6 kartu), press-scale tombol quick add, fade/scale ikon empty state, semuanya mematikan gerak saat Reduce Motion.
+- **Widget Android:** `values-in/strings.xml` ditambahkan (Hari ini, Belum ada tugas hari ini, Tambah tugas, +N lagi). Catatan: resource Android mengikuti locale sistem; toggle bahasa in-app tidak mengubah widget/native notification channel secara langsung.
+- **Launcher icon & logout dialog** (commit `b4e5e9f`): ikon adaptif dari logo pengguna (`#FBC00D`) dan dialog logout satu baris.
+- Verifikasi: `flutter analyze` → `No issues found!`; `flutter test -j 1` → **128 tests passed**; `flutter build apk --debug` berhasil; `flutter build apk --release --split-per-abi` berhasil (arm64 25,2 MB, armv7 23,4 MB, x86_64 26,5 MB).
+- Belum terverifikasi di HP pada sesi ini: perangkat tidak tersambung dan MIUI memblokir injeksi tap/uiautomator. Perlu cek manual untuk login, bahasa, dark mode, Weekly review/Pomodoro, dan Export JSON.
+
 ## 📱 Verifikasi HP — 2026-12-07
 - Perangkat `2cd6910d` (220333QAG, Redmi 10C). APK debug `1.0.0+1` dipasang dengan `adb install -r -d` karena perangkat menyimpan build `versionCode 2001`; data lama aman (14 done this week, streak 4).
 - **Widget:** ditambahkan dari picker MIUI (long-press home → Widget → CreamTask). Tampil "Today" + task selesai 16:00 + tombol `+`. Tombol `+` membuka New task saat app di background dan setelah `force-stop` (cold start). Warna dark mode sesuai.

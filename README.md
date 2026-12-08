@@ -12,7 +12,7 @@ weekly review. Dibangun dengan Flutter dari 9 desain Stitch di
 
 ## 📍 Status
 
-Terakhir diverifikasi: **2026-12-07**
+Terakhir diverifikasi: **2026-12-08**
 
 | Fase | Isi | Status |
 |---|---|---|
@@ -25,13 +25,15 @@ Terakhir diverifikasi: **2026-12-07**
 
 **Bukti verifikasi terakhir**
 - `flutter analyze` → `No issues found!`
-- `flutter test -j 1` → `120 tests passed`
-- `flutter build apk --debug` → **berhasil** (2026-12-07) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (230 MB; debug memang besar karena `kernel_blob.bin` + 3 ABI).
-- `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **23,1 MB**, armeabi-v7a **21,0 MB**, x86_64 **24,3 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
+- `flutter test -j 1` → `128 tests passed`
+- `flutter build apk --debug` → **berhasil** (2026-12-08) menghasilkan `app/build/app/outputs/flutter-apk/app-debug.apk` (debug memang besar karena `kernel_blob.bin` + 3 ABI).
+- `flutter build apk --release --split-per-abi` → **berhasil**: arm64-v8a **25,2 MB**, armeabi-v7a **23,4 MB**, x86_64 **26,5 MB**. Gunakan build release per-ABI untuk pemakaian sehari-hari. APK memuat `google_app_id` dan `default_web_client_id`, dan ditandatangani debug keystore dengan SHA-1 yang terdaftar di Firebase.
 - Uji Google Sign-In di HP **berhasil** (2026-12-05): dialog consent Google muncul, setelah disetujui aplikasi masuk Home dengan profil akun, dan sesi Firebase tetap aktif setelah aplikasi di-force-stop lalu dibuka lagi.
 - Uji notifikasi nyata di HP **berhasil**: heads-up, aksi `Mark done` (task selesai + UI refresh saat resume tanpa restart), dan `Snooze` (+10 menit); bug `ActionBroadcastReceiver` (aksi tidak berefek) sudah diperbaiki. **Send Test Notification** juga diverifikasi ulang di HP: notifikasi muncul dan `dumpsys notification` membaca sound custom `content://media/...`.
 - Uji UI/UX: pill shrink-wrap, ripple konsisten (`TapRipple`), bottom nav label teks Material 3, cap lebar konten 640dp, Reduce Motion (`AppDurations.resolve`), DateStrip menyesuaikan text scaler (clamp 1–1.8), TaskCard tanpa `IntrinsicHeight`.
-- Kontras token semua pasangan ≥4.5:1; profile cold start 1751–2142 ms; hot start 118 ms.
+- Bilingual Indonesia/Inggris (default Indonesia, toggle di Settings) untuk seluruh layar, error auth, toast, notifikasi, dan pratinjau heads-up; widget Android memakai `values-in` (mengikuti locale sistem, bukan toggle in-app).
+- Splash animasi CreamTask (logo C/checkmark/dot, ±1,4 s, Reduce Motion aware), login editorial warm, entrance Home, press-scale quick add, dan fade ikon empty state.
+- Kontras token semua pasangan ≥4.5:1; profile cold start 1751–2142 ms; hot start 118 ms (build release sebelumnya; build 2026-12-08 belum diukur ulang karena perangkat tidak tersambung).
 - Screenshot runtime tersimpan di `docs/screenshots/*_real.png` (mode gelap).
 
 **Overall progress: ±98%** (detail di [`PROGRESS.md`](PROGRESS.md))
@@ -64,6 +66,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] Radius, spacing, durasi, dan component theme (`AppTheme`)
 - [x] Tidak ada warna hardcoded — semua lewat `AppColors` / `context.palette`
 - [x] Ikon memakai `material_symbols_icons` (`Symbols.*`)
+- [x] Bilingual Indonesia/Inggris lewat `context.tr(en, id)`, default Indonesia + toggle English di Settings
 
 ### Autentikasi & Profil
 - [x] Google Sign-In v7 + Firebase Auth
@@ -82,7 +85,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] `TaskRepository`: CRUD, complete/undo, pencatatan completion sekali per task, clone recurrence, subtask
 - [x] `StatsRepository`: total completion + streak (tanpa XP/level)
 - [x] `LocalAiParser` offline (Indonesia + Inggris): tanggal, jam, prioritas, kategori, recurrence, reminder
-- [x] 120 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak
+- [x] 128 unit/widget test: repository, stats, parser, warna, `ProgressRing`, `TaskCard`, `EmptyState`, `HomeScreen`, `ReviewScreen`, reminder schedule, notification actions, manifest receiver, touch targets, add-task layout, header overflow, home-screen widget snapshot + launch action, label parser, calendar grid, Eisenhower matrix, habit repository/streak, dan bilingual login
 
 ### Layar Inti (Fase 3)
 - [x] Provider Riverpod: database, repository, tanggal terpilih, tasks, stats, kategori, subtask
@@ -109,7 +112,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 - [x] Tombol `+` membuka Add Task, baik saat cold start (`getPendingAction`) maupun saat app sudah berjalan (`onNewIntent` → channel `addTask`).
 - [x] Snapshot JSON ditulis `HomeWidgetService` ke `SharedPreferences` setiap `allTasksProvider` berubah: jendela hari ini s/d 30 hari, urut due date, maks. 100 task; widget tidak menyentuh Drift/network.
 - [x] Warna light/dark mengikuti `AppColors`, touch target 48dp, redraw tiap 30 menit + saat task berubah.
-- [ ] Verifikasi visual widget di HP (perangkat belum tersambung saat implementasi).
+- [x] Verifikasi visual widget home-screen di HP (2026-12-07): widget ditambahkan dari picker MIUI, menampilkan task hari ini, dan tombol `+` membuka Add Task saat app di background maupun cold start.
 
 ### Roadmap fitur (selesai 2026-12-07)
 - [x] Smart reschedule overdue, search & filter (`/search`), focus session per task, quick add share-sheet
@@ -120,7 +123,7 @@ Android (mode gelap dan terang). Render desain Stitch tetap tersedia di
 
 ### Review, Settings, AI & Polish (Fase 5)
 - [x] `ReviewScreen` (`/review`) — completion minggu ini, grafik 7 hari, breakdown kategori, carry-over/overdue, streak, dan timer Pomodoro 25:00
-- [x] `SettingsScreen` (`/settings`) — profil, toggle Dark Mode (`SharedPreferences`), toggle/akses Notifications, Sync Data (inert `Coming in V2`), Export JSON, Log Out / Sign In
+- [x] `SettingsScreen` (`/settings`) — profil, toggle Dark Mode (`SharedPreferences`), pilihan bahasa Indonesia/English, toggle/akses Notifications, Sync Data (inert `Coming in V2`), Export JSON, Log Out / Sign In
 - [x] `NotificationSettingsScreen` (`/settings/notifications`) — banner izin ditolak inline, Heads-up, Sound picker, Vibration, Snooze (5/10/15/30 menit), Play Preview + link ke `/preview/notification`
 - [x] `HeadsUpPreviewScreen` (`/preview/notification`) — demo banner `heads_up_notification` interaktif
 - [x] Export data JSON lewat share sheet (`DataExportService` + `share_plus`)

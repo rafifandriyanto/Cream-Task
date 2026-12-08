@@ -49,13 +49,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     if (_rescheduling) {
       return;
     }
-    final List<Task> tasks =
-        ref.read(allTasksProvider).value ?? const <Task>[];
+    final List<Task> tasks = ref.read(allTasksProvider).value ?? const <Task>[];
     final DateTime today = startOfDay(DateTime.now());
     final int count = tasks
-        .where(
-          (Task task) => !task.isCompleted && task.dueDate.isBefore(today),
-        )
+        .where((Task task) => !task.isCompleted && task.dueDate.isBefore(today))
         .length;
     if (count == 0) {
       return;
@@ -65,10 +62,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: Text(context.tr('Move overdue tasks?', 'Pindahkan tugas terlambat?')),
+          title: Text(
+            context.tr('Move overdue tasks?', 'Pindahkan tugas terlambat?'),
+          ),
           content: Text(
-            'Move $count overdue task${count == 1 ? '' : 's'} to '
-            '${formatShortDate(targetDay)}?',
+            context.tr(
+              'Move $count overdue ${count == 1 ? 'task' : 'tasks'} to '
+                  '${formatShortDate(targetDay)}?',
+              'Pindahkan $count tugas yang terlambat ke '
+                  '${formatShortDate(targetDay)}?',
+            ),
           ),
           actions: [
             TextButton(
@@ -116,8 +119,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Animation<double> entrance =
-        MediaQuery.disableAnimationsOf(context)
+    final Animation<double> entrance = MediaQuery.disableAnimationsOf(context)
         ? const AlwaysStoppedAnimation<double>(1)
         : _entrance;
     final TextTheme textTheme = Theme.of(context).textTheme;
@@ -156,7 +158,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
               task.completedAt!.isBefore(weekEndExclusive),
         )
         .toList();
-    final int dueDone = dueThisWeek.where((Task task) => task.isCompleted).length;
+    final int dueDone = dueThisWeek
+        .where((Task task) => task.isCompleted)
+        .length;
     final double completion = dueThisWeek.isEmpty
         ? 0
         : (dueDone / dueThisWeek.length).clamp(0.0, 1.0);
@@ -178,12 +182,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
         ),
     ]..sort((_CategorySlice a, _CategorySlice b) => b.count.compareTo(a.count));
 
-    final List<Task> overdue = allTasks
-        .where(
-          (Task task) => !task.isCompleted && task.dueDate.isBefore(today),
-        )
-        .toList()
-      ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
+    final List<Task> overdue =
+        allTasks
+            .where(
+              (Task task) => !task.isCompleted && task.dueDate.isBefore(today),
+            )
+            .toList()
+          ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
 
     final List<FocusSession> focusSessions =
         ref.watch(focusSessionsProvider).value ?? const <FocusSession>[];
@@ -209,16 +214,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
       focusMinutesByTask[taskId] =
           (focusMinutesByTask[taskId] ?? 0) + session.durationSeconds;
     }
-    final List<_FocusTaskTotal> focusTaskTotals = <_FocusTaskTotal>[
-      for (final MapEntry<String, int> entry in focusMinutesByTask.entries)
-        for (final Task task in allTasks)
-          if (task.id == entry.key)
-            _FocusTaskTotal(
-              title: task.title,
-              minutes: (entry.value / 60).ceil(),
-            ),
-    ]..sort((_FocusTaskTotal a, _FocusTaskTotal b) =>
-        b.minutes.compareTo(a.minutes));
+    final List<_FocusTaskTotal> focusTaskTotals =
+        <_FocusTaskTotal>[
+          for (final MapEntry<String, int> entry in focusMinutesByTask.entries)
+            for (final Task task in allTasks)
+              if (task.id == entry.key)
+                _FocusTaskTotal(
+                  title: task.title,
+                  minutes: (entry.value / 60).ceil(),
+                ),
+        ]..sort(
+          (_FocusTaskTotal a, _FocusTaskTotal b) =>
+              b.minutes.compareTo(a.minutes),
+        );
 
     final bool isEmpty =
         dueThisWeek.isEmpty && completedThisWeek.isEmpty && overdue.isEmpty;
@@ -247,14 +255,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                         context.go(AppRoutes.home);
                       }
                     },
-                    icon: Icon(
-                      Symbols.chevron_left,
-                      color: palette.onSurface,
-                    ),
+                    icon: Icon(Symbols.chevron_left, color: palette.onSurface),
                   ),
                   Expanded(
                     child: Text(
-                      'Weekly review',
+                      context.tr('Weekly review', 'Tinjauan mingguan'),
                       textAlign: TextAlign.center,
                       style: textTheme.titleMedium?.copyWith(
                         color: palette.onSurface,
@@ -296,9 +301,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _SectionTitle(
-                          title: 'Last 7 days',
-                          caption: 'Tasks completed each day',
+                        _SectionTitle(
+                          title: context.tr('Last 7 days', '7 hari terakhir'),
+                          caption: context.tr(
+                            'Tasks completed each day',
+                            'Tugas selesai per hari',
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         _WeekChart(
@@ -317,9 +325,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _SectionTitle(
-                          title: 'By category',
-                          caption: 'Completed this week',
+                        _SectionTitle(
+                          title: context.tr('By category', 'Per kategori'),
+                          caption: context.tr(
+                            'Completed this week',
+                            'Selesai minggu ini',
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         if (slices.isEmpty)
@@ -345,7 +356,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                         _SectionTitle(
                           title: context.tr('Carry-over', 'Tertunda'),
                           caption: overdue.isEmpty
-                              ? context.tr('Nothing overdue', 'Tidak ada yang terlambat')
+                              ? context.tr(
+                                  'Nothing overdue',
+                                  'Tidak ada yang terlambat',
+                                )
                               : context.tr(
                                   '${overdue.length} task${overdue.length == 1 ? '' : 's'} need a new date',
                                   '${overdue.length} tugas perlu tanggal baru',
@@ -354,7 +368,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                         const SizedBox(height: AppSpacing.sm),
                         if (overdue.isEmpty)
                           _QuietEmpty(
-                            message: context.tr('You are caught up.', 'Semua tuntas.'),
+                            message: context.tr(
+                              'You are caught up.',
+                              'Semua tuntas.',
+                            ),
                           )
                         else ...[
                           Row(
@@ -375,8 +392,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                                       : Icon(Symbols.today),
                                   label: Text(
                                     _rescheduling
-                                        ? context.tr('Moving...', 'Memindahkan...')
-                                        : context.tr('Move to today', 'Pindahkan ke hari ini'),
+                                        ? context.tr(
+                                            'Moving...',
+                                            'Memindahkan...',
+                                          )
+                                        : context.tr(
+                                            'Move to today',
+                                            'Pindahkan ke hari ini',
+                                          ),
                                   ),
                                 ),
                               ),
@@ -390,7 +413,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                                         ),
                                   icon: Icon(Symbols.event),
                                   label: Text(
-                                    context.tr('Move to tomorrow', 'Pindah ke besok'),
+                                    context.tr(
+                                      'Move to tomorrow',
+                                      'Pindah ke besok',
+                                    ),
                                   ),
                                 ),
                               ),
@@ -403,7 +429,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                           const SizedBox(height: AppSpacing.xl),
                           Center(
                             child: Text(
-                              'Complete a task to start your first review.',
+                              context.tr(
+                                'Complete a task to start your first review.',
+                                'Selesaikan satu tugas untuk memulai tinjauan pertama.',
+                              ),
                               textAlign: TextAlign.center,
                               style: textTheme.bodySmall?.copyWith(
                                 color: palette.onSurfaceVariant,
@@ -453,7 +482,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
         return category.name;
       }
     }
-    return 'Uncategorized';
+    return AppLanguage.tr('Uncategorized', 'Tanpa kategori');
   }
 
   static String _categoryColor(String id, List<Category> categories) {
@@ -545,7 +574,10 @@ class _SummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '$totalCompleted completed all time',
+                      context.tr(
+                        '$totalCompleted completed all time',
+                        '$totalCompleted selesai sepanjang waktu',
+                      ),
                       style: textTheme.bodySmall?.copyWith(
                         color: palette.onSurfaceVariant,
                       ),
@@ -562,11 +594,17 @@ class _SummaryCard extends StatelessWidget {
             children: [
               _Pill(
                 icon: Symbols.local_fire_department,
-                label: '$streak day streak',
+                label: context.tr(
+                  '$streak day streak',
+                  '$streak hari beruntun',
+                ),
               ),
               _Pill(
                 icon: Symbols.task_alt,
-                label: '$dueDone done this week',
+                label: context.tr(
+                  '$dueDone done this week',
+                  '$dueDone selesai minggu ini',
+                ),
               ),
             ],
           ),
@@ -669,9 +707,7 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           caption,
-          style: textTheme.bodySmall?.copyWith(
-            color: palette.onSurfaceVariant,
-          ),
+          style: textTheme.bodySmall?.copyWith(color: palette.onSurfaceVariant),
         ),
       ],
     );
@@ -727,8 +763,12 @@ class _WeekChart extends StatelessWidget {
             for (int index = 0; index < days.length; index++)
               Expanded(
                 child: Semantics(
-                  label:
-                      '${weekdayShort(days[index].weekday)}, ${counts[days[index]]} tasks completed',
+                  label: context.tr(
+                    '${weekdayShort(days[index].weekday)}, '
+                        '${counts[days[index]]} tasks completed',
+                    '${weekdayShort(days[index].weekday)}, '
+                        '${counts[days[index]]} tugas selesai',
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -743,8 +783,7 @@ class _WeekChart extends StatelessWidget {
                         animation: animation,
                         start: 0.16 + index * 0.045,
                         end: (0.48 + index * 0.045).clamp(0.0, 1.0),
-                        height: 8 +
-                            (counts[days[index]]! / maxCount) * 72,
+                        height: 8 + (counts[days[index]]! / maxCount) * 72,
                         color: counts[days[index]] == 0
                             ? palette.outlineSubtle
                             : palette.primary,
@@ -946,7 +985,10 @@ class _OverdueList extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '+${tasks.length - 4} more',
+                context.tr(
+                  '+${tasks.length - 4} more',
+                  '+${tasks.length - 4} lagi',
+                ),
                 style: textTheme.labelSmall?.copyWith(
                   color: palette.onSurfaceVariant,
                 ),
@@ -1000,7 +1042,7 @@ class _FocusCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pomodoro Focus',
+                      context.tr('Pomodoro Focus', 'Fokus Pomodoro'),
                       style: textTheme.labelMedium?.copyWith(
                         color: palette.onSurfaceVariant,
                       ),
@@ -1022,10 +1064,7 @@ class _FocusCard extends StatelessWidget {
                 IconButton(
                   tooltip: context.tr('Reset timer', 'Reset timer'),
                   onPressed: onReset,
-                  icon: Icon(
-                    Symbols.refresh,
-                    color: palette.onSurfaceVariant,
-                  ),
+                  icon: Icon(Symbols.refresh, color: palette.onSurfaceVariant),
                 ),
               Material(
                 color: palette.primary,
@@ -1049,8 +1088,11 @@ class _FocusCard extends StatelessWidget {
           if (sessionCount > 0) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
-              '$sessionCount session${sessionCount == 1 ? '' : 's'} · '
-              '$minuteCount min this week',
+              context.tr(
+                '$sessionCount session${sessionCount == 1 ? '' : 's'} · '
+                    '$minuteCount min this week',
+                '$sessionCount sesi · $minuteCount menit minggu ini',
+              ),
               style: textTheme.labelMedium?.copyWith(
                 color: palette.onSurfaceVariant,
               ),
@@ -1070,7 +1112,7 @@ class _FocusCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${total.minutes} min',
+                    context.tr('${total.minutes} min', '${total.minutes} mnt'),
                     style: textTheme.labelSmall?.copyWith(
                       color: palette.onSurfaceVariant,
                     ),

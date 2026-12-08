@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">Hari ini</string>
+    <string name="widget_empty">Belum ada tugas hari ini</string>
+    <string name="widget_add">Tambah tugas</string>
+    <string name="widget_more">+%1$d lagi</string>
+    <string name="widget_description">Tugas hari ini dan tambah cepat</string>
+</resources>

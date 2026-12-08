@@ -71,7 +71,8 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
         ? TaskPriority.fromValue(editing.priority)
         : (initial?.priority ?? TaskPriority.medium);
     _categoryId = editing?.categoryId;
-    _labels = editing?.labels
+    _labels =
+        editing?.labels
             ?.split(',')
             .map((String value) => value.trim())
             .where((String value) => value.isNotEmpty)
@@ -251,13 +252,20 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
   Future<void> _save() async {
     final String title = _title.text.trim();
     if (title.isEmpty) {
-      setState(() => _titleError = 'Give the task a title.');
+      setState(
+        () => _titleError = context.tr(
+          'Give the task a title.',
+          'Beri judul tugas.',
+        ),
+      );
       _titleFocus.requestFocus();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(context.tr('Give the task a title.', 'Beri judul tugas.')),
+            content: Text(
+              context.tr('Give the task a title.', 'Beri judul tugas.'),
+            ),
           ),
         );
       return;
@@ -406,13 +414,17 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             focusNode: _titleFocus,
                             textCapitalization: TextCapitalization.sentences,
                             onChanged: (String value) {
-                              if (_titleError != null && value.trim().isNotEmpty) {
+                              if (_titleError != null &&
+                                  value.trim().isNotEmpty) {
                                 setState(() => _titleError = null);
                               }
                             },
                             decoration: InputDecoration(
                               labelText: context.tr('Title', 'Judul'),
-                              hintText: context.tr('What needs doing?', 'Apa yang perlu dilakukan?'),
+                              hintText: context.tr(
+                                'What needs doing?',
+                                'Apa yang perlu dilakukan?',
+                              ),
                               errorText: _titleError,
                             ),
                           ),
@@ -424,7 +436,10 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             textCapitalization: TextCapitalization.sentences,
                             decoration: InputDecoration(
                               labelText: context.tr('Notes', 'Catatan'),
-                              hintText: context.tr('Optional details', 'Detail opsional'),
+                              hintText: context.tr(
+                                'Optional details',
+                                'Detail opsional',
+                              ),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
@@ -448,7 +463,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          const _FieldLabel('Priority'),
+                          _FieldLabel(context.tr('Priority', 'Prioritas')),
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: AppSpacing.sm,
@@ -468,7 +483,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                                 }).toList(),
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          const _FieldLabel('Category'),
+                          _FieldLabel(context.tr('Category', 'Kategori')),
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: AppSpacing.sm,
@@ -487,7 +502,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                           ),
                           if (_labels.isNotEmpty) ...[
                             const SizedBox(height: AppSpacing.lg),
-                            const _FieldLabel('Labels'),
+                            _FieldLabel(context.tr('Labels', 'Label')),
                             const SizedBox(height: AppSpacing.sm),
                             Wrap(
                               spacing: AppSpacing.sm,
@@ -503,7 +518,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             ),
                           ],
                           const SizedBox(height: AppSpacing.lg),
-                          const _FieldLabel('Repeat'),
+                          _FieldLabel(context.tr('Repeat', 'Ulangi')),
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: AppSpacing.sm,
@@ -519,29 +534,53 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                             }).toList(),
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          const _FieldLabel('Reminder'),
+                          _FieldLabel(context.tr('Reminder', 'Pengingat')),
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
-                            children: <int?>[null, 0, 5, 10, 15, 30, 60, 120, 180, 1440].map((
-                              int? value,
-                            ) {
-                              return _Pill(
-                                label: switch (value) {
-                                  null => 'None',
-                                  0 => 'At time',
-                                  _ => value >= 1440
-                                      ? '${value ~/ 1440} day${value >= 2880 ? 's' : ''}'
-                                      : value >= 60
-                                      ? '${value ~/ 60} hr${value >= 120 ? 's' : ''}'
-                                      : '$value min',
-                                },
-                                selected: _reminderMinutes == value,
-                                onTap: () =>
-                                    setState(() => _reminderMinutes = value),
-                              );
-                            }).toList(),
+                            children:
+                                <int?>[
+                                  null,
+                                  0,
+                                  5,
+                                  10,
+                                  15,
+                                  30,
+                                  60,
+                                  120,
+                                  180,
+                                  1440,
+                                ].map((int? value) {
+                                  return _Pill(
+                                    label: switch (value) {
+                                      null => context.tr('None', 'Tanpa'),
+                                      0 => context.tr(
+                                        'At time',
+                                        'Saat jatuh tempo',
+                                      ),
+                                      _ =>
+                                        value >= 1440
+                                            ? context.tr(
+                                                '${value ~/ 1440} day${value >= 2880 ? 's' : ''}',
+                                                '${value ~/ 1440} hari',
+                                              )
+                                            : value >= 60
+                                            ? context.tr(
+                                                '${value ~/ 60} hr${value >= 120 ? 's' : ''}',
+                                                '${value ~/ 60} jam',
+                                              )
+                                            : context.tr(
+                                                '$value min',
+                                                '$value mnt',
+                                              ),
+                                    },
+                                    selected: _reminderMinutes == value,
+                                    onTap: () => setState(
+                                      () => _reminderMinutes = value,
+                                    ),
+                                  );
+                                }).toList(),
                           ),
                           if (_isReminderInPast) ...[
                             const SizedBox(height: AppSpacing.sm),
@@ -562,7 +601,10 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                                   const SizedBox(width: AppSpacing.sm),
                                   Expanded(
                                     child: Text(
-                                      'Reminder time has already passed. Pick a later date or time.',
+                                      context.tr(
+                                        'Reminder time has already passed. Pick a later date or time.',
+                                        'Waktu pengingat sudah lewat. Pilih tanggal atau waktu yang lebih lambat.',
+                                      ),
                                       style: textTheme.labelSmall?.copyWith(
                                         color: palette.onDangerSoft,
                                       ),
@@ -613,17 +655,17 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
 
   static String _priorityLabel(TaskPriority value) {
     return switch (value) {
-      TaskPriority.low => 'Low',
-      TaskPriority.medium => 'Medium',
-      TaskPriority.high => 'High',
+      TaskPriority.low => AppLanguage.tr('Low', 'Rendah'),
+      TaskPriority.medium => AppLanguage.tr('Medium', 'Sedang'),
+      TaskPriority.high => AppLanguage.tr('High', 'Tinggi'),
     };
   }
 
   static String _recurrenceLabel(RecurrenceRule value) {
     return switch (value) {
-      RecurrenceRule.none => 'Never',
-      RecurrenceRule.daily => 'Daily',
-      RecurrenceRule.weekly => 'Weekly',
+      RecurrenceRule.none => AppLanguage.tr('Never', 'Tidak pernah'),
+      RecurrenceRule.daily => AppLanguage.tr('Daily', 'Harian'),
+      RecurrenceRule.weekly => AppLanguage.tr('Weekly', 'Mingguan'),
     };
   }
 }
@@ -640,20 +682,25 @@ class _ReminderPermissionDialog extends StatelessWidget {
       backgroundColor: palette.surface,
       icon: Icon(Symbols.notifications_active, color: palette.primary),
       title: Text(
-        'Turn on reminders',
+        context.tr('Turn on reminders', 'Nyalakan pengingat'),
         style: textTheme.titleLarge?.copyWith(color: palette.onSurface),
       ),
       content: Text(
-        'CreamTask can nudge you before a task is due, with Mark done and '
-        'Snooze buttons right on the notification.\n\n'
-        'You can turn reminders off at any time in your phone settings.',
+        context.tr(
+          'CreamTask can nudge you before a task is due, with Mark done and '
+              'Snooze buttons right on the notification.\n\n'
+              'You can turn reminders off at any time in your phone settings.',
+          'CreamTask bisa mengingatkan sebelum tugas jatuh tempo, dengan '
+              'tombol Tandai selesai dan Tunda langsung di notifikasi.\n\n'
+              'Kamu bisa mematikan pengingat kapan saja di pengaturan ponsel.',
+        ),
         style: textTheme.bodyMedium?.copyWith(color: palette.onSurfaceVariant),
       ),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(
-            'Not now',
+            context.tr('Not now', 'Nanti saja'),
             style: textTheme.labelLarge?.copyWith(
               color: palette.onSurfaceVariant,
             ),
@@ -706,7 +753,10 @@ class _AiBox extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'AI Magic — Describe it in one line',
+                  context.tr(
+                    'AI Magic — Describe it in one line',
+                    'AI Magic — Tulis dalam satu baris',
+                  ),
                   style: textTheme.labelSmall?.copyWith(
                     color: palette.onPrimarySoft,
                     fontWeight: FontWeight.w600,
@@ -716,8 +766,14 @@ class _AiBox extends StatelessWidget {
               if (usedGemini != null)
                 Tooltip(
                   message: usedGemini!
-                      ? 'Parsed online with Gemini'
-                      : 'Gemini unavailable — parsed on-device',
+                      ? context.tr(
+                          'Parsed online with Gemini',
+                          'Diurai online dengan Gemini',
+                        )
+                      : context.tr(
+                          'Gemini unavailable — parsed on-device',
+                          'Gemini tidak tersedia — diurai di perangkat',
+                        ),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.sm,
@@ -731,9 +787,7 @@ class _AiBox extends StatelessWidget {
                       border: Border.all(color: palette.outlineCard),
                     ),
                     child: Text(
-                      usedGemini!
-                          ? 'Gemini'
-                          : context.tr('offline', 'luring'),
+                      usedGemini! ? 'Gemini' : context.tr('offline', 'luring'),
                       style: textTheme.labelSmall?.copyWith(
                         color: usedGemini!
                             ? palette.onPrimarySoft
@@ -753,7 +807,10 @@ class _AiBox extends StatelessWidget {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               isDense: true,
-              hintText: 'Meeting besok jam 3 sore #Meeting',
+              hintText: context.tr(
+                'Dentist tomorrow at 3 PM #Health',
+                'Kontrol dokter besok jam 3 sore #Kesehatan',
+              ),
               hintStyle: textTheme.bodySmall?.copyWith(
                 color: palette.onSurfaceVariant,
               ),
@@ -879,7 +936,7 @@ class _PriorityPill extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label priority',
+      label: context.tr('$label priority', 'prioritas $label'),
       child: TapRipple(
         onTap: onTap,
         child: AnimatedContainer(
