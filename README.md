@@ -60,7 +60,7 @@ Semua datamu disimpan di dalam database Drift lokal, tanpa server. Kamu dapat
 masuk dengan Google lewat Firebase Auth atau memakai akun email/password lokal,
 lalu seluruh data itu bisa diekspor ke JSON melalui menu bagikan.
 
-Di CreamTask tidak ada sistem XP atau trophy. Hitungannya hanya tugas yang selesai
+Di CreamTask tidak ada sistem XP, level, atau trophy. Hitungannya hanya tugas yang selesai
 dan menit fokus, sementara kebiasaan yang konsisten akan terlihat di habit tracker.
 
 ---
