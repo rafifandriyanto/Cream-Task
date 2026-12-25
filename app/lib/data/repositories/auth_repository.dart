@@ -347,10 +347,10 @@ abstract final class _Messages {
   const _Messages._();
 
   static String get notConfigured => AppLanguage.tr(
-    'Firebase is not configured. Add google-services.json (Android) or '
-        'GoogleService-Info.plist (iOS), then restart.',
-    'Firebase belum dikonfigurasi. Tambahkan google-services.json '
-        '(Android) atau GoogleService-Info.plist (iOS), lalu jalankan ulang.',
+    'Firebase is not configured. Add google-services.json for Android, '
+        'then restart.',
+    'Firebase belum dikonfigurasi. Tambahkan google-services.json untuk '
+        'Android, lalu jalankan ulang.',
   );
   static String get unsupportedPlatform => AppLanguage.tr(
     'Google Sign-In is not supported on this platform.',

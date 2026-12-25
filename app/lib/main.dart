@@ -150,8 +150,8 @@ Future<void> _rescheduleReminders(
 }
 
 /// Firebase is optional at this stage: the app stays usable offline while the
-/// project config files (`google-services.json` / `GoogleService-Info.plist`)
-/// are missing. The login screen surfaces the missing configuration.
+/// Android project config file (`google-services.json`) is missing. The login
+/// screen surfaces the missing configuration.
 Future<void> _initializeFirebase() async {
   try {
     await Firebase.initializeApp();

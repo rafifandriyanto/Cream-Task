@@ -158,6 +158,7 @@ Dokumen ini mencatat pekerjaan yang sudah selesai, termasuk Wave 5, dan aturan w
 
 ### Aturan Desain & Kode
 
+- **Platform:** Proyek ini hanya menargetkan Android. Jangan mengklaim dukungan iOS; folder `app/ios/` masih template bawaan Flutter yang belum dikonfigurasi dan belum pernah diuji.
 - Tidak ada `liquid_glass_widgets`, `Colors.*`, atau hardcoded hex di widget. Pakai `AppColors` / `context.palette.*`; tidak ada `Icons.*`, pakai `Symbols.*`. Import Material lewat `package:material_ui/material_ui.dart`, dan semua teks dwibahasa lewat `context.tr(en, id)`.
 - Semua animasi wajib berbasis `Transform`/`Opacity` yang GPU-friendly dan menghormati `MediaQuery.disableAnimationsOf(context)` / `AppDurations.resolve(...)`. Dengan begitu test `pumpAndSettle()` tidak pernah hang.
 

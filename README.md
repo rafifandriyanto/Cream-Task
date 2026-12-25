@@ -12,6 +12,8 @@ Versi rilis terbaru saat ini adalah
 [v1.1.0](https://github.com/rafifandriyanto/Cream-Task/releases/tag/v1.1.0),
 sedangkan catatan pengembangan dan handoff ada di [PROGRESS.md](PROGRESS.md).
 
+**Platform:** CreamTask hanya tersedia untuk Android. Folder `app/ios/` masih berupa template bawaan Flutter yang belum dikonfigurasi dan belum pernah diuji, jadi belum ada dukungan atau build iOS.
+
 ---
 
 ## Tampilan aplikasi
