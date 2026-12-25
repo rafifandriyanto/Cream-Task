@@ -1,23 +1,24 @@
 # CreamTask
 
-Catat rencanamu pakai bahasa sehari-hari, biar CreamTask yang mengurus sisanya.
+Catat rencanamu dengan bahasa sehari-hari, lalu biarkan CreamTask mengisi detailnya.
 
-CreamTask adalah to-do list offline-first untuk Android. Kamu cukup menulis hal
-yang mau dikerjakan seperti ngobrol — misalnya *"Kontrol dokter besok jam 3 sore
-#Kesehatan"* — lalu CreamTask membaca tanggal, jam, prioritas, kategori, dan
-pengingatnya untuk kamu. Semua tersimpan di HP, jadi aplikasi tetap jalan tanpa
-internet.
+CreamTask adalah aplikasi catatan tugas untuk Android yang bekerja tanpa internet.
+Kamu cukup menulis hal yang ingin dikerjakan seperti sedang ngobrol, misalnya
+*"Kontrol dokter besok jam 3 sore #Kesehatan"*. Dari kalimat itu, aplikasi dapat
+membaca tanggal, jam, prioritas, kategori, dan pengingatnya. Semua data itu
+tersimpan di dalam HP, jadi daftar tugasmu tetap bisa dibuka saat tidak ada koneksi.
 
-Versi rilis terbaru: **1.1.0** · Cerita pengembangan dan catatan handoff ada di
-[PROGRESS.md](PROGRESS.md).
+Versi rilis terbaru saat ini adalah
+[v1.1.0](https://github.com/rafifandriyanto/Cream-Task/releases/tag/v1.1.0),
+sedangkan catatan pengembangan dan handoff ada di [PROGRESS.md](PROGRESS.md).
 
 ---
 
-## Sekilas tampilan
+## Tampilan aplikasi
 
-Screenshot diambil langsung dari build rilis di HP Android, mode gelap.
+Screenshot di bawah diambil dari build rilis di HP Android dengan mode gelap.
 
-| Hari ini & Center Dock | Tugas baru & tips kategori | Pilih kategori |
+| Hari ini dan tombol tambah | Tugas baru dan tips kategori | Pilih kategori |
 |---|---|---|
 | ![Home dengan tombol tambah besar di tengah navbar bawah](docs/screenshots/home_v1.1.0.png) | ![Form tugas baru dengan tips kategori dan tombol Baru](docs/screenshots/add_task_v1.1.0.png) | ![Bottom sheet pilihan kategori dengan tombol Kategori baru](docs/screenshots/category_picker_v1.1.0.png) |
 
@@ -33,111 +34,144 @@ Screenshot diambil langsung dari build rilis di HP Android, mode gelap.
 
 ## Yang bisa kamu lakukan
 
-- **Catat cepat tanpa ribet.** Tulis kalimat biasa di kolom AI, tekan
-  `Isi otomatis`, dan biarkan parser offline mengisi judul, tanggal, jam,
-  prioritas, kategori, pengulangan, pengingat, serta label (`#kerja`, `@email`).
-- **Lihat harimu dalam sekali lirik.** Home menampilkan sapaan, streak, strip
-  cepat (`Fokus`, `Energi`, `Matriks`), date strip tujuh hari, dan tugas hari
-  terpilih. Geser kartu untuk selesai/hapus, atau tahan untuk aksi cepat.
-- **Fokus tanpa distraksi.** Timer Pomodoro punya preset 15/25/45 menit plus
-  jeda 5 menit, dial interaktif, dan tombol berlabel jelas. Menit fokus otomatis
-  masuk ke Tinjauan mingguan.
-- **Belajar sambil jalan.** Saat pertama membuka form Tugas Baru, kamu langsung
-  dapat tips soal pemilih kategori dan tombol `Baru`. Di Pengaturan ada menu
-  `Panduan & Fitur Baru` untuk memutar ulang tur kapan saja.
-- **Datamu tetap di tanganmu.** Database lokal Drift, tanpa server. Bisa login
-  Google (Firebase) atau pakai akun lokal, dan seluruh data bisa diekspor ke
-  JSON lewat share sheet.
+Di kolom AI, tulis kalimat seperti *"Bayar listrik besok jam 9 pagi #Rumah"* lalu
+tekan `Isi otomatis`. Parser offline akan mengisi judul, tanggal, jam, prioritas,
+kategori, pengulangan, pengingat, dan label (`#kerja`, `@email`). Kalau sedang
+online dan sudah memasang API key Gemini pribadi, CreamTask dapat memakai parser
+online; saat koneksi atau API key tidak tersedia, ia kembali ke parser offline.
 
-Tidak ada XP, level, atau trophy di sini. Yang dihitung cuma hal yang membantu:
-tugas selesai, kebiasaan kecil yang konsisten, dan menit fokus yang kamu
-investasikan.
+Halaman Home merangkum jadwal hari itu melalui sapaan, streak, tiga tombol cepat
+(`Fokus`, `Energi`, `Matriks`), strip tanggal tujuh hari, dan agenda untuk hari
+yang sedang dipilih. Geser kartu tugas ke kanan kalau sudah selesai dan ke kiri
+kalau mau menghapus. Tahan kartunya untuk membuka aksi cepat.
+
+Timer Pomodoro dapat dipakai secara global maupun sebagai sesi fokus untuk tiap
+tugas. Pilih preset 15/25/45 menit dengan jeda 5 menit, lalu putar dial
+interaktif untuk mengatur durasi. Tombolnya memakai label yang jelas: `Mulai
+fokus`, `Jeda`/`Lanjut`, `Selesai` berwarna hijau, dan `Tahan batal` yang netral
+untuk berhenti. Menit fokus yang sudah terkumpul akan otomatis masuk ke Tinjauan
+mingguan.
+
+Saat kamu pertama kali membuka form Tugas Baru, akan muncul tips singkat tentang
+pemilih kategori dan tombol `Baru`. Tur empat langkah juga bisa diputar ulang
+kapan saja dari menu `Panduan & Fitur Baru` di Pengaturan.
+
+Semua datamu disimpan di dalam database Drift lokal, tanpa server. Kamu dapat
+masuk dengan Google lewat Firebase Auth atau memakai akun email/password lokal,
+lalu seluruh data itu bisa diekspor ke JSON melalui menu bagikan.
+
+Di CreamTask tidak ada sistem XP atau trophy. Hitungannya hanya tugas yang selesai
+dan menit fokus, sementara kebiasaan yang konsisten akan terlihat di habit tracker.
 
 ---
 
 ## Fitur lengkap
 
-### Mencatat dan mengelola tugas
+### Mencatat tugas
 
-- Input bahasa alami offline untuk bahasa Indonesia dan Inggris: tanggal, jam,
-  prioritas, kategori, pengulangan, pengingat, dan label (`#kerja`, `@email`).
-- Parsing online opsional lewat Gemini API key pribadi, dengan fallback otomatis
-  ke parser offline kalau tidak ada koneksi atau API key.
-- Form Tugas Baru: judul, catatan, tanggal, jam, prioritas, kategori, label,
-  pola pengulangan (harian, mingguan, hari tertentu, bulanan), pengingat preset
-  plus dial kustom 5–240 menit, dan tombol `Buat tugas` yang selalu kelihatan.
-- **Kategori kustom yang gampang ditemukan:** satu baris pemilih kategori
-  (label + swatch warna + chevron) dengan tombol `Baru` yang selalu tampil di
-  kanannya. Mengetuk pemilih membuka bottom sheet `Pilih kategori` berisi
-  `Tanpa kategori`, semua kategori dalam `Wrap` yang bisa di-scroll, dan tombol
-  `Kategori baru`. Kategori baru otomatis terpilih dan dikonfirmasi lewat toast.
-- Banner tips kontekstual (`add_task_category`) muncul sekali di atas pemilih
-  kategori: *"Tips: ketuk Kategori untuk memilih atau menghapus, atau ketuk Baru
-  untuk membuat kategori sendiri."* Bisa ditutup dan tidak muncul lagi.
-- Subtugas dengan checklist, mode fokus per tugas, tandai selesai, undo, edit,
-  hapus, dan reschedule.
-- Pencarian dan filter tugas dengan segmented toggle bergeser mulus, kategori,
-  rentang tanggal, dan geser kanan untuk selesai/batal.
+Kolom AI bisa menerima kalimat bahasa Indonesia maupun Inggris, dan parser
+offline-nya mengenali prioritas, kategori, pengulangan, pengingat, serta label
+seperti `#kerja` dan `@email` selain tanggal dan jam. Karena parser offline
+berjalan di perangkat, fitur ini tetap dapat dipakai tanpa internet. Jika kamu
+memasang API key Gemini pribadi, CreamTask dapat mengirim teks ke parser online
+dan akan otomatis memakai parser offline saat koneksi atau API key tidak tersedia.
+
+Form Tugas Baru memiliki kolom untuk judul, catatan, tanggal, jam, prioritas,
+kategori, dan label. Pola pengulangan tersedia untuk harian, mingguan, hari
+tertentu, dan bulanan, sementara pengingatnya dapat memakai preset atau dial kustom
+5 sampai 240 menit. Tombol `Buat tugas` selalu terlihat di bagian bawah form.
+
+Kategori diatur dari satu baris pemilih: label dan swatch warna di kiri, chevron
+di kanan. Di sebelah kanan baris itu selalu ada tombol `Baru`, jadi kamu tidak
+perlu membuka menu lain untuk membuat kategori. Kalau pemilihnya diketuk, muncul
+bottom sheet `Pilih kategori` dengan pilihan `Tanpa kategori`, seluruh kategori di
+dalam `Wrap` yang bisa di-scroll, dan tombol `Kategori baru`. Kategori yang baru
+dibuat langsung terpilih dan dikonfirmasi lewat toast. Di atas pemilih, banner
+tips `add_task_category` akan muncul sekali dengan pesan berikut: *"Tips: ketuk
+Kategori untuk memilih atau menghapus, atau ketuk Baru untuk membuat kategori
+sendiri."* Banner itu bisa ditutup dan tidak akan muncul lagi.
+
+Tugas yang lebih besar juga dapat dipecah menjadi beberapa subtugas dengan
+checklist. Selain itu, setiap tugas punya mode fokusnya sendiri. Kamu juga dapat
+menandai selesai, undo, mengubah, menghapus, atau menjadwalkan ulang tugas tersebut.
+Halaman pencarian menyediakan filter dengan segmented toggle yang bergeser mulus,
+pilihan kategori, rentang tanggal, dan geser ke kanan untuk selesai atau batal.
 
 ### Tampilan harian
 
-- Home ringkas: sapaan, avatar, pencarian, pengaturan, streak, strip cepat tiga
-  tombol (`Fokus`, `Energi`, `Matriks`), dan gestur tarik ke bawah untuk tambah
-  tugas cepat (*pull-down quick add*).
-- Date strip tujuh hari dan label bulan yang bisa diketuk langsung ke Kalender.
-- Agenda hari terpilih dengan animasi reorder tugas selesai, kartu "Berikutnya",
-  dan pencapaian per kategori dalam accordion lipat-buka.
-- Kalender bulanan dan mingguan (swipe atau toggle skala) dengan agenda per hari
-  dan geser kanan untuk selesai/batal.
-- Matriks prioritas Eisenhower: Kerjakan dulu, Jadwalkan, Delegasikan, Hapus —
-  lengkap dengan accordion kuadran dan aksi cepat ubah prioritas/jadwal.
-- Habit tracker dengan banner progres harian, check-in tujuh hari, bar
-  konsistensi mingguan, streak, dan empty state yang ramah.
+Halaman Home berisi sapaan, avatar, tombol pencarian, pengaturan, dan streak. Di
+bawahnya ada strip cepat tiga tombol (`Fokus`, `Energi`, `Matriks`) dan strip
+tanggal tujuh hari. Agenda untuk hari yang sedang dipilih tampil tepat di
+bawahnya, sedangkan gestur tarik ke bawah di Home membuka tambah tugas cepat
+(*pull-down quick add*).
+
+Pada agenda hari terpilih, tugas yang sudah selesai akan dianimasikan pindah
+urutan. Kartu `Berikutnya` menunjukkan tugas berikutnya, sedangkan capaian per
+kategori tersimpan dalam accordion yang bisa dilipat. Kalender bulanan dan
+mingguan dapat digeser atau diubah skalanya lewat toggle yang tersedia, dengan
+agenda untuk setiap hari dan geser kanan untuk selesai atau batal.
+
+Matriks prioritas Eisenhower membagi tugas ke dalam empat kuadran: Kerjakan dulu,
+Jadwalkan, Delegasikan, dan Hapus. Setiap kuadran memiliki accordion, dan tersedia
+aksi cepat untuk mengubah prioritas atau jadwal tugas tersebut. Habit tracker akan
+menampilkan banner progres harian, check-in tujuh hari, bar konsistensi mingguan,
+dan streak. Kalau belum ada kebiasaan yang tercatat, empty state-nya dibuat ramah.
 
 ### Pengingat dan notifikasi
 
-- Notifikasi lokal terjadwal tepat waktu, termasuk setelah reboot.
-- Heads-up notification dengan aksi `Tandai selesai` dan `Tunda`.
-- Suara notifikasi custom, getar, durasi tampil, dan pratinjau banner.
-- Izin notifikasi Android 13+ dengan dialog penjelasan.
+Notifikasi lokal dijadwalkan tepat waktu dan tetap muncul setelah HP reboot,
+sedangkan notifikasi heads-up-nya menyediakan aksi `Tandai selesai` dan `Tunda`.
+Kamu dapat mengatur suara notifikasi pilihanmu, getar, durasi tampil, dan pratinjau
+banner melalui pengaturan notifikasi. Pada Android 13 ke atas, CreamTask akan
+meminta izin notifikasi lewat dialog yang menjelaskan kegunaannya.
 
 ### Fokus dan tinjauan
 
-- Timer Pomodoro global dan sesi fokus per tugas (preset 15/25/45 menit + jeda
-  5 menit, dial fokus interaktif dengan gestur putar, tombol `Mulai fokus`,
-  `Jeda`/`Lanjut`, `Selesai` hijau, dan `Tahan batal` netral untuk berhenti).
-- Tinjauan mingguan: persentase selesai, grafik 7 hari, breakdown kategori,
-  carry-over, streak, menit fokus, dan kartu rekap yang bisa disalin.
-- Banner penyelesaian harian saat semua tugas di hari terpilih sudah tuntas.
+Timer Pomodoro dapat dipakai secara global maupun sebagai sesi fokus untuk tiap
+tugas. Kamu dapat memilih preset 15/25/45 menit dengan jeda 5 menit, lalu memutar
+dial interaktif untuk mengatur durasi. Tombol `Mulai fokus`, `Jeda`/`Lanjut`,
+`Selesai` berwarna hijau, dan `Tahan batal` yang netral akan memudahkan kamu
+mengatur setiap sesi.
 
-### Tampilan, navbar, dan guided discovery
+Halaman Tinjauan mingguan menampilkan persentase tugas selesai, grafik tujuh hari,
+rincian per kategori, carry-over, streak, menit fokus, dan kartu rekap yang bisa
+disalin. Kalau semua tugas di hari terpilih sudah selesai, akan muncul banner
+penyelesaian harian.
 
-- **Navigasi bawah Center Dock:** empat tab inti mengapit tombol `+` bulat besar
-  (72dp + ring 4dp, ikon 34dp) yang terangkat di tengah. Bayangan lembut digambar
-  di luar permukaan Material, ada transisi Hero ke sheet Tugas Baru, mode ringkas
-  saat scroll, dan aksi cepat saat tombol `+` ditahan (`Tugas`, `Kebiasaan`,
-  `Fokus`).
-- **Sheet Fitur Baru:** tampil otomatis sekali per versi, lalu bisa dibuka lagi
-  dari `Panduan & Fitur Baru` di Pengaturan.
-- **Tur coach-mark 4 langkah:** spotlight cutout, bubble berpanah, ikon per
-  langkah, indikator progres titik, tombol `Lewati`/`Lanjut`/`Selesai` selebar
-  48dp, tombol kembali ke langkah sebelumnya, dan aman untuk layar kecil maupun
-  teks besar.
-- **Hotspot berdenyut & tips kontekstual:** titik penanda kecil di fitur yang
-  belum dicoba, plus banner tips satu baris yang bisa ditutup dan tersimpan per
-  fitur (`home_gestures`, `add_task_category`, `add_task_dial`, `focus_dial`).
-- **Kontrol fokus yang jelas:** label tombol menjelaskan akibatnya, bukan cuma
-  ikon. Semua animasi menghormati Reduce Motion dan tetap mulus di layar 90Hz/120Hz.
-- Mode terang dan gelap, bahasa Indonesia dan Inggris (default Indonesia).
-- Database lokal Drift, login Google lewat Firebase Auth atau email/password
-  lokal, profil dengan foto dari galeri plus frame ring avatar, dan export data
-  JSON lewat share sheet.
+### Navigasi dan panduan
 
-### Widget home screen
+Di bagian bawah layar terdapat Center Dock yang terdiri dari empat tab inti
+mengapit tombol `+` bulat berukuran 72dp dengan ring 4dp dan ikon 34dp. Tombol `+`
+itu terangkat di tengah dan akan membuka sheet Tugas Baru dengan transisi Hero.
+Saat halaman di-scroll, navbar beserta tombolnya ikut menyusut ke mode ringkas.
+Kalau tombol tersebut ditahan, akan muncul aksi cepat untuk `Tugas`, `Kebiasaan`,
+dan `Fokus`.
 
-- Daftar maksimal lima tugas hari ini dengan tombol tambah tugas.
-- Hitung mundur ke deadline terdekat.
-- Total menit fokus hari ini dan pekan ini.
+Sheet `Fitur Baru` akan tampil otomatis sekali per versi dan dapat dibuka ulang
+dari `Panduan & Fitur Baru` di Pengaturan. Tur singkatnya terdiri dari empat
+langkah dengan spotlight cutout, bubble berpanah, ikon untuk tiap langkah, dan
+titik progres. Tombol `Lewati`/`Lanjut`/`Selesai` berukuran 48dp, dan ada tombol
+untuk kembali ke langkah sebelumnya. Tampilan tur ini aman untuk layar kecil
+maupun saat ukuran teks diperbesar.
+
+Titik berdenyut akan menandai fitur yang belum dicoba, sementara banner tips satu
+baris muncul pada konteks yang tepat dan tersimpan per fitur (`home_gestures`,
+`add_task_category`, `add_task_dial`, `focus_dial`). Semua animasi yang ada
+menghormati pengaturan Reduce Motion dan tetap mulus di layar 90Hz atau 120Hz.
+
+Kontrol fokus memakai label yang menjelaskan akibatnya, sehingga tidak ada ikon
+yang tampil tanpa keterangan. Tampilan aplikasi mendukung mode terang dan gelap,
+dengan bahasa Indonesia sebagai pilihan bawaan dan bahasa Inggris sebagai
+alternatif. Data tersimpan di database lokal Drift, dan kamu dapat masuk dengan
+Google lewat Firebase Auth atau akun email/password lokal. Foto profil dapat
+diambil dari galeri dengan frame ring avatar, lalu seluruh data bisa diekspor ke
+JSON lewat menu bagikan.
+
+### Widget layar utama
+
+Widget di layar utama akan menampilkan maksimal lima tugas hari ini beserta
+tombol tambah. Di dalamnya juga terdapat hitung mundur ke deadline terdekat dan
+total menit fokus hari ini maupun pekan ini.
 
 ---
 
@@ -150,11 +184,14 @@ investasikan.
 - Firebase Auth dan Google Sign-In
 - flutter_local_notifications dan AlarmManager Android untuk pengingat
 - Gemini API opsional untuk parsing online
-- AppWidgetProvider native untuk widget home screen
+- AppWidgetProvider native untuk widget layar utama
 
 ---
 
 ## Menjalankan
+
+Di PowerShell, jalankan perintah berikut setelah mengatur variabel lingkungan
+`GRADLE_USER_HOME` dan `PUB_CACHE` ke folder yang saat ini dipakai di mesin ini.
 
 ```powershell
 $env:GRADLE_USER_HOME='D:\gradle'
@@ -168,21 +205,22 @@ cd "D:\Coding\MOBILE (Android)\aplikasi-CreamTask\app"
 & 'D:\flutter\bin\flutter.bat' run
 ```
 
-Build APK:
+Untuk membuat build APK, jalankan:
 
 ```powershell
 & 'D:\flutter\bin\flutter.bat' build apk --debug
 & 'D:\flutter\bin\flutter.bat' build apk --release --split-per-abi
 ```
 
-Setelah mengubah tabel Drift:
+Build release saat ini masih memakai debug keystore. Untuk rilis di Play Store,
+siapkan release keystore sendiri beserta akun developer.
+
+Kalau kamu mengubah tabel Drift, jalankan `build_runner` untuk memperbarui kode
+yang dihasilkan:
 
 ```powershell
 & 'D:\flutter\bin\dart.bat' run build_runner build --delete-conflicting-outputs
 ```
-
-Build release saat ini memakai debug keystore. Untuk Play Store, siapkan release
-keystore dan akun developer.
 
 ---
 
@@ -208,14 +246,14 @@ aplikasi-CreamTask/
 
 Proyek ini dikembangkan dengan pendekatan **vibe coding**: arah produk,
 keputusan desain, dan verifikasi di perangkat dilakukan oleh manusia, sedangkan
-sebagian besar penulisan kode dibantu AI. Setiap perubahan tetap melewati
-`flutter analyze`, `flutter test -j 1`, dan build APK.
+sebagian besar penulisan kode dibantu AI. Setiap perubahan yang dibuat tetap
+melewati `flutter analyze`, `flutter test -j 1`, dan build APK.
 
-Prinsip yang dipegang:
+Ada beberapa prinsip yang dipegang: aplikasi harus tetap jalan tanpa jaringan;
+Firebase dan Gemini memakai paket gratis tanpa billing; dan tidak ada sistem XP
+atau trophy. Warna dan ikon diambil dari design system warm cream, sedangkan
+animasinya mengikuti aturan yang sama, yaitu tanpa glassmorphism dan tanpa warna
+hardcoded di widget.
 
-- Offline-first; fitur inti tidak bergantung pada jaringan.
-- Firebase dan Gemini memakai paket gratis tanpa billing.
-- Tidak ada XP, level, atau trophy.
-- Warna, ikon, dan motion mengikuti design system warm cream aplikasi: tanpa
-  glassmorphism, tanpa warna hardcoded di widget.
-- Jangan mengedit file `*.g.dart`; jalankan `build_runner`.
+Jangan mengedit file `*.g.dart` secara langsung; jalankan `build_runner` bila
+tabel Drift berubah.
