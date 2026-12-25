@@ -74,6 +74,16 @@ abstract final class AppColors {
   static const Color shadow = Color(0x1F000000);
   static const Color darkShadow = Color(0x66000000);
   static const Color scrim = Color(0x80000000);
+
+  /// Warm pastel hexes persisted on user-created [Category] rows.
+  static const List<String> categorySwatches = <String>[
+    '#FFE0B2',
+    '#FFF0C2',
+    '#E3F5E4',
+    '#EFE8FF',
+    '#FDE8E6',
+    '#F5DFAF',
+  ];
 }
 
 /// Theme-aware semantic palette.

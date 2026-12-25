@@ -18,6 +18,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/services/app_settings_service.dart';
 import '../../../data/services/notification_service.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/cream_toast.dart';
 
 /// Granular reminder settings (`notification_settings`).
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
@@ -85,9 +86,7 @@ class _NotificationSettingsScreenState
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showCreamToast(context, message: message);
   }
 
   Future<void> _refreshPermission() async {

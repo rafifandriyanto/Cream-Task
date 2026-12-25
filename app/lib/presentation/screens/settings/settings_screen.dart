@@ -17,7 +17,8 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/services/app_settings_service.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/cream_bottom_nav.dart';
+import '../../widgets/cream_toast.dart';
+import '../../widgets/feature_discovery.dart';
 import '../../widgets/user_avatar.dart';
 
 /// App preferences, theme switch, notifications entry, and JSON export.
@@ -30,6 +31,28 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _exporting = false;
+
+  Future<void> _openGuideAndTour() async {
+    final bool startTour = await showWhatsNewSheet(context);
+    if (!mounted) {
+      return;
+    }
+    final AppSettingsController controller = ref.read(
+      appSettingsProvider.notifier,
+    );
+    if (!startTour) {
+      await controller.markWhatsNewSeen();
+      return;
+    }
+    await controller.resetGuidesAndHints();
+    ref.read(tourReplayRequestProvider.notifier).requestReplay();
+    if (!mounted) {
+      return;
+    }
+    if (GoRouter.maybeOf(context) != null) {
+      context.go(AppRoutes.home);
+    }
+  }
 
   Future<void> _exportJson() async {
     if (_exporting) {
@@ -182,15 +205,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showCreamToast(context, message: message);
   }
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final TextTheme textTheme = Theme.of(context).textTheme;
     final AppSettings settings = ref.watch(appSettingsProvider);
     final AuthState auth = ref.watch(authControllerProvider);
     final bool firebaseConfigured = ref.watch(firebaseConfiguredProvider);
@@ -230,25 +250,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: palette.surface,
+      appBar: AppBar(
+        title: Text(context.tr('Settings', 'Pengaturan')),
+        leading: IconButton(
+          tooltip: context.tr('Back', 'Kembali'),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+          icon: Icon(Symbols.arrow_back, color: palette.onSurface),
+        ),
+      ),
       body: SafeArea(
-        bottom: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.pageMargin,
-            AppSpacing.xl,
+            AppSpacing.sm,
             AppSpacing.pageMargin,
-            // Leave room below the last card so Log Out can scroll clear of
-            // the bottom bar / gesture area.
-            AppSpacing.section + AppSpacing.md,
+            AppSpacing.section,
           ),
           children: [
-            Text(
-              context.tr('Settings', 'Pengaturan'),
-              style: textTheme.headlineMedium?.copyWith(
-                color: palette.onSurface,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.section),
             _ProfileCard(
               user: user,
               displayName: resolvedName,
@@ -365,6 +389,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   Divider(color: palette.outlineSubtle, height: 1),
                   _SettingsRow(
+                    icon: Symbols.explore,
+                    title: context.tr('Guide & What\'s New', 'Panduan & Fitur Baru'),
+                    subtitle: context.tr(
+                      'Feature highlights & replay tour',
+                      'Sorotan fitur & ulangi tur singkat',
+                    ),
+                    onTap: _openGuideAndTour,
+                    trailing: Icon(
+                      Symbols.chevron_right,
+                      size: 20,
+                      color: palette.onSurfaceVariant,
+                    ),
+                  ),
+                  Divider(color: palette.outlineSubtle, height: 1),
+                  _SettingsRow(
                     icon: Symbols.cloud_sync,
                     title: context.tr('Sync Data', 'Sinkronisasi Data'),
                     subtitle: context.tr('Coming in V2', 'Segera di V2'),
@@ -415,7 +454,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 color: palette.danger,
                 onTap: () => showLogoutConfirmDialog(context, ref),
               )
-            else if (firebaseConfigured)
+              else if (firebaseConfigured)
               _ActionCardButton(
                 icon: Symbols.login,
                 leading: Image.asset(
@@ -430,12 +469,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
           ],
         ),
-      ),
-      bottomNavigationBar: CreamBottomNav(
-        activeIndex: 2,
-        onHomeTap: () => context.go(AppRoutes.home),
-        onAddTap: () => context.push(AppRoutes.taskNew),
-        onSettingsTap: () {},
       ),
     );
   }
@@ -493,15 +526,11 @@ class _ProfileCard extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: palette.primarySoft,
-                      border: Border.all(color: palette.primary, width: 2),
-                    ),
+                  UserAvatarFrame(
+                    diameter: 64,
+                    borderWidth: 2,
+                    borderColor: palette.primary,
+                    backgroundColor: palette.primarySoft,
                     child: UserAvatar(
                       photoUrl:
                           (user?.photoURL != null && user!.photoURL!.isNotEmpty)

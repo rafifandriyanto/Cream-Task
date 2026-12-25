@@ -1,19 +1,23 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/app_language.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/utils/hex_color.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/services/app_settings_service.dart';
 import '../../../domain/entities/stats_snapshot.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/focus_timer_provider.dart';
+import '../../widgets/cream_bottom_nav.dart';
+import '../../widgets/cream_toast.dart';
+import '../../widgets/feature_discovery.dart';
+import '../../widgets/interactive_focus_ring.dart';
 import '../../widgets/progress_ring.dart';
 
 /// Weekly progress review: completion, seven-day activity, category balance,
@@ -98,15 +102,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'Moved $moved overdue ${moved == 1 ? 'task' : 'tasks'} to '
-                  '${formatShortDate(targetDay)}.',
-              '$moved tugas yang lewat dipindahkan ke ${formatShortDate(targetDay)}.',
-            ),
-          ),
+      showCreamToast(
+        context,
+        message: context.tr(
+          'Moved $moved overdue ${moved == 1 ? 'task' : 'tasks'} to '
+              '${formatShortDate(targetDay)}.',
+          '$moved tugas yang lewat dipindahkan ke ${formatShortDate(targetDay)}.',
         ),
       );
     } finally {
@@ -132,9 +133,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     final List<Category> categories =
         ref.watch(categoriesProvider).value ?? const <Category>[];
     final FocusTimerState focus = ref.watch(focusTimerProvider);
-
     final DateTime now = DateTime.now();
     final DateTime today = startOfDay(now);
+    final String todayEnergy = ref.watch(
+      appSettingsProvider.select((AppSettings s) => s.energyForDate(today)),
+    );
     final List<DateTime> days = List<DateTime>.generate(
       7,
       (int index) => addDays(today, index - 6),
@@ -200,11 +203,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
         )
         .toList();
     final int focusSessionCount = focusThisWeek.length;
-    final int focusMinuteCount = focusThisWeek.fold<int>(
+    final int focusSecondCount = focusThisWeek.fold<int>(
       0,
-      (int total, FocusSession session) =>
-          total + (session.durationSeconds / 60).round(),
+      (int total, FocusSession session) => total + session.durationSeconds,
     );
+    final int focusMinuteCount = (focusSecondCount / 60).round();
     final Map<String, int> focusMinutesByTask = <String, int>{};
     for (final FocusSession session in focusThisWeek) {
       final String? taskId = session.taskId;
@@ -231,8 +234,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     final bool isEmpty =
         dueThisWeek.isEmpty && completedThisWeek.isEmpty && overdue.isEmpty;
 
+    final bool canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
     return Scaffold(
       backgroundColor: palette.surface,
+      extendBody: true,
+      bottomNavigationBar: const CreamBottomNav(activeIndex: 3),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -246,17 +252,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    tooltip: context.tr('Back', 'Kembali'),
-                    onPressed: () {
-                      if (context.canPop()) {
-                        context.pop();
-                      } else {
-                        context.go(AppRoutes.home);
-                      }
-                    },
-                    icon: Icon(Symbols.chevron_left, color: palette.onSurface),
-                  ),
+                  if (canPop)
+                    IconButton(
+                      tooltip: context.tr('Back', 'Kembali'),
+                      onPressed: () => context.pop(),
+                      icon: Icon(Symbols.chevron_left, color: palette.onSurface),
+                    )
+                  else
+                    const SizedBox(width: 48),
                   Expanded(
                     child: Text(
                       context.tr('Weekly review', 'Tinjauan mingguan'),
@@ -276,7 +279,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                   AppSpacing.pageMargin,
                   AppSpacing.sm,
                   AppSpacing.pageMargin,
-                  AppSpacing.section,
+                  CreamBottomNav.scrollClearance,
                 ),
                 children: [
                   _Reveal(
@@ -291,6 +294,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                       totalCompleted: stats.totalCompleted,
                       weekStart: weekStart,
                       weekEnd: today,
+                      onShareRecap: () => _showRecapCardSheet(
+                        context,
+                        completion: completion,
+                        dueDone: dueDone,
+                        dueTotal: dueThisWeek.length,
+                        streak: stats.streak,
+                        focusMinutes: focusMinuteCount,
+                        topCategory: slices.isEmpty ? null : slices.first.name,
+                        energyLevel: todayEnergy,
+                        weekStart: weekStart,
+                        weekEnd: today,
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -341,7 +356,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                             ),
                           )
                         else
-                          _CategoryBreakdown(slices: slices),
+                          _CategoryBreakdown(
+                            slices: slices,
+                            animation: entrance,
+                          ),
                       ],
                     ),
                   ),
@@ -452,11 +470,25 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
                       focus: focus,
                       sessionCount: focusSessionCount,
                       minuteCount: focusMinuteCount,
+                      secondCount: focusSecondCount,
                       taskTotals: focusTaskTotals.take(3).toList(),
                       onToggle: () =>
                           ref.read(focusTimerProvider.notifier).toggle(),
                       onReset: () =>
                           ref.read(focusTimerProvider.notifier).reset(),
+                      onFinishEarly: () {
+                        ref.read(focusTimerProvider.notifier).completeNow();
+                        showCreamToast(
+                          context,
+                          message: context.tr(
+                            'Focus session saved!',
+                            'Sesi fokus tersimpan!',
+                          ),
+                        );
+                      },
+                      onSelectPreset: (int minutes, bool isBreak) => ref
+                          .read(focusTimerProvider.notifier)
+                          .setPreset(minutes, isBreak: isBreak),
                     ),
                   ),
                 ],
@@ -493,6 +525,193 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen>
     }
     return '#EFE8FF';
   }
+
+  Future<void> _showRecapCardSheet(
+    BuildContext context, {
+    required double completion,
+    required int dueDone,
+    required int dueTotal,
+    required int streak,
+    required int focusMinutes,
+    required String? topCategory,
+    required String energyLevel,
+    required DateTime weekStart,
+    required DateTime weekEnd,
+  }) async {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final int percent = (completion * 100).round();
+    final String summaryText = context.tr(
+      'CreamTask Weekly Recap (${formatShortDate(weekStart)} - ${formatShortDate(weekEnd)}): '
+          '$percent% done ($dueDone/$dueTotal tasks), $streak day streak, $focusMinutes focus min'
+          '${topCategory != null ? ', top focus: $topCategory' : ''}.',
+      'Rekap Mingguan CreamTask (${formatShortDate(weekStart)} - ${formatShortDate(weekEnd)}): '
+          '$percent% selesai ($dueDone/$dueTotal tugas), streak $streak hari, $focusMinutes mnt fokus'
+          '${topCategory != null ? ', teratas: $topCategory' : ''}.',
+    );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: palette.surfaceCard,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageMargin,
+              0,
+              AppSpacing.pageMargin,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceContainerLow,
+                    borderRadius: AppRadii.lgAll,
+                    border: Border.all(color: palette.outlineCard),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('Weekly recap card', 'Kartu rekap mingguan'),
+                        style: textTheme.titleMedium?.copyWith(
+                          color: palette.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${formatShortDate(weekStart)} – ${formatShortDate(weekEnd)}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: palette.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _RecapStat(
+                              label: context.tr('Completion', 'Tuntas'),
+                              value: '$percent%',
+                            ),
+                          ),
+                          Expanded(
+                            child: _RecapStat(
+                              label: context.tr('Streak', 'Beruntun'),
+                              value: context.tr('$streak d', '$streak hr'),
+                            ),
+                          ),
+                          Expanded(
+                            child: _RecapStat(
+                              label: context.tr('Focus', 'Fokus'),
+                              value: context.tr(
+                                '$focusMinutes min',
+                                '$focusMinutes mnt',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (topCategory != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          context.tr(
+                            'Top category: $topCategory',
+                            'Kategori teratas: $topCategory',
+                          ),
+                          style: textTheme.labelMedium?.copyWith(
+                            color: palette.onPrimarySoft,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      if (energyLevel.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          switch (energyLevel) {
+                            'low' => context.tr(
+                              'Today\'s energy: Low',
+                              'Energi hari ini: Pelan',
+                            ),
+                            'high' => context.tr(
+                              'Today\'s energy: High',
+                              'Energi hari ini: Prima',
+                            ),
+                            _ => context.tr(
+                              'Today\'s energy: Steady',
+                              'Energi hari ini: Stabil',
+                            ),
+                          },
+                          style: textTheme.labelSmall?.copyWith(
+                            color: palette.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    Clipboard.setData(ClipboardData(text: summaryText));
+                    if (context.mounted) {
+                      showCreamToast(
+                        context,
+                        message: context.tr(
+                          'Weekly summary copied',
+                          'Ringkasan mingguan disalin',
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Symbols.content_copy, size: 18),
+                  label: Text(
+                    context.tr('Copy summary', 'Salin ringkasan'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RecapStat extends StatelessWidget {
+  const _RecapStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: textTheme.titleLarge?.copyWith(
+            color: palette.onSurface,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          label,
+          style: textTheme.labelSmall?.copyWith(
+            color: palette.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _SummaryCard extends StatelessWidget {
@@ -504,6 +723,7 @@ class _SummaryCard extends StatelessWidget {
     required this.totalCompleted,
     required this.weekStart,
     required this.weekEnd,
+    required this.onShareRecap,
   });
 
   final double completion;
@@ -513,6 +733,7 @@ class _SummaryCard extends StatelessWidget {
   final int totalCompleted;
   final DateTime weekStart;
   final DateTime weekEnd;
+  final VoidCallback onShareRecap;
 
   @override
   Widget build(BuildContext context) {
@@ -605,6 +826,15 @@ class _SummaryCard extends StatelessWidget {
                   '$dueDone done this week',
                   '$dueDone selesai minggu ini',
                 ),
+              ),
+              ActionChip(
+                avatar: Icon(
+                  Symbols.share,
+                  size: 16,
+                  color: palette.onPrimarySoft,
+                ),
+                label: Text(context.tr('Recap card', 'Kartu rekap')),
+                onPressed: onShareRecap,
               ),
             ],
           ),
@@ -862,9 +1092,13 @@ class _CategorySlice {
 }
 
 class _CategoryBreakdown extends StatelessWidget {
-  const _CategoryBreakdown({required this.slices});
+  const _CategoryBreakdown({
+    required this.slices,
+    required this.animation,
+  });
 
   final List<_CategorySlice> slices;
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
@@ -884,45 +1118,66 @@ class _CategoryBreakdown extends StatelessWidget {
       ),
       child: Column(
         children: [
-          for (final _CategorySlice slice in slices) ...[
-            Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: slice.color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    slice.name,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: palette.onSurface,
+          for (int index = 0; index < slices.length; index++) ...[
+            Builder(
+              builder: (BuildContext context) {
+                final _CategorySlice slice = slices[index];
+                final double fraction = total == 0 ? 0 : slice.count / total;
+                final double start = (0.30 + index * 0.05).clamp(0.0, 0.85);
+                final double end = (start + 0.35).clamp(0.0, 1.0);
+                final Animation<double> progress = CurvedAnimation(
+                  parent: animation,
+                  curve: Interval(start, end, curve: Curves.easeOutCubic),
+                );
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: slice.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            slice.name,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: palette.onSurface,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${slice.count}',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: palette.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                Text(
-                  '${slice.count}',
-                  style: textTheme.labelMedium?.copyWith(
-                    color: palette.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                    const SizedBox(height: AppSpacing.xs),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      child: AnimatedBuilder(
+                        animation: progress,
+                        builder: (BuildContext context, _) {
+                          return LinearProgressIndicator(
+                            value: fraction * progress.value,
+                            minHeight: 6,
+                            backgroundColor: palette.outlineSubtle,
+                            color: slice.color,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: AppSpacing.xs),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : slice.count / total,
-                minHeight: 6,
-                backgroundColor: palette.outlineSubtle,
-                color: slice.color,
-              ),
-            ),
-            if (slice != slices.last) const SizedBox(height: AppSpacing.md),
+            if (index != slices.length - 1) const SizedBox(height: AppSpacing.md),
           ],
         ],
       ),
@@ -1006,27 +1261,34 @@ class _FocusCard extends StatelessWidget {
     required this.focus,
     required this.sessionCount,
     required this.minuteCount,
+    required this.secondCount,
     required this.taskTotals,
     required this.onToggle,
     required this.onReset,
+    required this.onFinishEarly,
+    required this.onSelectPreset,
   });
 
   final FocusTimerState focus;
   final int sessionCount;
   final int minuteCount;
+  final int secondCount;
   final List<_FocusTaskTotal> taskTotals;
   final VoidCallback onToggle;
   final VoidCallback onReset;
+  final VoidCallback onFinishEarly;
+  final void Function(int minutes, bool isBreak) onSelectPreset;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final String minuteLabel = secondCount > 0 && minuteCount == 0
+        ? '< 1'
+        : '$minuteCount';
+
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: palette.surfaceCard,
         borderRadius: AppRadii.lgAll,
@@ -1035,63 +1297,40 @@ class _FocusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('Pomodoro Focus', 'Fokus Pomodoro'),
-                      style: textTheme.labelMedium?.copyWith(
-                        color: palette.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      focus.formatted,
-                      style: AppTypography.headlineLgMobile.copyWith(
-                        color: palette.onSurface,
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (!focus.isDefault)
-                IconButton(
-                  tooltip: context.tr('Reset timer', 'Reset timer'),
-                  onPressed: onReset,
-                  icon: Icon(Symbols.refresh, color: palette.onSurfaceVariant),
-                ),
-              Material(
-                color: palette.primary,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onToggle,
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(
-                      focus.running ? Symbols.pause : Symbols.play_arrow,
-                      fill: 1,
-                      color: palette.onPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            context.tr('Pomodoro Focus', 'Fokus Pomodoro'),
+            textAlign: TextAlign.center,
+            style: textTheme.labelMedium?.copyWith(
+              color: palette.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FocusPresetStrip(focus: focus, onSelectPreset: onSelectPreset),
+          const SizedBox(height: AppSpacing.md),
+          Center(
+            child: InteractiveFocusDial(
+              focus: focus,
+              size: 184,
+              onToggle: onToggle,
+              onStop: onReset,
+              onFinishEarly: onFinishEarly,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ContextualHintBanner(
+            hintId: 'focus_dial',
+            message: context.tr(
+              'Tip: Tap a task from Today to start timer linked directly to it.',
+              'Tips: Ketuk tugas di Beranda lalu Fokus untuk menghitung waktu khusus tugas itu.',
+            ),
           ),
           if (sessionCount > 0) ...[
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               context.tr(
                 '$sessionCount session${sessionCount == 1 ? '' : 's'} · '
-                    '$minuteCount min this week',
-                '$sessionCount sesi · $minuteCount menit minggu ini',
+                    '$minuteLabel min this week',
+                '$sessionCount sesi · $minuteLabel menit minggu ini',
               ),
               style: textTheme.labelMedium?.copyWith(
                 color: palette.onSurfaceVariant,

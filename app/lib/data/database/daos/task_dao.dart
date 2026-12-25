@@ -163,4 +163,15 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
       categories,
     )..orderBy([(c) => OrderingTerm(expression: c.name)])).get();
   }
+
+  Future<void> insertCategory(CategoriesCompanion category) {
+    return into(categories).insert(category);
+  }
+
+  Future<void> deleteCategory(String id) async {
+    await (update(tasks)..where((t) => t.categoryId.equals(id))).write(
+      const TasksCompanion(categoryId: Value(null)),
+    );
+    await (delete(categories)..where((c) => c.id.equals(id))).go();
+  }
 }

@@ -29,9 +29,11 @@ Thumbs.db
 
 # Local skill copies (not for remote)
 .agents/
+.github/skills/
 
 # Reference / process folders kept locally only
 .md/
 .superpowers/
 # Design references kept locally only
 stitch_task_planner_mobile_ui/
+open-ui/

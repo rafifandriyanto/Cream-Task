@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -10,7 +11,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/cream_toast.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/sliding_segmented_control.dart';
 import '../../widgets/task_card.dart';
 
 /// Search and filter tasks without leaving the offline-first data model.
@@ -69,6 +72,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ..sort((Task a, Task b) => a.dueDate.compareTo(b.dueDate));
 
     return result;
+  }
+
+  Future<void> _toggleSearchTask(Task task) async {
+    final bool nextCompleted = !task.isCompleted;
+    await ref
+        .read(taskRepositoryProvider)
+        .setTaskCompleted(task.id, completed: nextCompleted);
+    if (!mounted) {
+      return;
+    }
+    showTaskCompletionToast(
+      context,
+      title: task.title,
+      completed: nextCompleted,
+      onUndo: () => ref
+          .read(taskRepositoryProvider)
+          .setTaskCompleted(task.id, completed: !nextCompleted),
+    );
   }
 
   Future<void> _pickDate({required bool from}) async {
@@ -134,6 +155,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               child: TextField(
                 controller: _queryController,
+                autofocus: true,
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
@@ -160,21 +182,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
-              child: Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final (String value, String label) in [
-                    ('all', context.tr('All', 'Semua')),
-                    ('active', context.tr('Active', 'Aktif')),
-                    ('done', context.tr('Done', 'Selesai')),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _status == value,
-                      onSelected: (_) => setState(() => _status = value),
-                    ),
+              child: SlidingSegmentedControl<String>(
+                expand: true,
+                value: _status,
+                segments: <SlidingSegment<String>>[
+                  SlidingSegment<String>(
+                    value: 'all',
+                    label: context.tr('All', 'Semua'),
+                  ),
+                  SlidingSegment<String>(
+                    value: 'active',
+                    label: context.tr('Active', 'Aktif'),
+                  ),
+                  SlidingSegment<String>(
+                    value: 'done',
+                    label: context.tr('Done', 'Selesai'),
+                  ),
                 ],
+                onChanged: (String value) => setState(() => _status = value),
               ),
             ),
             Padding(
@@ -189,6 +214,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   Expanded(
                     child: DropdownButtonFormField<String?>(
                       initialValue: _categoryId,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: context.tr('Category', 'Kategori'),
                         isDense: true,
@@ -198,12 +224,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           value: null,
                           child: Text(
                             context.tr('All categories', 'Semua kategori'),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         for (final Category category in categories)
                           DropdownMenuItem<String?>(
                             value: category.id,
-                            child: Text(category.name),
+                            child: Text(
+                              category.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                       ],
                       onChanged: (String? value) =>
@@ -307,17 +337,42 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         final Task task = results[index];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: TaskCard(
-                            task: task,
-                            category: categoryById[task.categoryId],
-                            onTap: () =>
-                                context.push(AppRoutes.task(task.id)),
-                            onToggleComplete: () => ref
-                                .read(taskRepositoryProvider)
-                                .setTaskCompleted(
-                                  task.id,
-                                  completed: !task.isCompleted,
-                                ),
+                          child: Dismissible(
+                            key: ValueKey<String>('search-${task.id}'),
+                            direction: DismissDirection.startToEnd,
+                            dismissThresholds: const <DismissDirection, double>{
+                              DismissDirection.startToEnd: 0.35,
+                            },
+                            confirmDismiss: (_) async {
+                              HapticFeedback.mediumImpact();
+                              await _toggleSearchTask(task);
+                              return false;
+                            },
+                            background: Container(
+                              alignment: Alignment.centerLeft,
+                              padding: const EdgeInsets.only(left: AppSpacing.lg),
+                              decoration: BoxDecoration(
+                                color: palette.successSoft,
+                                borderRadius: AppRadii.lgAll,
+                                border: Border.all(color: palette.success),
+                              ),
+                              child: Icon(
+                                task.isCompleted
+                                    ? Symbols.undo
+                                    : Symbols.check_circle,
+                                color: palette.onSuccessSoft,
+                              ),
+                            ),
+                            child: TaskCard(
+                              task: task,
+                              category: categoryById[task.categoryId],
+                              heroTag: 'task-hero-search-${task.id}',
+                              onTap: () => context.push(
+                                AppRoutes.task(task.id),
+                                extra: 'task-hero-search-${task.id}',
+                              ),
+                              onToggleComplete: () => _toggleSearchTask(task),
+                            ),
                           ),
                         );
                       },

@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,8 @@ import 'presentation/providers/focus_timer_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Smooth pointer resampling for 90Hz/120Hz displays without extra frame work.
+  GestureBinding.instance.resamplingEnabled = true;
   // Firebase init and settings read are independent; run them in parallel to
   // avoid serialising two awaits before the first frame.
   final Future<AppSettings> initialSettingsFuture =
@@ -33,7 +36,10 @@ Future<void> main() async {
   final AppSettings initialSettings = await initialSettingsFuture;
 
   final ProviderContainer container = ProviderContainer(
-    overrides: [initialAppSettingsProvider.overrideWithValue(initialSettings)],
+    overrides: [
+      initialAppSettingsProvider.overrideWithValue(initialSettings),
+      autoDiscoveryEnabledProvider.overrideWithValue(true),
+    ],
   );
   final NotificationService notifications = container.read(
     notificationServiceProvider,
@@ -168,7 +174,6 @@ class CreamTaskApp extends ConsumerStatefulWidget {
 
 class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     with WidgetsBindingObserver {
-  Timer? _refreshTimer;
   ProviderSubscription<AsyncValue<List<Task>>>? _tasksSubscription;
   ProviderSubscription<AsyncValue<List<FocusSession>>>? _focusSubscription;
   ProviderSubscription<FocusTimerState>? _focusTimerSubscription;
@@ -225,7 +230,6 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
     _tasksSubscription?.close();
     _focusSubscription?.close();
     _focusTimerSubscription?.close();
-    _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -274,19 +278,11 @@ class _CreamTaskAppState extends ConsumerState<CreamTaskApp>
   }
 
   /// Notification actions (Mark done / Snooze) run in a background isolate.
-  /// Drift streams in the UI isolate do not see those writes, so re-query when
-  /// the app comes back to the foreground. The short delay covers the case
-  /// where the app is reopened while the background action is still committing.
+  /// Drift streams in the UI isolate do not see those writes, so re-query once
+  /// on resume instead of scheduling duplicate full-provider rebuilds.
   void _refreshDatabaseViews() {
-    _invalidateDataProviders();
-    _refreshTimer?.cancel();
-    _refreshTimer = Timer(const Duration(seconds: 2), _invalidateDataProviders);
-  }
-
-  void _invalidateDataProviders() {
     ref.invalidate(tasksForSelectedDayProvider);
     ref.invalidate(allTasksProvider);
-    ref.invalidate(categoriesProvider);
     ref.invalidate(statsProvider);
     ref.invalidate(todayStatProvider);
   }

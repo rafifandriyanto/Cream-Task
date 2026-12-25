@@ -27,7 +27,9 @@ void main() {
     );
     await tester.pump();
 
-    final Size sheetWidth = tester.getSize(find.byType(SingleChildScrollView));
+    final Size sheetWidth = tester.getSize(
+      find.byType(SingleChildScrollView).first,
+    );
 
     for (final String label in <String>['Low', 'Medium', 'High', 'Daily']) {
       await tester.ensureVisible(find.text(label));

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:app/core/theme/app_theme.dart';
@@ -25,15 +26,14 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: CreamBottomNav(
             activeIndex: 0,
-            onHomeTap: () {},
+            onTabSelected: (_) {},
             onAddTap: () {},
-            onSettingsTap: () {},
           ),
         ),
       ),
     );
 
-    for (final String label in <String>['Home', 'Settings']) {
+    for (final String label in <String>['Today', 'Calendar', 'Habits', 'Review']) {
       final Size size = tester.getSize(
         find.ancestor(
           of: find.text(label),
@@ -54,11 +54,12 @@ void main() {
 
     final Size add = tester.getSize(
       find.ancestor(
-        of: find.text('New task'),
+        of: find.byIcon(Symbols.add),
         matching: find.byType(InkWell),
       ),
     );
-    expect(add.height, greaterThanOrEqualTo(minTarget), reason: 'New task');
+    expect(add.width, greaterThanOrEqualTo(minTarget), reason: 'Add width');
+    expect(add.height, greaterThanOrEqualTo(minTarget), reason: 'Add height');
   });
 
   testWidgets('date strip cells meet 48dp', (WidgetTester tester) async {
@@ -74,5 +75,64 @@ void main() {
     final Size cell = tester.getSize(find.byType(AnimatedContainer).first);
     expect(cell.width, greaterThanOrEqualTo(minTarget));
     expect(cell.height, greaterThanOrEqualTo(minTarget));
+  });
+
+  testWidgets('bottom nav centers and enlarges the New task button', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          bottomNavigationBar: CreamBottomNav(
+            activeIndex: 0,
+            onTabSelected: (_) {},
+            onAddTap: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Rect addRect = tester.getRect(find.bySemanticsLabel('New task'));
+    expect(addRect.center.dx, closeTo(390 / 2, 0.5));
+    expect(addRect.width, greaterThanOrEqualTo(76));
+    expect(addRect.height, greaterThanOrEqualTo(76));
+
+    final Rect barRect = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(CreamBottomNav),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect(addRect.top, lessThan(barRect.top));
+    expect(addRect.bottom, lessThanOrEqualTo(barRect.bottom));
+
+    for (final String label in <String>[
+      'Today',
+      'Calendar',
+      'Habits',
+      'Review',
+    ]) {
+      final Size tabSize = tester.getSize(
+        find.ancestor(of: find.text(label), matching: find.byType(InkWell)),
+      );
+      expect(
+        addRect.width,
+        greaterThan(tabSize.width),
+        reason: 'New task should be wider than $label',
+      );
+      expect(
+        addRect.height,
+        greaterThan(tabSize.height),
+        reason: 'New task should be taller than $label',
+      );
+    }
   });
 }

@@ -88,6 +88,44 @@ class UserAvatar extends StatelessWidget {
   }
 }
 
+/// Circular avatar frame that paints its ring above the child. Drawing the
+/// border as a foreground decoration keeps it visible over photos and solid
+/// fallback fills, which would otherwise cover the left/top edge.
+class UserAvatarFrame extends StatelessWidget {
+  const UserAvatarFrame({
+    super.key,
+    required this.diameter,
+    required this.borderWidth,
+    required this.borderColor,
+    required this.child,
+    this.backgroundColor,
+  });
+
+  final double diameter;
+  final double borderWidth;
+  final Color borderColor;
+  final Widget child;
+  final Color? backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: diameter,
+      height: diameter,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: backgroundColor,
+      ),
+      foregroundDecoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: borderColor, width: borderWidth),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Shared sign-out confirmation dialog used by Profile and Settings.
 Future<void> showLogoutConfirmDialog(
   BuildContext context,

@@ -36,81 +36,95 @@ class DateStrip extends StatelessWidget {
       context,
     ).scale(1).clamp(1, 1.8);
 
-    return SizedBox(
-      height: 96 * fontScale,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: days.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (BuildContext context, int index) {
-          final DateTime day = days[index];
-          final bool isSelected = isSameDay(day, selected);
-          final bool isToday = isSameDay(day, today);
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return RepaintBoundary(
+      child: SizedBox(
+        height: 96 * fontScale + 10,
+        child: ListView.separated(
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+          scrollDirection: Axis.horizontal,
+          itemCount: days.length,
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+          itemBuilder: (BuildContext context, int index) {
+            final DateTime day = days[index];
+            final bool isSelected = isSameDay(day, selected);
+            final bool isToday = isSameDay(day, today);
 
-          return Semantics(
-            button: true,
-            selected: isSelected,
-            label:
-                '${weekdayShort(day.weekday)} ${day.day} ${monthShort(day.month)}',
-            child: TapRipple(
-              onTap: () => onSelect(day),
-              borderRadius: AppRadii.lgAll,
-              child: AnimatedContainer(
-                duration: AppDurations.resolve(context, AppDurations.stateChange),
-                curve: AppDurations.stateCurve,
-                width: 56 * fontScale,
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? palette.primary
-                      : palette.surfaceCard,
+            return Semantics(
+              button: true,
+              selected: isSelected,
+              label:
+                  '${weekdayShort(day.weekday)} ${day.day} ${monthShort(day.month)}',
+              child: AnimatedScale(
+                scale: !reduceMotion && isSelected ? 1.03 : 1.0,
+                duration: AppDurations.resolve(
+                  context,
+                  AppDurations.stateChange,
+                ),
+                curve: Curves.easeOutCubic,
+                child: TapRipple(
+                  onTap: () => onSelect(day),
                   borderRadius: AppRadii.lgAll,
-                  border: Border.all(
-                    color: isSelected
-                        ? palette.primary
-                        : (isToday
-                              ? palette.outlineCard
-                              : palette.outlineSubtle),
-                    width: isToday && !isSelected ? 1.5 : 1,
+                  child: AnimatedContainer(
+                    duration: AppDurations.resolve(
+                      context,
+                      AppDurations.stateChange,
+                    ),
+                    curve: AppDurations.stateCurve,
+                    width: 56 * fontScale,
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: isSelected ? palette.primary : palette.surfaceCard,
+                      borderRadius: AppRadii.lgAll,
+                      border: Border.all(
+                        color: isSelected
+                            ? palette.primary
+                            : (isToday
+                                  ? palette.outlineCard
+                                  : palette.outlineSubtle),
+                        width: isToday && !isSelected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          weekdayShort(day.weekday),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: isSelected
+                                ? palette.onPrimary
+                                : palette.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          '${day.day}',
+                          style: textTheme.titleLarge?.copyWith(
+                            color: isSelected
+                                ? palette.onPrimary
+                                : palette.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          monthShort(day.month),
+                          style: textTheme.labelSmall?.copyWith(
+                            fontSize: 11,
+                            color: isSelected
+                                ? palette.onPrimary
+                                : palette.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      weekdayShort(day.weekday),
-                      style: textTheme.labelSmall?.copyWith(
-                        color: isSelected
-                            ? palette.onPrimary
-                            : palette.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '${day.day}',
-                      style: textTheme.titleLarge?.copyWith(
-                        color: isSelected
-                            ? palette.onPrimary
-                            : palette.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      monthShort(day.month),
-                      style: textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: isSelected
-                            ? palette.onPrimary
-                            : palette.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

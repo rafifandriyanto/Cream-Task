@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -11,7 +12,12 @@ import '../../../core/utils/calendar_grid.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/cream_bottom_nav.dart';
+import '../../widgets/cream_toast.dart';
+import '../../widgets/sliding_segmented_control.dart';
 import '../../widgets/task_card.dart';
+
+enum _CalendarScale { month, week }
 
 /// Month calendar with a day timeline, built from the already-loaded task
 /// stream so it stays offline-first and adds no queries.
@@ -25,6 +31,8 @@ class CalendarScreen extends ConsumerStatefulWidget {
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _visibleMonth;
   late DateTime _selectedDay;
+  _CalendarScale _scale = _CalendarScale.month;
+  int _slideDirection = 1;
 
   @override
   void initState() {
@@ -34,21 +42,57 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _selectDay(DateTime day) {
-    setState(() => _selectedDay = startOfDay(day));
-    ref.read(selectedDateProvider.notifier).select(day);
+    final DateTime normalized = startOfDay(day);
+    setState(() {
+      _selectedDay = normalized;
+      _visibleMonth = monthStart(normalized);
+    });
+    ref.read(selectedDateProvider.notifier).select(normalized);
   }
 
   void _shiftMonth(int delta) {
-    setState(() => _visibleMonth = addMonths(_visibleMonth, delta));
+    setState(() {
+      _slideDirection = delta >= 0 ? 1 : -1;
+      _visibleMonth = addMonths(_visibleMonth, delta);
+    });
+  }
+
+  void _shiftWeek(int delta) {
+    final DateTime next = addDays(_selectedDay, delta * 7);
+    setState(() {
+      _slideDirection = delta >= 0 ? 1 : -1;
+      _selectedDay = next;
+      _visibleMonth = monthStart(next);
+    });
+    ref.read(selectedDateProvider.notifier).select(next);
   }
 
   void _goToToday() {
     final DateTime today = startOfDay(DateTime.now());
     setState(() {
+      _slideDirection = today.isBefore(_selectedDay) ? -1 : 1;
       _selectedDay = today;
       _visibleMonth = monthStart(today);
     });
     ref.read(selectedDateProvider.notifier).select(today);
+  }
+
+  Future<void> _toggleDayTask(Task task) async {
+    final bool nextCompleted = !task.isCompleted;
+    await ref
+        .read(taskRepositoryProvider)
+        .setTaskCompleted(task.id, completed: nextCompleted);
+    if (!mounted) {
+      return;
+    }
+    showTaskCompletionToast(
+      context,
+      title: task.title,
+      completed: nextCompleted,
+      onUndo: () => ref
+          .read(taskRepositoryProvider)
+          .setTaskCompleted(task.id, completed: !nextCompleted),
+    );
   }
 
   @override
@@ -79,30 +123,40 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
     final int dayDone = dayTasks.where((Task task) => task.isCompleted).length;
     final bool showingToday = isSameDay(_selectedDay, startOfDay(DateTime.now()));
+    final DateTime weekStartDay = addDays(
+      _selectedDay,
+      -(_selectedDay.weekday - 1),
+    );
+    final ValueKey<String> gridKey = ValueKey<String>(
+      _scale == _CalendarScale.month
+          ? 'm-${_visibleMonth.year}-${_visibleMonth.month}'
+          : 'w-${weekStartDay.year}-${weekStartDay.month}-${weekStartDay.day}',
+    );
 
+    final bool canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
     return Scaffold(
       backgroundColor: palette.surface,
+      extendBody: true,
+      bottomNavigationBar: const CreamBottomNav(activeIndex: 1),
       appBar: AppBar(
         title: Text(context.tr('Calendar', 'Kalender')),
-        leading: IconButton(
-          tooltip: context.tr('Back', 'Kembali'),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.home);
-            }
-          },
-          icon: Icon(Symbols.arrow_back, color: palette.onSurface),
-        ),
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? IconButton(
+                tooltip: context.tr('Back', 'Kembali'),
+                onPressed: () => context.pop(),
+                icon: Icon(Symbols.arrow_back, color: palette.onSurface),
+              )
+            : null,
       ),
       body: SafeArea(
+        bottom: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.pageMargin,
             0,
             AppSpacing.pageMargin,
-            AppSpacing.section,
+            CreamBottomNav.scrollClearance,
           ),
           children: [
             Row(
@@ -124,12 +178,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     ),
                   ),
                 IconButton(
-                  tooltip: context.tr('Previous month', 'Bulan sebelumnya'),
+                  tooltip: _scale == _CalendarScale.month
+                      ? context.tr('Previous month', 'Bulan sebelumnya')
+                      : context.tr('Previous week', 'Minggu sebelumnya'),
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
                   ),
-                  onPressed: () => _shiftMonth(-1),
+                  onPressed: () => _scale == _CalendarScale.month
+                      ? _shiftMonth(-1)
+                      : _shiftWeek(-1),
                   icon: Icon(
                     Symbols.chevron_left,
                     size: 20,
@@ -137,12 +195,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: context.tr('Next month', 'Bulan berikutnya'),
+                  tooltip: _scale == _CalendarScale.month
+                      ? context.tr('Next month', 'Bulan berikutnya')
+                      : context.tr('Next week', 'Minggu berikutnya'),
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
                   ),
-                  onPressed: () => _shiftMonth(1),
+                  onPressed: () => _scale == _CalendarScale.month
+                      ? _shiftMonth(1)
+                      : _shiftWeek(1),
                   icon: Icon(
                     Symbols.chevron_right,
                     size: 20,
@@ -150,6 +212,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _ScaleToggle(
+                scale: _scale,
+                onChanged: (_CalendarScale next) {
+                  if (next == _scale) {
+                    return;
+                  }
+                  setState(() => _scale = next);
+                },
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Row(
@@ -171,11 +246,73 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
-            _MonthGrid(
-              month: _visibleMonth,
-              selectedDay: _selectedDay,
-              tasksByDay: tasksByDay,
-              onSelectDay: _selectDay,
+            GestureDetector(
+              onHorizontalDragEnd: (DragEndDetails details) {
+                final double velocity = details.primaryVelocity ?? 0;
+                if (velocity.abs() < 160) {
+                  return;
+                }
+                final int delta = velocity < 0 ? 1 : -1;
+                if (_scale == _CalendarScale.month) {
+                  _shiftMonth(delta);
+                } else {
+                  _shiftWeek(delta);
+                }
+              },
+              child: AnimatedSize(
+                duration: AppDurations.resolve(
+                  context,
+                  AppDurations.progressFill,
+                ),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: AnimatedSwitcher(
+                  duration: AppDurations.resolve(
+                    context,
+                    const Duration(milliseconds: 220),
+                  ),
+                  transitionBuilder: (
+                    Widget child,
+                    Animation<double> animation,
+                  ) {
+                    if (MediaQuery.disableAnimationsOf(context)) {
+                      return child;
+                    }
+                    final Offset begin = Offset(0.06 * _slideDirection, 0);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: begin,
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          ),
+                        ),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: KeyedSubtree(
+                    key: gridKey,
+                    child: _scale == _CalendarScale.month
+                        ? _MonthGrid(
+                            month: _visibleMonth,
+                            selectedDay: _selectedDay,
+                            tasksByDay: tasksByDay,
+                            onSelectDay: _selectDay,
+                          )
+                        : _WeekRowGrid(
+                            weekStart: weekStartDay,
+                            selectedDay: _selectedDay,
+                            tasksByDay: tasksByDay,
+                            onSelectDay: _selectDay,
+                          ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.section),
             Row(
@@ -226,16 +363,42 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
-                        child: TaskCard(
-                          task: task,
-                          category: categoryById[task.categoryId],
-                          onTap: () => context.push(AppRoutes.task(task.id)),
-                          onToggleComplete: () => ref
-                              .read(taskRepositoryProvider)
-                              .setTaskCompleted(
-                                task.id,
-                                completed: !task.isCompleted,
-                              ),
+                        child: Dismissible(
+                          key: ValueKey<String>('cal-${task.id}'),
+                          direction: DismissDirection.startToEnd,
+                          dismissThresholds: const <DismissDirection, double>{
+                            DismissDirection.startToEnd: 0.35,
+                          },
+                          confirmDismiss: (_) async {
+                            HapticFeedback.mediumImpact();
+                            await _toggleDayTask(task);
+                            return false;
+                          },
+                          background: Container(
+                            alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.only(left: AppSpacing.lg),
+                            decoration: BoxDecoration(
+                              color: palette.successSoft,
+                              borderRadius: AppRadii.lgAll,
+                              border: Border.all(color: palette.success),
+                            ),
+                            child: Icon(
+                              task.isCompleted
+                                  ? Symbols.undo
+                                  : Symbols.check_circle,
+                              color: palette.onSuccessSoft,
+                            ),
+                          ),
+                          child: TaskCard(
+                            task: task,
+                            category: categoryById[task.categoryId],
+                            heroTag: 'task-hero-cal-${task.id}',
+                            onTap: () => context.push(
+                              AppRoutes.task(task.id),
+                              extra: 'task-hero-cal-${task.id}',
+                            ),
+                            onToggleComplete: () => _toggleDayTask(task),
+                          ),
                         ),
                       ),
                     ],
@@ -244,6 +407,69 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ScaleToggle extends StatelessWidget {
+  const _ScaleToggle({required this.scale, required this.onChanged});
+
+  final _CalendarScale scale;
+  final ValueChanged<_CalendarScale> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SlidingSegmentedControl<_CalendarScale>(
+      expand: false,
+      minSegmentWidth: 74,
+      value: scale,
+      segments: <SlidingSegment<_CalendarScale>>[
+        SlidingSegment<_CalendarScale>(
+          value: _CalendarScale.month,
+          label: context.tr('Month', 'Bulan'),
+        ),
+        SlidingSegment<_CalendarScale>(
+          value: _CalendarScale.week,
+          label: context.tr('Week', 'Minggu'),
+        ),
+      ],
+      onChanged: onChanged,
+    );
+  }
+}
+
+class _WeekRowGrid extends StatelessWidget {
+  const _WeekRowGrid({
+    required this.weekStart,
+    required this.selectedDay,
+    required this.tasksByDay,
+    required this.onSelectDay,
+  });
+
+  final DateTime weekStart;
+  final DateTime selectedDay;
+  final Map<DateTime, List<Task>> tasksByDay;
+  final ValueChanged<DateTime> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (int offset = 0; offset < 7; offset++)
+          Expanded(
+            child: Builder(
+              builder: (BuildContext context) {
+                final DateTime day = addDays(weekStart, offset);
+                return _DayCell(
+                  day: day,
+                  selected: isSameDay(day, selectedDay),
+                  tasks: tasksByDay[startOfDay(day)] ?? const <Task>[],
+                  onSelectDay: onSelectDay,
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 }

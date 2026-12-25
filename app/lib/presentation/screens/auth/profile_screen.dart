@@ -140,15 +140,11 @@ class _ProfileHeader extends StatelessWidget {
         Stack(
           alignment: Alignment.bottomRight,
           children: [
-            Container(
-              width: 112,
-              height: 112,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: palette.primarySoft,
-                border: Border.all(color: palette.primary, width: 3),
-              ),
+            UserAvatarFrame(
+              diameter: 112,
+              borderWidth: 3,
+              borderColor: palette.primary,
+              backgroundColor: palette.primarySoft,
               child: UserAvatar(
                 photoUrl: user.photoURL,
                 displayName: user.displayName,

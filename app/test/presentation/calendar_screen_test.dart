@@ -121,7 +121,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Calendar'), findsOneWidget);
+    expect(find.text('Calendar'), findsNWidgets(2));
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('Mon'), findsOneWidget);
     expect(find.text('Sun'), findsOneWidget);

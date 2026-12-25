@@ -73,7 +73,7 @@ Widget _app(TaskRepository repository, GoRouter router) {
   );
 }
 
-GoRouter _router() {
+GoRouter _router({DateTime? initialDueDate}) {
   return GoRouter(
     initialLocation: '/',
     routes: <RouteBase>[
@@ -81,7 +81,10 @@ GoRouter _router() {
         path: '/',
         builder: (_, _) => const Scaffold(body: SizedBox.shrink()),
       ),
-      GoRoute(path: '/add', builder: (_, _) => const AddTaskScreen()),
+      GoRoute(
+        path: '/add',
+        builder: (_, _) => AddTaskScreen(initialDueDate: initialDueDate),
+      ),
     ],
   );
 }
@@ -92,7 +95,9 @@ void main() {
   ) async {
     final _CaptureRepository repository = _CaptureRepository(_database());
     addTearDown(repository.close);
-    final GoRouter router = _router();
+    // Pinned to a Tuesday so the "Custom days" first-selected weekday (the due
+    // date's weekday) is deterministic instead of following the wall clock.
+    final GoRouter router = _router(initialDueDate: DateTime(2026, 12, 8, 9));
     tester.view.physicalSize = const Size(500, 5000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

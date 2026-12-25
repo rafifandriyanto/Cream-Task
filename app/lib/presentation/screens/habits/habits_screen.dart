@@ -1,16 +1,47 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/app_language.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../../domain/entities/habit_streak.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/cream_bottom_nav.dart';
+import '../../widgets/cream_toast.dart';
+
+/// Opens the quick habit-creation dialog from Habits or the Split-Dock `+`
+/// long-press action.
+Future<void> showCreateHabitDialog(
+  BuildContext context, [
+  WidgetRef? ref,
+]) async {
+  final String? name = await showDialog<String>(
+    context: context,
+    builder: (BuildContext dialogContext) => const _AddHabitDialog(),
+  );
+  if (name == null || name.trim().isEmpty || !context.mounted) {
+    return;
+  }
+  final repo = ref != null
+      ? ref.read(habitRepositoryProvider)
+      : ProviderScope.containerOf(context, listen: false)
+            .read(habitRepositoryProvider);
+  await repo.createHabit(name);
+  if (context.mounted) {
+    showCreamToast(
+      context,
+      message: context.tr(
+        'Added habit "${name.trim()}"',
+        'Kebiasaan "${name.trim()}" ditambahkan',
+      ),
+    );
+  }
+}
 
 /// Daily habit checklist with a rolling week and per-habit streaks.
 class HabitsScreen extends ConsumerWidget {
@@ -18,16 +49,8 @@ class HabitsScreen extends ConsumerWidget {
 
   static const int visibleDays = 7;
 
-  Future<void> _addHabit(BuildContext context, WidgetRef ref) async {
-    final String? name = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => const _AddHabitDialog(),
-    );
-    if (name == null || name.trim().isEmpty) {
-      return;
-    }
-    await ref.read(habitRepositoryProvider).createHabit(name);
-  }
+  Future<void> _addHabit(BuildContext context, WidgetRef ref) =>
+      showCreateHabitDialog(context, ref);
 
   Future<void> _deleteHabit(
     BuildContext context,
@@ -86,22 +109,25 @@ class HabitsScreen extends ConsumerWidget {
       for (int offset = visibleDays - 1; offset >= 0; offset--)
         addDays(today, -offset),
     ];
+    final int todayDoneCount = habits
+        .where((Habit habit) => (doneByHabit[habit.id] ?? <DateTime>{}).contains(today))
+        .length;
 
+    final bool canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
     return Scaffold(
       backgroundColor: palette.surface,
+      extendBody: true,
+      bottomNavigationBar: const CreamBottomNav(activeIndex: 2),
       appBar: AppBar(
         title: Text(context.tr('Habits', 'Kebiasaan')),
-        leading: IconButton(
-          tooltip: context.tr('Back', 'Kembali'),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.home);
-            }
-          },
-          icon: Icon(Symbols.arrow_back, color: palette.onSurface),
-        ),
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? IconButton(
+                tooltip: context.tr('Back', 'Kembali'),
+                onPressed: () => context.pop(),
+                icon: Icon(Symbols.arrow_back, color: palette.onSurface),
+              )
+            : null,
         actions: [
           IconButton(
             tooltip: context.tr('Add habit', 'Tambah kebiasaan'),
@@ -111,6 +137,7 @@ class HabitsScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
+        bottom: false,
         child: habitsAsync.isLoading && habits.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : habits.isEmpty
@@ -120,9 +147,14 @@ class HabitsScreen extends ConsumerWidget {
                   AppSpacing.pageMargin,
                   0,
                   AppSpacing.pageMargin,
-                  AppSpacing.section,
+                  CreamBottomNav.scrollClearance,
                 ),
                 children: [
+                  _TodayHabitProgressCard(
+                    doneCount: todayDoneCount,
+                    totalCount: habits.length,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     context.tr(
                       'Tap a day to check it off. Streaks count back from today.',
@@ -140,13 +172,33 @@ class HabitsScreen extends ConsumerWidget {
                         habit: habit,
                         days: days,
                         doneDays: doneByHabit[habit.id] ?? <DateTime>{},
-                        onToggleDay: (DateTime day, bool done) => ref
-                            .read(habitRepositoryProvider)
-                            .setDone(
-                              habitId: habit.id,
-                              day: day,
-                              done: done,
-                            ),
+                        onToggleDay: (DateTime day, bool done) async {
+                          HapticFeedback.selectionClick();
+                          await ref.read(habitRepositoryProvider).setDone(
+                            habitId: habit.id,
+                            day: day,
+                            done: done,
+                          );
+                          if (!context.mounted) {
+                            return;
+                          }
+                          final bool toggledToday = isSameDay(day, today);
+                          final bool alreadyDoneToday =
+                              (doneByHabit[habit.id] ?? <DateTime>{})
+                                  .contains(today);
+                          if (done &&
+                              toggledToday &&
+                              !alreadyDoneToday &&
+                              todayDoneCount + 1 == habits.length) {
+                            showCreamToast(
+                              context,
+                              message: context.tr(
+                                'All habits checked today!',
+                                'Semua kebiasaan hari ini tuntas!',
+                              ),
+                            );
+                          }
+                        },
                         onDelete: () => _deleteHabit(context, ref, habit),
                       ),
                     ),
@@ -274,6 +326,125 @@ class _HabitCard extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: weekDone / days.length,
+                end: weekDone / days.length,
+              ),
+              duration: AppDurations.resolve(
+                context,
+                AppDurations.progressFill,
+              ),
+              curve: AppDurations.progressCurve,
+              builder: (BuildContext context, double value, _) {
+                return LinearProgressIndicator(
+                  value: value,
+                  minHeight: 4,
+                  backgroundColor: palette.trackNeutral,
+                  color: weekDone == days.length
+                      ? palette.success
+                      : palette.primary,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayHabitProgressCard extends StatelessWidget {
+  const _TodayHabitProgressCard({
+    required this.doneCount,
+    required this.totalCount,
+  });
+
+  final int doneCount;
+  final int totalCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final double ratio = totalCount == 0
+        ? 0.0
+        : (doneCount / totalCount).clamp(0.0, 1.0);
+    final bool allDone = totalCount > 0 && doneCount == totalCount;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: allDone ? palette.successSoft : palette.surfaceCard,
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(
+          color: allDone ? palette.success : palette.outlineCard,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Symbols.eco,
+                size: 20,
+                color: allDone ? palette.onSuccessSoft : palette.onPrimarySoft,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  allDone
+                      ? context.tr(
+                          'All habits checked today',
+                          'Semua kebiasaan hari ini tuntas',
+                        )
+                      : context.tr(
+                          'Today: $doneCount of $totalCount habits done',
+                          'Hari ini: $doneCount dari $totalCount kebiasaan',
+                        ),
+                  style: textTheme.titleSmall?.copyWith(
+                    color: allDone ? palette.onSuccessSoft : palette.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                '${(ratio * 100).round()}%',
+                style: textTheme.labelMedium?.copyWith(
+                  color: allDone
+                      ? palette.onSuccessSoft
+                      : palette.onPrimarySoft,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: ratio, end: ratio),
+              duration: AppDurations.resolve(
+                context,
+                AppDurations.progressFill,
+              ),
+              curve: AppDurations.progressCurve,
+              builder: (BuildContext context, double value, _) {
+                return LinearProgressIndicator(
+                  value: value,
+                  minHeight: 7,
+                  backgroundColor: palette.trackNeutral,
+                  color: allDone ? palette.success : palette.primary,
+                );
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -340,20 +511,28 @@ class _DayToggle extends StatelessWidget {
                       width: isToday && !done ? 1.5 : 1,
                     ),
                   ),
-                  child: done
-                      ? Icon(
-                          Symbols.check,
-                          size: 18,
-                          color: palette.onSuccess,
-                        )
-                      : Text(
-                          '${day.day}',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: isToday
-                                ? palette.onPrimarySoft
-                                : palette.onSurfaceVariant,
+                  child: AnimatedScale(
+                    scale: done ? 1.0 : 0.94,
+                    duration: AppDurations.resolve(
+                      context,
+                      AppDurations.stateChange,
+                    ),
+                    curve: Curves.easeOutBack,
+                    child: done
+                        ? Icon(
+                            Symbols.check,
+                            size: 18,
+                            color: palette.onSuccess,
+                          )
+                        : Text(
+                            '${day.day}',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: isToday
+                                  ? palette.onPrimarySoft
+                                  : palette.onSurfaceVariant,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ],
             ),

@@ -17,13 +17,21 @@ class AppSettings {
     this.localDisplayName = '',
     this.localProfileImagePath = '',
     this.customNotificationSoundPath = '',
+    this.dailyEnergy = '',
+    this.dailyEnergyDate = '',
+    this.hasCompletedTour = false,
+    this.seenWhatsNewVersion = '',
+    this.dismissedHints = '',
+    this.discoveredHotspots = '',
   });
 
+  static const String currentWhatsNewVersion = '1.1.0';
   static const String defaultSound = 'Default Chime';
   static const String silentSound = 'Silent';
   static const String customSound = 'Custom Sound';
   static const int defaultSnoozeMinutes = 10;
   static const List<int> notificationDurationOptions = <int>[0, 5, 10, 30, 60, 120];
+  static const List<String> energyLevels = <String>['low', 'steady', 'high'];
 
   static const List<String> soundOptions = <String>[
     defaultSound,
@@ -43,10 +51,48 @@ class AppSettings {
   final String localDisplayName;
   final String localProfileImagePath;
   final String customNotificationSoundPath;
+  final String dailyEnergy;
+  final String dailyEnergyDate;
+  final bool hasCompletedTour;
+  final String seenWhatsNewVersion;
+  final String dismissedHints;
+  final String discoveredHotspots;
 
   bool get soundEnabled => notificationSound != silentSound;
 
   bool get hasGeminiApiKey => geminiApiKey.trim().isNotEmpty;
+
+  bool isHintDismissed(String id) => _tokenSet(dismissedHints).contains(id);
+
+  bool isHotspotSeen(String id) => _tokenSet(discoveredHotspots).contains(id);
+
+  static String addToken(String csv, String token) {
+    final Set<String> tokens = _tokenSet(csv)..add(token.trim());
+    tokens.remove('');
+    final List<String> sorted = tokens.toList()..sort();
+    return sorted.join(',');
+  }
+
+  static Set<String> _tokenSet(String csv) {
+    if (csv.trim().isEmpty) {
+      return <String>{};
+    }
+    return csv
+        .split(',')
+        .map((String e) => e.trim())
+        .where((String e) => e.isNotEmpty)
+        .toSet();
+  }
+
+  String energyForDate(DateTime day) {
+    final String key = energyDateKey(day);
+    return dailyEnergyDate == key && energyLevels.contains(dailyEnergy)
+        ? dailyEnergy
+        : '';
+  }
+
+  static String energyDateKey(DateTime day) =>
+      '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
   AppSettings copyWith({
     ThemeMode? themeMode,
@@ -61,6 +107,12 @@ class AppSettings {
     String? localDisplayName,
     String? localProfileImagePath,
     String? customNotificationSoundPath,
+    String? dailyEnergy,
+    String? dailyEnergyDate,
+    bool? hasCompletedTour,
+    String? seenWhatsNewVersion,
+    String? dismissedHints,
+    String? discoveredHotspots,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -78,6 +130,12 @@ class AppSettings {
           localProfileImagePath ?? this.localProfileImagePath,
       customNotificationSoundPath:
           customNotificationSoundPath ?? this.customNotificationSoundPath,
+      dailyEnergy: dailyEnergy ?? this.dailyEnergy,
+      dailyEnergyDate: dailyEnergyDate ?? this.dailyEnergyDate,
+      hasCompletedTour: hasCompletedTour ?? this.hasCompletedTour,
+      seenWhatsNewVersion: seenWhatsNewVersion ?? this.seenWhatsNewVersion,
+      dismissedHints: dismissedHints ?? this.dismissedHints,
+      discoveredHotspots: discoveredHotspots ?? this.discoveredHotspots,
     );
   }
 
@@ -96,7 +154,13 @@ class AppSettings {
             other.geminiApiKey == geminiApiKey &&
             other.localDisplayName == localDisplayName &&
             other.localProfileImagePath == localProfileImagePath &&
-            other.customNotificationSoundPath == customNotificationSoundPath;
+            other.customNotificationSoundPath == customNotificationSoundPath &&
+            other.dailyEnergy == dailyEnergy &&
+            other.dailyEnergyDate == dailyEnergyDate &&
+            other.hasCompletedTour == hasCompletedTour &&
+            other.seenWhatsNewVersion == seenWhatsNewVersion &&
+            other.dismissedHints == dismissedHints &&
+            other.discoveredHotspots == discoveredHotspots;
   }
 
   @override
@@ -113,6 +177,12 @@ class AppSettings {
     localDisplayName,
     localProfileImagePath,
     customNotificationSoundPath,
+    dailyEnergy,
+    dailyEnergyDate,
+    hasCompletedTour,
+    seenWhatsNewVersion,
+    dismissedHints,
+    discoveredHotspots,
   );
 }
 
@@ -134,6 +204,12 @@ class AppSettingsStore {
   static const String _localNameKey = 'creamtask.local_display_name';
   static const String _localProfileImageKey = 'creamtask.local_profile_image';
   static const String _customSoundPathKey = 'creamtask.custom_sound_path';
+  static const String _dailyEnergyKey = 'creamtask.daily_energy';
+  static const String _dailyEnergyDateKey = 'creamtask.daily_energy_date';
+  static const String _hasCompletedTourKey = 'creamtask.has_completed_tour';
+  static const String _seenWhatsNewVersionKey = 'creamtask.seen_whats_new_v';
+  static const String _dismissedHintsKey = 'creamtask.dismissed_hints';
+  static const String _discoveredHotspotsKey = 'creamtask.discovered_hotspots';
 
   final Future<SharedPreferences> Function() _prefsLoader;
 
@@ -177,6 +253,12 @@ class AppSettingsStore {
           AppSettings.notificationDurationOptions.contains(rawDuration)
           ? rawDuration!
           : 0,
+      dailyEnergy: prefs.getString(_dailyEnergyKey) ?? '',
+      dailyEnergyDate: prefs.getString(_dailyEnergyDateKey) ?? '',
+      hasCompletedTour: prefs.getBool(_hasCompletedTourKey) ?? false,
+      seenWhatsNewVersion: prefs.getString(_seenWhatsNewVersionKey) ?? '',
+      dismissedHints: prefs.getString(_dismissedHintsKey) ?? '',
+      discoveredHotspots: prefs.getString(_discoveredHotspotsKey) ?? '',
     );
   }
 
@@ -197,6 +279,15 @@ class AppSettingsStore {
     await prefs.setString(_localNameKey, settings.localDisplayName);
     await prefs.setString(_localProfileImageKey, settings.localProfileImagePath);
     await prefs.setString(_customSoundPathKey, settings.customNotificationSoundPath);
+    await prefs.setString(_dailyEnergyKey, settings.dailyEnergy);
+    await prefs.setString(_dailyEnergyDateKey, settings.dailyEnergyDate);
+    await prefs.setBool(_hasCompletedTourKey, settings.hasCompletedTour);
+    await prefs.setString(
+      _seenWhatsNewVersionKey,
+      settings.seenWhatsNewVersion,
+    );
+    await prefs.setString(_dismissedHintsKey, settings.dismissedHints);
+    await prefs.setString(_discoveredHotspotsKey, settings.discoveredHotspots);
   }
 
   static ThemeMode _decodeTheme(String? raw) {

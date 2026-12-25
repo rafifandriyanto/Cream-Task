@@ -120,9 +120,11 @@ void main() {
     expect(find.text('Finish the report'), findsOneWidget);
     expect(find.text('Up next'), findsOneWidget);
     expect(find.text('Weekly design review'), findsOneWidget);
-    expect(find.text('New task'), findsOneWidget);
-    expect(find.text('Weekly review'), findsOneWidget);
-    expect(find.text('Study'), findsWidgets);
+    expect(find.bySemanticsLabel('New task'), findsOneWidget);
+    expect(find.text('Review'), findsOneWidget);
+    expect(find.text('Focus'), findsOneWidget);
+    expect(find.text('Matrix'), findsOneWidget);
+    expect(find.text('Study'), findsOneWidget);
   });
 
   testWidgets('home shows the empty state when the day has no tasks', (
@@ -133,7 +135,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Nothing here yet'), findsOneWidget);
-    expect(find.text('New task'), findsOneWidget);
+    expect(find.bySemanticsLabel('New task'), findsOneWidget);
   });
 
   testWidgets('week navigation arrows meet the 48dp touch target', (

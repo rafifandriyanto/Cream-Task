@@ -40,6 +40,32 @@ abstract final class AppRoutes {
   static String task(String id) => '/task/$id';
 }
 
+Page<void> _tabTransitionPage({
+  required GoRouterState state,
+  required Widget child,
+}) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 160),
+    reverseTransitionDuration: const Duration(milliseconds: 140),
+    child: child,
+    transitionsBuilder: (
+      BuildContext context,
+      Animation<double> animation,
+      Animation<double> secondaryAnimation,
+      Widget child,
+    ) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        return child;
+      }
+      return FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        child: child,
+      );
+    },
+  );
+}
+
 /// Router with an auth guard.
 ///
 /// When Firebase is not configured the app opens straight into Home so the
@@ -78,23 +104,54 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.home,
-        builder: (BuildContext context, GoRouterState state) =>
-            const HomeScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _tabTransitionPage(state: state, child: const HomeScreen()),
       ),
       GoRoute(
         path: AppRoutes.search,
-        builder: (BuildContext context, GoRouterState state) =>
-            const SearchScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) {
+          return CustomTransitionPage<void>(
+            key: state.pageKey,
+            transitionDuration: const Duration(milliseconds: 220),
+            reverseTransitionDuration: const Duration(milliseconds: 170),
+            child: const SearchScreen(),
+            transitionsBuilder: (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+              Widget child,
+            ) {
+              if (MediaQuery.disableAnimationsOf(context)) {
+                return child;
+              }
+              final Animation<double> curved = CurvedAnimation(
+                parent: animation,
+                curve: const Cubic(0.16, 1, 0.3, 1),
+                reverseCurve: Curves.easeInCubic,
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.06),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.calendar,
-        builder: (BuildContext context, GoRouterState state) =>
-            const CalendarScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _tabTransitionPage(state: state, child: const CalendarScreen()),
       ),
       GoRoute(
         path: AppRoutes.habits,
-        builder: (BuildContext context, GoRouterState state) =>
-            const HabitsScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _tabTransitionPage(state: state, child: const HabitsScreen()),
       ),
       GoRoute(
         path: AppRoutes.matrix,
@@ -103,8 +160,8 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.review,
-        builder: (BuildContext context, GoRouterState state) =>
-            const ReviewScreen(),
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            _tabTransitionPage(state: state, child: const ReviewScreen()),
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -123,15 +180,41 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.taskNew,
-        builder: (BuildContext context, GoRouterState state) {
+        pageBuilder: (BuildContext context, GoRouterState state) {
           final Object? extra = state.extra;
+          final Widget child;
           if (extra is Task) {
-            return AddTaskScreen(editing: extra);
+            child = AddTaskScreen(editing: extra);
+          } else if (extra is ParsedTask) {
+            child = AddTaskScreen(initial: extra);
+          } else {
+            child = const AddTaskScreen();
           }
-          if (extra is ParsedTask) {
-            return AddTaskScreen(initial: extra);
-          }
-          return const AddTaskScreen();
+          return CustomTransitionPage<void>(
+            key: state.pageKey,
+            opaque: false,
+            transitionDuration: const Duration(milliseconds: 260),
+            reverseTransitionDuration: const Duration(milliseconds: 190),
+            child: child,
+            transitionsBuilder: (
+              BuildContext context,
+              Animation<double> animation,
+              Animation<double> secondaryAnimation,
+              Widget child,
+            ) {
+              if (MediaQuery.disableAnimationsOf(context)) {
+                return child;
+              }
+              return FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                ),
+                child: child,
+              );
+            },
+          );
         },
       ),
       GoRoute(
@@ -139,6 +222,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         builder: (BuildContext context, GoRouterState state) {
           return TaskDetailScreen(
             taskId: state.pathParameters['id'] ?? '',
+            heroTag: state.extra is String ? state.extra as String : null,
           );
         },
       ),

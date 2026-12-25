@@ -7,6 +7,7 @@ import '../../../core/l10n/app_language.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/hex_color.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/services/ai_task_parser.dart';
 import '../../../data/services/notification_service.dart';
@@ -14,6 +15,10 @@ import '../../../domain/entities/parsed_task.dart';
 import '../../../domain/entities/recurrence_rule.dart';
 import '../../../domain/entities/task_priority.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/circular_reminder_dial.dart';
+import '../../widgets/cream_bottom_nav.dart';
+import '../../widgets/cream_toast.dart';
+import '../../widgets/feature_discovery.dart';
 import '../../widgets/tap_ripple.dart';
 
 /// Create or edit a task. Presented as a bottom sheet over Home.
@@ -23,6 +28,7 @@ class AddTaskScreen extends ConsumerStatefulWidget {
     this.initial,
     this.editing,
     this.usedOfflineFallback = false,
+    this.initialDueDate,
   });
 
   /// Values pre-filled from the natural-language bar.
@@ -33,6 +39,11 @@ class AddTaskScreen extends ConsumerStatefulWidget {
 
   /// Whether [initial] came from the deterministic offline fallback.
   final bool usedOfflineFallback;
+
+  /// Due date used when there is no [editing] task or [initial] parse result.
+  /// Production leaves this null and falls back to [_defaultDueDate]; tests pin
+  /// it so weekday-specific assertions do not depend on the wall clock.
+  final DateTime? initialDueDate;
 
   @override
   ConsumerState<AddTaskScreen> createState() => _AddTaskScreenState();
@@ -68,7 +79,11 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
       text: editing?.title ?? initial?.title ?? '',
     );
     _description = TextEditingController(text: editing?.description ?? '');
-    _dueDate = editing?.dueDate ?? initial?.dueDate ?? _defaultDueDate();
+    _dueDate =
+        editing?.dueDate ??
+        initial?.dueDate ??
+        widget.initialDueDate ??
+        _defaultDueDate();
     _priority = editing != null
         ? TaskPriority.fromValue(editing.priority)
         : (initial?.priority ?? TaskPriority.medium);
@@ -127,18 +142,13 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
   Future<void> _applyParsed(String input) async {
     final String trimmed = input.trim();
     if (trimmed.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              context.tr(
-                "Describe a task first, e.g. 'Meeting besok jam 3 sore'.",
-                "Jelaskan dulu tugasnya, mis. 'Meeting besok jam 3 sore'.",
-              ),
-            ),
-          ),
-        );
+      showCreamToast(
+        context,
+        message: context.tr(
+          "Describe a task first, e.g. 'Meeting besok jam 3 sore'.",
+          "Jelaskan dulu tugasnya, mis. 'Meeting besok jam 3 sore'.",
+        ),
+      );
       return;
     }
 
@@ -269,15 +279,11 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
         ),
       );
       _titleFocus.requestFocus();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              context.tr('Give the task a title.', 'Beri judul tugas.'),
-            ),
-          ),
-        );
+      showCreamToast(
+        context,
+        message: context.tr('Give the task a title.', 'Beri judul tugas.'),
+        isError: true,
+      );
       return;
     }
 
@@ -357,55 +363,88 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
       }
     }
 
+    Category? selectedCategory;
+    for (final Category category in categories) {
+      if (category.id == _categoryId) {
+        selectedCategory = category;
+        break;
+      }
+    }
+
     return Scaffold(
-      backgroundColor: palette.scrim,
+      backgroundColor: palette.scrim.withValues(alpha: 0.72),
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.94,
-            ),
-            child: Material(
-              color: palette.surface,
-              borderRadius: AppRadii.sheetTop,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
+        child: Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.lg),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.90,
+              ),
+            child: HeroMode(
+              enabled:
+                  widget.editing == null &&
+                  !MediaQuery.disableAnimationsOf(context),
+              child: Hero(
+                tag: newTaskHeroTag,
+                child: Material(
+                  color: palette.surface,
+                  borderRadius: AppRadii.sheetTop,
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    width: 40,
-                    height: 4,
+                  DecoratedBox(
                     decoration: BoxDecoration(
-                      color: palette.outlineSubtle,
-                      borderRadius: BorderRadius.circular(2),
+                      color: palette.surfaceContainerLow,
+                      borderRadius: AppRadii.sheetTop,
+                      border: Border(
+                        bottom: BorderSide(color: palette.outlineSubtle),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.pageMargin,
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                      AppSpacing.sm,
-                    ),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: Text(
-                            widget.editing != null
-                                ? context.tr('Edit task', 'Edit tugas')
-                                : context.tr('New task', 'Tugas baru'),
-                            style: textTheme.titleLarge?.copyWith(
-                              color: palette.onSurface,
-                            ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: palette.outlineSubtle,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => context.pop(),
-                          icon: Icon(
-                            Symbols.close,
-                            color: palette.onSurfaceVariant,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.pageMargin,
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                            AppSpacing.sm,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.editing != null
+                                      ? context.tr('Edit task', 'Edit tugas')
+                                      : context.tr(
+                                          'New task',
+                                          'Tugas baru',
+                                        ),
+                                  style: textTheme.titleLarge?.copyWith(
+                                    color: palette.onSurface,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => context.pop(),
+                                icon: Icon(
+                                  Symbols.close,
+                                  color: palette.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -507,20 +546,52 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                           const SizedBox(height: AppSpacing.lg),
                           _FieldLabel(context.tr('Category', 'Kategori')),
                           const SizedBox(height: AppSpacing.sm),
-                          Wrap(
-                            spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.sm,
-                            children: categories.map((Category category) {
-                              return _Pill(
-                                label: category.name,
-                                selected: _categoryId == category.id,
-                                onTap: () => setState(() {
-                                  _categoryId = _categoryId == category.id
+                          ContextualHintBanner(
+                            hintId: 'add_task_category',
+                            message: context.tr(
+                              'Tip: tap Category to pick or clear one, or tap New to create your own.',
+                              'Tips: ketuk Kategori untuk memilih atau menghapus, atau ketuk Baru untuk membuat kategori sendiri.',
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _CategorySelector(
+                                  label:
+                                      selectedCategory?.name ??
+                                      context.tr(
+                                        'No category',
+                                        'Tanpa kategori',
+                                      ),
+                                  swatchColor: selectedCategory == null
                                       ? null
-                                      : category.id;
-                                }),
-                              );
-                            }).toList(),
+                                      : colorFromHex(
+                                          selectedCategory.colorHex,
+                                        ),
+                                  onTap: _openCategoryPicker,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              OutlinedButton.icon(
+                                key: const ValueKey<String>(
+                                  'category-new-button',
+                                ),
+                                onPressed: _openNewCategorySheet,
+                                icon: const Icon(Symbols.add, size: 18),
+                                label: Text(context.tr('New', 'Baru')),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(64, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md,
+                                  ),
+                                  foregroundColor: palette.onSurface,
+                                  side: BorderSide(color: palette.outlineCard),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: AppRadii.mdAll,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           if (_labels.isNotEmpty) ...[
                             const SizedBox(height: AppSpacing.lg),
@@ -568,111 +639,127 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                               );
                             }).toList(),
                           ),
-                          if (_recurrence == RecurrenceRule.weeklyDays) ...[
-                            const SizedBox(height: AppSpacing.sm),
-                            Wrap(
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.sm,
-                              children: List<Widget>.generate(7, (int index) {
-                                final int bit = 1 << index;
-                                return _Pill(
-                                  label: _weekdayLabel(index + 1),
-                                  selected: (_recurrenceDays & bit) != 0,
-                                  onTap: () => setState(() {
-                                    _recurrenceDays ^= bit;
-                                    if (_recurrenceDays == 0) {
-                                      _recurrenceDays =
-                                          1 << (_dueDate.weekday - 1);
-                                    }
-                                  }),
-                                );
-                              }),
+                          AnimatedSize(
+                            duration: AppDurations.resolve(
+                              context,
+                              const Duration(milliseconds: 210),
                             ),
-                          ],
-                          if (_recurrence == RecurrenceRule.monthly) ...[
-                            const SizedBox(height: AppSpacing.sm),
-                            _FieldLabel(context.tr('Day of month', 'Tanggal')),
-                            const SizedBox(height: AppSpacing.xs),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                              ),
-                              decoration: BoxDecoration(
-                                color: palette.surface,
-                                borderRadius: AppRadii.mdAll,
-                                border: Border.all(
-                                  color: palette.outlineSubtle,
-                                ),
-                              ),
-                              child: DropdownButton<int>(
-                                value: _recurrenceMonthDay.clamp(1, 31),
-                                isExpanded: true,
-                                underline: const SizedBox.shrink(),
-                                borderRadius: AppRadii.mdAll,
-                                items: List<DropdownMenuItem<int>>.generate(
-                                  31,
-                                  (int index) => DropdownMenuItem<int>(
-                                    value: index + 1,
-                                    child: Text('${index + 1}'),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_recurrence == RecurrenceRule.weeklyDays) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Row(
+                                    children: List<Widget>.generate(7, (
+                                      int index,
+                                    ) {
+                                      final int bit = 1 << index;
+                                      return Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(
+                                            left: index == 0 ? 0 : 2,
+                                            right: index == 6 ? 0 : 2,
+                                          ),
+                                          child: _WeekdayGridButton(
+                                            label: _weekdayLabel(index + 1),
+                                            selected:
+                                                (_recurrenceDays & bit) != 0,
+                                            onTap: () => setState(() {
+                                              _recurrenceDays ^= bit;
+                                              if (_recurrenceDays == 0) {
+                                                _recurrenceDays =
+                                                    1 << (_dueDate.weekday - 1);
+                                              }
+                                            }),
+                                          ),
+                                        ),
+                                      );
+                                    }),
                                   ),
-                                ),
-                                onChanged: (int? value) {
-                                  if (value == null) {
-                                    return;
-                                  }
-                                  setState(() => _recurrenceMonthDay = value);
-                                },
-                              ),
+                                ],
+                                if (_recurrence == RecurrenceRule.monthly) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  _FieldLabel(
+                                    context.tr('Day of month', 'Tanggal'),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.md,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: palette.surface,
+                                      borderRadius: AppRadii.mdAll,
+                                      border: Border.all(
+                                        color: palette.outlineSubtle,
+                                      ),
+                                    ),
+                                    child: DropdownButton<int>(
+                                      value: _recurrenceMonthDay.clamp(1, 31),
+                                      isExpanded: true,
+                                      underline: const SizedBox.shrink(),
+                                      borderRadius: AppRadii.mdAll,
+                                      items:
+                                          List<DropdownMenuItem<int>>.generate(
+                                            31,
+                                            (int index) =>
+                                                DropdownMenuItem<int>(
+                                                  value: index + 1,
+                                                  child: Text('${index + 1}'),
+                                                ),
+                                          ),
+                                      onChanged: (int? value) {
+                                        if (value == null) {
+                                          return;
+                                        }
+                                        setState(
+                                          () => _recurrenceMonthDay = value,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ],
+                          ),
                           const SizedBox(height: AppSpacing.lg),
+                          ContextualHintBanner(
+                            hintId: 'add_task_dial',
+                            icon: Symbols.timer,
+                            message: context.tr(
+                              'Tip: tap Custom... to pick a reminder on the circular dial or fine-tune with −5/+5.',
+                              'Tips: ketuk Kustom... untuk atur pengingat lewat dial bulat atau pakai −5/+5.',
+                            ),
+                          ),
                           _FieldLabel(context.tr('Reminder', 'Pengingat')),
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
-                            children:
-                                <int?>[
-                                  null,
-                                  0,
-                                  5,
-                                  10,
-                                  15,
-                                  30,
-                                  60,
-                                  120,
-                                  180,
-                                  1440,
-                                ].map((int? value) {
-                                  return _Pill(
-                                    label: switch (value) {
-                                      null => context.tr('None', 'Tanpa'),
-                                      0 => context.tr(
-                                        'At time',
-                                        'Saat jatuh tempo',
-                                      ),
-                                      _ =>
-                                        value >= 1440
-                                            ? context.tr(
-                                                '${value ~/ 1440} day${value >= 2880 ? 's' : ''}',
-                                                '${value ~/ 1440} hari',
-                                              )
-                                            : value >= 60
-                                            ? context.tr(
-                                                '${value ~/ 60} hr${value >= 120 ? 's' : ''}',
-                                                '${value ~/ 60} jam',
-                                              )
-                                            : context.tr(
-                                                '$value min',
-                                                '$value mnt',
-                                              ),
-                                    },
-                                    selected: _reminderMinutes == value,
-                                    onTap: () => setState(
-                                      () => _reminderMinutes = value,
-                                    ),
-                                  );
-                                }).toList(),
+                            children: [
+                              for (final int? value in _reminderPresets)
+                                _Pill(
+                                  label: _reminderLabel(value),
+                                  selected: _reminderMinutes == value,
+                                  onTap: () =>
+                                      setState(() => _reminderMinutes = value),
+                                ),
+                              if (_hasCustomReminder)
+                                _Pill(
+                                  label: formatReminderDuration(
+                                    _reminderMinutes!,
+                                  ),
+                                  selected: true,
+                                  onTap: _pickCustomReminder,
+                                ),
+                              _Pill(
+                                label: context.tr('Custom...', 'Kustom...'),
+                                selected: false,
+                                onTap: _pickCustomReminder,
+                              ),
+                            ],
                           ),
                           if (_isReminderInPast) ...[
                             const SizedBox(height: AppSpacing.sm),
@@ -741,8 +828,85 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
             ),
           ),
         ),
+          ),
+        ),
+        ),
       ),
     );
+  }
+
+  static const List<int?> _reminderPresets = <int?>[
+    null,
+    0,
+    15,
+    30,
+  ];
+
+  bool get _hasCustomReminder =>
+      _reminderMinutes != null && !_reminderPresets.contains(_reminderMinutes);
+
+  String _reminderLabel(int? value) {
+    if (value == null) {
+      return context.tr('None', 'Tanpa');
+    }
+    if (value == 0) {
+      return context.tr('At time', 'Saat jatuh tempo');
+    }
+    return formatReminderDuration(value);
+  }
+
+  Future<void> _pickCustomReminder() async {
+    final int? picked = await showCircularReminderDial(
+      context,
+      initialMinutes: (_reminderMinutes != null && _reminderMinutes! > 0)
+          ? _reminderMinutes!
+          : 20,
+    );
+    if (picked != null && mounted) {
+      setState(() => _reminderMinutes = picked);
+    }
+  }
+
+  Future<void> _openNewCategorySheet() async {
+    final Category? created = await showModalBottomSheet<Category>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.palette.surfaceCard,
+      showDragHandle: true,
+      builder: (_) => const _NewCategorySheet(),
+    );
+    if (created == null || !mounted) {
+      return;
+    }
+    setState(() => _categoryId = created.id);
+    showCreamToast(
+      context,
+      message: context.tr(
+        'Added category "${created.name}"',
+        'Kategori "${created.name}" ditambahkan',
+      ),
+    );
+  }
+
+  Future<void> _openCategoryPicker() async {
+    final _CategoryPickerResult? result =
+        await showModalBottomSheet<_CategoryPickerResult>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: context.palette.surfaceCard,
+          showDragHandle: true,
+          builder: (_) => _CategoryPickerSheet(selectedId: _categoryId),
+        );
+    if (result == null || !mounted) {
+      return;
+    }
+    if (result.createNew) {
+      await _openNewCategorySheet();
+      return;
+    }
+    setState(() => _categoryId = result.categoryId);
   }
 
   static String _priorityLabel(TaskPriority value) {
@@ -1090,8 +1254,8 @@ class _PriorityPill extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({
+class _WeekdayGridButton extends StatelessWidget {
+  const _WeekdayGridButton({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -1100,6 +1264,57 @@ class _Pill extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: TapRipple(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDurations.resolve(context, AppDurations.stateChange),
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? palette.primary : palette.surfaceCard,
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            border: Border.all(
+              color: selected ? palette.primary : palette.outlineSubtle,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: selected ? palette.onPrimary : palette.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.swatchColor,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? swatchColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1132,6 +1347,20 @@ class _Pill extends StatelessWidget {
               if (selected) ...[
                 Icon(Symbols.check, size: 14, color: palette.onPrimary),
                 const SizedBox(width: AppSpacing.xs),
+              ] else if (swatchColor != null) ...[
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: swatchColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: palette.outlineCard,
+                      width: 0.75,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
               ],
               Text(
                 label,
@@ -1144,6 +1373,309 @@ class _Pill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategorySelector extends StatelessWidget {
+  const _CategorySelector({
+    required this.label,
+    required this.swatchColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color? swatchColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: context.tr('Choose category: $label', 'Pilih kategori: $label'),
+      child: TapRipple(
+        key: const ValueKey<String>('category-selector'),
+        borderRadius: AppRadii.mdAll,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: palette.surfaceCard,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(color: palette.outlineCard),
+          ),
+          child: Row(
+            children: [
+              if (swatchColor != null)
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: swatchColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: palette.outlineCard, width: 0.75),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: swatchColor == null
+                        ? palette.onSurfaceVariant
+                        : palette.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Icon(
+                Symbols.expand_more,
+                size: 20,
+                color: palette.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryPickerResult {
+  const _CategoryPickerResult.select(this.categoryId) : createNew = false;
+  const _CategoryPickerResult.createNew()
+    : categoryId = null,
+      createNew = true;
+
+  final String? categoryId;
+  final bool createNew;
+}
+
+class _CategoryPickerSheet extends ConsumerWidget {
+  const _CategoryPickerSheet({required this.selectedId});
+
+  final String? selectedId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final List<Category> categories =
+        ref.watch(categoriesProvider).value ?? const <Category>[];
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin,
+          0,
+          AppSpacing.pageMargin,
+          AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.tr('Choose category', 'Pilih kategori'),
+              style: textTheme.titleMedium?.copyWith(color: palette.onSurface),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                _Pill(
+                  label: context.tr('No category', 'Tanpa kategori'),
+                  selected: selectedId == null,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pop(const _CategoryPickerResult.select(null)),
+                ),
+                for (final Category category in categories)
+                  _Pill(
+                    label: category.name,
+                    swatchColor: colorFromHex(category.colorHex),
+                    selected: selectedId == category.id,
+                    onTap: () => Navigator.of(
+                      context,
+                    ).pop(_CategoryPickerResult.select(category.id)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(
+                context,
+              ).pop(const _CategoryPickerResult.createNew()),
+              icon: const Icon(Symbols.add, size: 18),
+              label: Text(context.tr('New category', 'Kategori baru')),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(64, 48),
+                foregroundColor: palette.onSurface,
+                side: BorderSide(color: palette.outlineCard),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadii.mdAll,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NewCategorySheet extends ConsumerStatefulWidget {
+  const _NewCategorySheet();
+
+  @override
+  ConsumerState<_NewCategorySheet> createState() => _NewCategorySheetState();
+}
+
+class _NewCategorySheetState extends ConsumerState<_NewCategorySheet> {
+  final TextEditingController _nameController = TextEditingController();
+  String _selectedHex = AppColors.categorySwatches.first;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) {
+      return;
+    }
+    final String name = _nameController.text.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    setState(() => _saving = true);
+    final Category item = await ref
+        .read(taskRepositoryProvider)
+        .createCategory(name: name, colorHex: _selectedHex);
+    if (mounted) {
+      Navigator.of(context).pop(item);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final Color activeColor = colorFromHex(_selectedHex) ?? palette.primary;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.pageMargin,
+          0,
+          AppSpacing.pageMargin,
+          AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.tr('New category', 'Kategori baru'),
+              style: textTheme.titleMedium?.copyWith(color: palette.onSurface),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _nameController,
+              autofocus: true,
+              maxLength: 24,
+              textCapitalization: TextCapitalization.words,
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                labelText: context.tr('Category name', 'Nama kategori'),
+                hintText: context.tr('e.g. Errands', 'contoh: Belanja'),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppRadii.mdAll,
+                  borderSide: BorderSide(color: activeColor, width: 1.5),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: AppRadii.mdAll,
+                  borderSide: BorderSide(color: activeColor, width: 2),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              context.tr('Color swatch', 'Warna'),
+              style: textTheme.labelSmall?.copyWith(
+                color: palette.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                for (final String hex in AppColors.categorySwatches)
+                  Builder(
+                    builder: (BuildContext context) {
+                      final Color swatch =
+                          colorFromHex(hex) ?? palette.primarySoft;
+                      final bool active = _selectedHex == hex;
+                      return Semantics(
+                        button: true,
+                        selected: active,
+                        label: hex,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => setState(() => _selectedHex = hex),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Center(
+                              child: AnimatedScale(
+                                scale: active ? 1.15 : 1.0,
+                                duration: AppDurations.resolve(
+                                  context,
+                                  AppDurations.stateChange,
+                                ),
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: swatch,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: active
+                                          ? palette.onSurface
+                                          : palette.outlineCard,
+                                      width: active ? 2.5 : 1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              child: Text(context.tr('Save category', 'Simpan kategori')),
+            ),
+          ],
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -14,14 +15,18 @@ import '../../../data/repositories/task_repository.dart';
 import '../../../domain/entities/task_priority.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/focus_timer_provider.dart';
+import '../../widgets/animated_checkmark.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/interactive_focus_ring.dart';
 import '../../widgets/progress_ring.dart';
+import '../../widgets/task_card.dart';
 
 /// Task detail with a checklist and a focus-mode header.
 class TaskDetailScreen extends ConsumerStatefulWidget {
-  const TaskDetailScreen({super.key, required this.taskId});
+  const TaskDetailScreen({super.key, required this.taskId, this.heroTag});
 
   final String taskId;
+  final String? heroTag;
 
   @override
   ConsumerState<TaskDetailScreen> createState() => _TaskDetailScreenState();
@@ -199,6 +204,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             category: category,
             progress: progress,
             focusMode: _focusMode,
+            heroTag: widget.heroTag,
             done: subtasks.where((Subtask s) => s.isCompleted).length,
             total: subtasks.length,
           ),
@@ -237,18 +243,26 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ),
             )
           else
-            ...subtasks.map(
-              (Subtask subtask) => _SubtaskRow(
-                subtask: subtask,
-                onToggle: () => ref
-                    .read(taskRepositoryProvider)
-                    .setSubtaskCompleted(
-                      subtask.id,
-                      completed: !subtask.isCompleted,
+            RepaintBoundary(
+              child: Column(
+                children: [
+                  for (final Subtask subtask in subtasks)
+                    _SubtaskRow(
+                      subtask: subtask,
+                      onToggle: () {
+                        HapticFeedback.selectionClick();
+                        ref
+                            .read(taskRepositoryProvider)
+                            .setSubtaskCompleted(
+                              subtask.id,
+                              completed: !subtask.isCompleted,
+                            );
+                      },
+                      onDelete: () => ref
+                          .read(taskRepositoryProvider)
+                          .deleteSubtask(subtask.id),
                     ),
-                onDelete: () => ref
-                    .read(taskRepositoryProvider)
-                    .deleteSubtask(subtask.id),
+                ],
               ),
             ),
           const SizedBox(height: AppSpacing.sm),
@@ -295,16 +309,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           OutlinedButton.icon(
             onPressed: () {
               ref.read(focusTimerProvider.notifier).startForTask(task.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    context.tr(
-                      'Focus started for "${task.title}".',
-                      'Fokus dimulai untuk "${task.title}".',
-                    ),
-                  ),
-                ),
-              );
+              showFocusSessionSheet(context);
             },
             icon: const Icon(Symbols.timer),
             label: Text(context.tr('Focus on this task', 'Fokus pada tugas ini')),
@@ -328,7 +333,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   }
 }
 
-class _HeaderCard extends StatelessWidget {
+class _HeaderCard extends ConsumerWidget {
   const _HeaderCard({
     required this.task,
     required this.category,
@@ -336,6 +341,7 @@ class _HeaderCard extends StatelessWidget {
     required this.focusMode,
     required this.done,
     required this.total,
+    this.heroTag,
   });
 
   final Task task;
@@ -344,11 +350,14 @@ class _HeaderCard extends StatelessWidget {
   final bool focusMode;
   final int done;
   final int total;
+  final String? heroTag;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final FocusTimerState focus = ref.watch(focusTimerProvider);
+    final bool focusingThisTask = focus.activeTaskId == task.id;
     final TaskPriority priority = TaskPriority.fromValue(task.priority);
     final Color priorityColor = switch (priority) {
       TaskPriority.high => palette.danger,
@@ -356,126 +365,181 @@ class _HeaderCard extends StatelessWidget {
       TaskPriority.low => palette.success,
     };
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: palette.surfaceCard,
-        borderRadius: AppRadii.xlAll,
-        border: Border.all(color: palette.outlineCard),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (focusMode) ...[
-            Center(
-              child: ProgressRing(
-                progress: progress,
-                size: 160,
-                strokeWidth: 12,
-                color: palette.primary,
-                trackColor: palette.trackNeutral,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${(progress * 100).round()}%',
-                      style: AppTypography.headlineLg.copyWith(
-                        color: palette.onSurface,
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final Widget card = Material(
+      color: palette.surfaceCard,
+      borderRadius: AppRadii.xlAll,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          borderRadius: AppRadii.xlAll,
+          border: Border.all(color: palette.outlineCard),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (focusMode) ...[
+              Center(
+                child: ProgressRing(
+                  progress: progress,
+                  size: 160,
+                  strokeWidth: 12,
+                  color: palette.primary,
+                  trackColor: palette.trackNeutral,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${(progress * 100).round()}%',
+                        style: AppTypography.headlineLg.copyWith(
+                          color: palette.onSurface,
+                        ),
                       ),
-                    ),
-                    Text(
-                      context.tr('complete', 'selesai'),
-                      style: textTheme.labelSmall?.copyWith(
-                        color: palette.onSurfaceVariant,
+                      Text(
+                        context.tr('complete', 'selesai'),
+                        style: textTheme.labelSmall?.copyWith(
+                          color: palette.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
+              const SizedBox(height: AppSpacing.md),
+              Center(
+                child: FilledButton.tonalIcon(
+                  onPressed: () {
+                    if (focusingThisTask) {
+                      ref.read(focusTimerProvider.notifier).toggle();
+                    } else {
+                      ref
+                          .read(focusTimerProvider.notifier)
+                          .startForTask(task.id);
+                    }
+                  },
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(160, 48),
+                    backgroundColor: palette.primarySoft,
+                    foregroundColor: palette.onPrimarySoft,
+                  ),
+                  icon: Icon(
+                    focusingThisTask && focus.running
+                        ? Symbols.pause
+                        : Symbols.play_arrow,
+                    size: 18,
+                  ),
+                  label: Text(
+                    focusingThisTask
+                        ? '${focus.running ? context.tr('Pause', 'Jeda') : context.tr('Resume', 'Lanjut')} · ${focus.formatted}'
+                        : context.tr('Start focus', 'Mulai fokus'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    task.title,
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: palette.onSurface,
+                      decoration: task.isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: priorityColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(AppRadii.full),
+                  ),
+                  child: Text(
+                    priority.name[0].toUpperCase() + priority.name.substring(1),
+                    style: textTheme.labelSmall?.copyWith(
+                      color: priorityColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  task.title,
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: palette.onSurface,
-                    decoration: task.isCompleted
-                        ? TextDecoration.lineThrough
-                        : null,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: priorityColor.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                ),
-                child: Text(
-                  priority.name[0].toUpperCase() + priority.name.substring(1),
-                  style: textTheme.labelSmall?.copyWith(
-                    color: priorityColor,
-                    fontWeight: FontWeight.w700,
-                  ),
+            if (task.description != null && task.description!.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                task.description!,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: palette.onSurfaceVariant,
                 ),
               ),
             ],
-          ),
-          if (task.description != null && task.description!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              task.description!,
-              style: textTheme.bodyMedium?.copyWith(
-                color: palette.onSurfaceVariant,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _Info(
-                icon: Symbols.calendar_month,
-                label: formatShortDate(task.dueDate),
-              ),
-              _Info(
-                icon: Symbols.schedule,
-                label: formatTimeHm(task.dueDate),
-              ),
-              if (category != null) CategoryChip(category: category!),
-              if (total > 0 && !focusMode)
-                _Info(
-                  icon: Symbols.checklist,
-                  label: context.tr(
-                    '$done/$total subtasks',
-                    '$done/$total subtugas',
-                  ),
-                ),
-            ],
-          ),
-          if (!focusMode && total > 0) ...[
             const SizedBox(height: AppSpacing.md),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 8,
-                backgroundColor: palette.trackNeutral,
-                valueColor: AlwaysStoppedAnimation<Color>(palette.primary),
-              ),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _Info(
+                  icon: Symbols.calendar_month,
+                  label: formatShortDate(task.dueDate),
+                ),
+                _Info(
+                  icon: Symbols.schedule,
+                  label: formatTimeHm(task.dueDate),
+                ),
+                if (category != null) CategoryChip(category: category!),
+                if (total > 0 && !focusMode)
+                  _Info(
+                    icon: Symbols.checklist,
+                    label: context.tr(
+                      '$done/$total subtasks',
+                      '$done/$total subtugas',
+                    ),
+                  ),
+              ],
             ),
+            if (!focusMode && total > 0) ...[
+              const SizedBox(height: AppSpacing.md),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: progress, end: progress),
+                  duration: AppDurations.resolve(
+                    context,
+                    AppDurations.progressFill,
+                  ),
+                  curve: AppDurations.progressCurve,
+                  builder: (BuildContext context, double value, _) {
+                    return LinearProgressIndicator(
+                      value: value,
+                      minHeight: 8,
+                      backgroundColor: palette.trackNeutral,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        palette.primary,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
+      ),
+    );
+
+    return HeroMode(
+      enabled: !reduceMotion,
+      child: Hero(
+        tag: heroTag ?? 'task-hero-home-${task.id}',
+        flightShuttleBuilder: taskCardHeroShuttle,
+        child: card,
       ),
     );
   }
@@ -536,35 +600,51 @@ class _SubtaskRow extends StatelessWidget {
           borderRadius: AppRadii.mdAll,
           border: Border.all(color: palette.outlineSubtle),
         ),
-        child: Row(
-          children: [
-            Checkbox(
-              value: subtask.isCompleted,
-              onChanged: (_) => onToggle(),
-              activeColor: palette.success,
-            ),
-            Expanded(
-              child: Text(
-                subtask.title,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: palette.onSurface,
-                  decoration: subtask.isCompleted
-                      ? TextDecoration.lineThrough
-                      : null,
-                  decorationColor: palette.onSurfaceVariant,
+        child: AnimatedOpacity(
+          opacity: subtask.isCompleted ? 0.68 : 1.0,
+          duration: AppDurations.resolve(context, AppDurations.stateChange),
+          curve: AppDurations.stateCurve,
+          child: Row(
+            children: [
+              CheckmarkToggleBadge(
+                checked: subtask.isCompleted,
+                roundedSquare: true,
+                boxSize: 22,
+                onToggle: onToggle,
+                semanticLabel: subtask.isCompleted
+                    ? context.tr(
+                        'Mark "${subtask.title}" not done',
+                        'Tandai "${subtask.title}" belum selesai',
+                      )
+                    : context.tr(
+                        'Mark "${subtask.title}" done',
+                        'Tandai "${subtask.title}" selesai',
+                      ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  subtask.title,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: palette.onSurface,
+                    decoration: subtask.isCompleted
+                        ? TextDecoration.lineThrough
+                        : null,
+                    decorationColor: palette.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              onPressed: onDelete,
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                Symbols.delete,
-                size: 18,
-                color: palette.onSurfaceVariant,
+              IconButton(
+                onPressed: onDelete,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Symbols.delete,
+                  size: 18,
+                  color: palette.onSurfaceVariant,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

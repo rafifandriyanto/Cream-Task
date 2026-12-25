@@ -50,6 +50,30 @@ class TaskRepository {
 
   Future<List<Category>> allCategories() => _db.taskDao.allCategories();
 
+  Future<Category> createCategory({
+    required String name,
+    required String colorHex,
+  }) async {
+    final String trimmed = name.trim();
+    final List<Category> existing = await _db.taskDao.allCategories();
+    for (final Category item in existing) {
+      if (item.name.toLowerCase() == trimmed.toLowerCase()) {
+        return item;
+      }
+    }
+    final String id = 'cat-${_uuid.v4()}';
+    await _db.taskDao.insertCategory(
+      CategoriesCompanion.insert(
+        id: id,
+        name: trimmed,
+        colorHex: colorHex,
+      ),
+    );
+    return Category(id: id, name: trimmed, colorHex: colorHex);
+  }
+
+  Future<void> deleteCategory(String id) => _db.taskDao.deleteCategory(id);
+
   Future<Task> createTask({
     required String title,
     required DateTime dueDate,

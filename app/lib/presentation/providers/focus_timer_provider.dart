@@ -9,22 +9,30 @@ class FocusTimerState {
   const FocusTimerState({
     required this.remainingSeconds,
     required this.running,
+    this.targetSeconds = totalSeconds,
+    this.isBreak = false,
     this.activeTaskId,
   });
 
   static const int totalSeconds = 25 * 60;
+  static const List<int> focusPresetsMinutes = <int>[15, 25, 45];
+  static const int breakPresetMinutes = 5;
 
   final int remainingSeconds;
+  final int targetSeconds;
+  final bool isBreak;
   final bool running;
   final String? activeTaskId;
 
   bool get isDefault =>
-      remainingSeconds == totalSeconds && !running && activeTaskId == null;
+      remainingSeconds == targetSeconds && !running && activeTaskId == null;
 
-  /// Elapsed part of a session that is still open (running or paused). The
-  /// focus widget adds this so its minute counter moves during a Pomodoro.
+  /// Elapsed part of a focus session that is still open (running or paused).
+  /// Breaks are excluded from logged focus minutes.
   int get inProgressSeconds =>
-      activeTaskId == null ? 0 : totalSeconds - remainingSeconds;
+      (activeTaskId == null && isDefault) || isBreak
+      ? 0
+      : (targetSeconds - remainingSeconds).clamp(0, targetSeconds);
 
   String get formatted {
     final int minutes = remainingSeconds ~/ 60;
@@ -35,11 +43,15 @@ class FocusTimerState {
 
   FocusTimerState copyWith({
     int? remainingSeconds,
+    int? targetSeconds,
+    bool? isBreak,
     bool? running,
     Object? activeTaskId = _unset,
   }) {
     return FocusTimerState(
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+      targetSeconds: targetSeconds ?? this.targetSeconds,
+      isBreak: isBreak ?? this.isBreak,
       running: running ?? this.running,
       activeTaskId: activeTaskId == _unset
           ? this.activeTaskId
@@ -72,14 +84,36 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
       _timer?.cancel();
       _timer = null;
     }
+    final int duration = state.isBreak
+        ? FocusTimerState.totalSeconds
+        : state.targetSeconds;
     _activeTaskId = taskId;
     _sessionStartedAt = DateTime.now();
     state = FocusTimerState(
-      remainingSeconds: FocusTimerState.totalSeconds,
+      remainingSeconds: duration,
+      targetSeconds: duration,
+      isBreak: false,
       running: false,
       activeTaskId: taskId,
     );
     toggle();
+  }
+
+  /// Selects a focus preset ([15], [25], [45] min) or a [5] min break.
+  void setPreset(int minutes, {bool isBreak = false}) {
+    if (state.running) {
+      _timer?.cancel();
+      _timer = null;
+    }
+    _activeTaskId = null;
+    _sessionStartedAt = null;
+    final int seconds = minutes.clamp(1, 120) * 60;
+    state = FocusTimerState(
+      remainingSeconds: seconds,
+      targetSeconds: seconds,
+      isBreak: isBreak,
+      running: false,
+    );
   }
 
   void toggle() {
@@ -90,11 +124,9 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
       return;
     }
     if (state.remainingSeconds == 0) {
-      state = state.copyWith(remainingSeconds: FocusTimerState.totalSeconds);
-      if (_activeTaskId != null) {
-        _sessionStartedAt = DateTime.now();
-      }
+      state = state.copyWith(remainingSeconds: state.targetSeconds);
     }
+    _sessionStartedAt ??= DateTime.now();
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!ref.mounted) {
         timer.cancel();
@@ -105,20 +137,52 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
       } else {
         timer.cancel();
         _timer = null;
-        _finishActiveSession(
-          completed: true,
-          endedAt: DateTime.now(),
-          durationSeconds: FocusTimerState.totalSeconds,
+        if (!state.isBreak) {
+          _finishActiveSession(
+            completed: true,
+            endedAt: DateTime.now(),
+            durationSeconds: state.targetSeconds,
+          );
+        } else {
+          _activeTaskId = null;
+          _sessionStartedAt = null;
+        }
+        state = state.copyWith(
+          remainingSeconds: 0,
+          running: false,
+          activeTaskId: null,
         );
-        state = FocusTimerState(remainingSeconds: 0, running: false);
       }
     });
     state = state.copyWith(running: true);
   }
 
+  /// Marks the active session completed early (e.g. via circular swipe to
+  /// finish) and records elapsed focus minutes.
+  void completeNow() {
+    final int elapsed = state.targetSeconds - state.remainingSeconds;
+    if (!state.isBreak) {
+      _finishActiveSession(
+        completed: true,
+        endedAt: DateTime.now(),
+        durationSeconds: elapsed > 0 ? elapsed : state.targetSeconds,
+      );
+    }
+    _timer?.cancel();
+    _timer = null;
+    _activeTaskId = null;
+    _sessionStartedAt = null;
+    state = FocusTimerState(
+      remainingSeconds: state.targetSeconds,
+      targetSeconds: state.targetSeconds,
+      isBreak: state.isBreak,
+      running: false,
+    );
+  }
+
   void reset() {
-    final int elapsed = FocusTimerState.totalSeconds - state.remainingSeconds;
-    if (_activeTaskId != null && elapsed > 0) {
+    final int elapsed = state.targetSeconds - state.remainingSeconds;
+    if (elapsed > 0 && !state.isBreak) {
       _finishActiveSession(
         completed: state.remainingSeconds == 0,
         endedAt: DateTime.now(),
@@ -129,8 +193,10 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
     _timer = null;
     _activeTaskId = null;
     _sessionStartedAt = null;
-    state = const FocusTimerState(
-      remainingSeconds: FocusTimerState.totalSeconds,
+    state = FocusTimerState(
+      remainingSeconds: state.targetSeconds,
+      targetSeconds: state.targetSeconds,
+      isBreak: state.isBreak,
       running: false,
     );
   }
@@ -142,12 +208,11 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> {
   }) {
     final String? taskId = _activeTaskId;
     final DateTime? startedAt = _sessionStartedAt;
-    if (taskId == null || startedAt == null) {
+    if (startedAt == null) {
       return;
     }
     final int duration =
-        durationSeconds ??
-        (FocusTimerState.totalSeconds - state.remainingSeconds);
+        durationSeconds ?? (state.targetSeconds - state.remainingSeconds);
     if (duration <= 0) {
       _activeTaskId = null;
       _sessionStartedAt = null;

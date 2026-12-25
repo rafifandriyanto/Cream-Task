@@ -32,6 +32,30 @@ final Provider<AppSettings> initialAppSettingsProvider = Provider<AppSettings>(
   (ref) => const AppSettings(),
 );
 
+/// Enables automatic first-run / post-update feature discovery popups in
+/// production while keeping isolated widget tests deterministic.
+final Provider<bool> autoDiscoveryEnabledProvider = Provider<bool>(
+  (ref) => false,
+);
+
+/// Requests starting the interactive walkthrough overlay from Settings or the
+/// What's New bottom sheet.
+class TourReplayController extends Notifier<int> {
+  int _handledTicket = 0;
+
+  @override
+  int build() => 0;
+
+  void requestReplay() => state++;
+
+  bool get hasPendingReplay => state > _handledTicket;
+
+  void markReplayHandled() => _handledTicket = state;
+}
+
+final NotifierProvider<TourReplayController, int> tourReplayRequestProvider =
+    NotifierProvider<TourReplayController, int>(TourReplayController.new);
+
 final Provider<AppSettingsStore> appSettingsStoreProvider =
     Provider<AppSettingsStore>((ref) => AppSettingsStore());
 
@@ -99,6 +123,72 @@ class AppSettingsController extends Notifier<AppSettings> {
   Future<void> setCustomNotificationSoundPath(String path) async {
     await _update(state.copyWith(customNotificationSoundPath: path));
     await _syncReminders(enabled: state.notificationsEnabled);
+  }
+
+  Future<void> setDailyEnergy(String level, DateTime day) async {
+    final String normalized = AppSettings.energyLevels.contains(level)
+        ? level
+        : '';
+    await _update(
+      state.copyWith(
+        dailyEnergy: normalized,
+        dailyEnergyDate: normalized.isEmpty
+            ? ''
+            : AppSettings.energyDateKey(day),
+      ),
+    );
+  }
+
+  Future<void> markTourCompleted() async {
+    if (state.hasCompletedTour) {
+      return;
+    }
+    await _update(state.copyWith(hasCompletedTour: true));
+  }
+
+  Future<void> markWhatsNewSeen([
+    String version = AppSettings.currentWhatsNewVersion,
+  ]) async {
+    if (state.seenWhatsNewVersion == version) {
+      return;
+    }
+    await _update(state.copyWith(seenWhatsNewVersion: version));
+  }
+
+  Future<void> dismissHint(String hintId) async {
+    if (state.isHintDismissed(hintId)) {
+      return;
+    }
+    await _update(
+      state.copyWith(
+        dismissedHints: AppSettings.addToken(state.dismissedHints, hintId),
+      ),
+    );
+  }
+
+  Future<void> markHotspotSeen(String spotId) async {
+    if (state.isHotspotSeen(spotId)) {
+      return;
+    }
+    await _update(
+      state.copyWith(
+        discoveredHotspots: AppSettings.addToken(
+          state.discoveredHotspots,
+          spotId,
+        ),
+      ),
+    );
+  }
+
+  Future<void> resetGuidesAndHints() async {
+    await _update(
+      state.copyWith(
+        hasCompletedTour: false,
+        seenWhatsNewVersion: '',
+        dismissedHints: '',
+        discoveredHotspots: '',
+      ),
+    );
   }
 
   Future<void> _update(AppSettings next) async {
@@ -242,13 +332,23 @@ final allSubtasksProvider = StreamProvider<List<Subtask>>((ref) {
   return ref.watch(taskRepositoryProvider).watchAllSubtasks();
 });
 
+final Provider<Map<String, List<Subtask>>> _subtasksByTaskMapProvider =
+    Provider<Map<String, List<Subtask>>>((Ref ref) {
+      final List<Subtask> all =
+          ref.watch(allSubtasksProvider).value ?? const <Subtask>[];
+      final Map<String, List<Subtask>> grouped = <String, List<Subtask>>{};
+      for (final Subtask subtask in all) {
+        (grouped[subtask.taskId] ??= <Subtask>[]).add(subtask);
+      }
+      return grouped;
+    });
+
 final subtasksProvider = StreamProvider.family<List<Subtask>, String>((
   ref,
   String taskId,
 ) {
-  final List<Subtask> all =
-      ref.watch(allSubtasksProvider).value ?? const <Subtask>[];
-  return Stream<List<Subtask>>.value(
-    all.where((Subtask subtask) => subtask.taskId == taskId).toList(),
+  final Map<String, List<Subtask>> grouped = ref.watch(
+    _subtasksByTaskMapProvider,
   );
+  return Stream<List<Subtask>>.value(grouped[taskId] ?? const <Subtask>[]);
 });

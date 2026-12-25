@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:app/core/theme/app_theme.dart';
@@ -143,8 +142,8 @@ void main() {
     );
     await tester.pump();
 
-    // The heading plus the bottom-navigation label.
-    expect(find.text('Settings'), findsNWidgets(2));
+    // Settings heading lives cleanly in AppBar without bottom-bar duplication.
+    expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Coming in V2'), findsOneWidget);
     expect(find.text('JSON'), findsOneWidget);
 
@@ -294,10 +293,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('25:00'), findsOneWidget);
-    final Finder playButton = find.byIcon(Symbols.play_arrow).first;
-    await tester.ensureVisible(playButton);
+    final Finder startButton = find.text('Start focus');
+    await tester.ensureVisible(startButton);
     await tester.pump();
-    await tester.tap(playButton);
+    await tester.tap(startButton);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('24:58'), findsOneWidget);
